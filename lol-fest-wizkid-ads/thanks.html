@@ -1,15 +1,21 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>LOL FEST x WIZKID — Thank You Sponsors reel</title>
+<html><head><meta charset="utf-8"><title>LOL FEST x WIZKID — Our Sponsors reel</title>
 <style>html,body{margin:0;background:#111}canvas{display:block;height:100vh;width:auto;margin:auto}</style></head>
 <body><canvas id="c"></canvas>
 <script src="lib.js"></script>
 <script>
-// 15 s "THANK YOU / OUR SPONSORS" reel (9:16). All 16 sponsor logos line up in the frame; every brand runs its own
+// 15 s "OUR SPONSORS" reel (9:16). All 16 sponsor logos line up in the frame; every brand runs its own
 // beat-locked loop (107.5 BPM song edit). Logos are never shadowed, glowed or recoloured: each loop is motion of the
 // logo plus separate graphic elements around it.
 'use strict';
 const Q = new URLSearchParams(location.search);
-const FPS = 25, DUR = 15, W = 1080, H = 1920, CX = W / 2;
+const FMT = {   // title: [intro y, intro scale, header y, header scale]; foot: [lol y, lol w, lead y, url y, lead size, url size]
+  reel:   { W: 1080, H: 1920, grid: [80, 980, 525, 1405],  title: [860, 1, 330, .46], foot: [1497, 138, 1598, 1640, 19, 34] },
+  feed:   { W: 1080, H: 1350, grid: [60, 1020, 262, 1132], title: [560, .82, 122, .3], foot: [1208, 96, 1284, 1318, 16, 30] },
+  square: { W: 1080, H: 1080, grid: [70, 1010, 212, 900],  title: [420, .72, 96, .26], foot: [948, 80, 1014, 1046, 15, 27] },
+};
+const fk = FMT[Q.get('f')] ? Q.get('f') : 'reel', F = FMT[fk];
+const FPS = 25, DUR = 15, W = F.W, H = F.H, CX = W / 2;
 const BEAT = 60 / 107.5, B = n => n * BEAT;
 const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
 const TAU = Math.PI * 2;
@@ -19,7 +25,7 @@ const R = rng(2026);
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
 // ---------- layout ----------
-const GRID = { x0: 80, x1: 980, y0: 525, y1: 1405 };
+const GRID = { x0: F.grid[0], x1: F.grid[1], y0: F.grid[2], y1: F.grid[3] };
 let P;   // placed boxes
 function comps(n, k, lo, hi) { if (k === 1) return n >= lo && n <= hi ? [[n]] : []; const o = []; for (let a = lo; a <= hi; a++) for (const r of comps(n - a, k - 1, lo, hi)) o.push([a, ...r]); return o; }
 function layoutGrid() {
@@ -41,6 +47,7 @@ function layoutGrid() {
 
 // ---------- drawing helpers ----------
 function logo(b, o = {}) {   // draw b.im with transform about its centre (or a pivot)
+  if (window.__log) window.__log.imgs.push(b.s);
   ctx.save(); ctx.globalAlpha *= (o.a ?? 1);
   const px = b.cx + (o.px || 0), py = b.cy + (o.py || 0);
   ctx.translate(px + (o.dx || 0), py + (o.dy || 0)); if (o.rot) ctx.rotate(o.rot);
@@ -168,20 +175,17 @@ const TY = 0.25, TT = [B(1), B(2), B(3)];   // title beats
 function title(t) {
   // intro: THANK YOU slams in word by word, OUR SPONSORS lands, then the block lifts into the header
   const lift = E.inOutCubic(prog(t, B(4.5), B(6)));
-  const y0 = mix(860, 290, lift), s = mix(1, .46, lift);
+  const y0 = mix(F.title[0], F.title[2], lift), s = mix(F.title[1], F.title[3], lift);
   ctx.save(); ctx.translate(CX, y0); ctx.scale(s, s);
-  const words = ['THANK', 'YOU'];
+  const words = ['OUR', 'SPONSORS'];
   words.forEach((w, i) => {
-    const st = B(i), p = prog(t, st, st + .22), k = E.outBack(p, 2.2);
+    const st = B(i * 1.5), p = prog(t, st, st + .22), k = E.outBack(p, 2.2);
     if (p <= 0) return;
     text(ctx, w, 0, i * 200 - 40, { fam: 'Anton', size: 230, track: .01, color: i ? BRAND.gold : BRAND.white, alpha: clamp(p * 3),
       chars: () => ({ s: mix(1.6, 1, k) }) });
   });
-  const p2 = E.outCubic(prog(t, B(2.5), B(3.3)));
-  if (p2 > 0) {
-    text(ctx, 'OUR SPONSORS', 0, 300, { fam: 'Oswald', w: 500, size: 66, track: .42 * mix(1.6, 1, p2), color: BRAND.cream, alpha: p2 });
-    ctx.fillStyle = BRAND.orange; ctx.fillRect(-180 * p2, 330, 360 * p2, 5);
-  }
+  const p2 = E.outCubic(prog(t, B(3), B(3.8)));
+  if (p2 > 0) { ctx.fillStyle = BRAND.orange; ctx.fillRect(-200 * p2, 215, 400 * p2, 8); }
   ctx.restore();
 }
 function logos(t) {
@@ -200,9 +204,9 @@ function logos(t) {
 function footer(t) {
   const p = E.outCubic(prog(t, B(8), B(9.5))); if (p <= 0) return;
   ctx.save(); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 30);
-  lolLogo(ctx, CX, 1497, 138);
-  text(ctx, 'GET TICKETS AT', CX, 1598, { fam: 'Montserrat', w: 600, size: 19, track: .34, color: 'rgba(244,238,233,.75)' });
-  text(ctx, 'WIZKID.TIX.AFRICA', CX, 1640, { fam: 'Montserrat', w: 800, size: 34, track: .07, color: BRAND.gold });
+  lolLogo(ctx, CX, F.foot[0], F.foot[1]);
+  text(ctx, 'GET TICKETS AT', CX, F.foot[2], { fam: 'Montserrat', w: 600, size: F.foot[4], track: .34, color: 'rgba(244,238,233,.75)' });
+  text(ctx, 'WIZKID.TIX.AFRICA', CX, F.foot[3], { fam: 'Montserrat', w: 800, size: F.foot[5], track: .07, color: BRAND.gold });
   ctx.restore();
 }
 function renderAt(frame) {
