@@ -1,0 +1,132 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL FEST x WIZKID — Spotlight sponsor flyer</title>
+<style>html,body{margin:0;background:#111}canvas{display:block;width:100vw;height:auto}</style></head>
+<body><canvas id="c"></canvas>
+<script src="lib.js"></script>
+<script>
+// "Spotlight": one flyer per sponsor. The brand takes the stage — a single follow-spot from the rig lands on the
+// sponsor's logo, two coloured side-beams cross behind it, haze hangs in the light. LOL logo on top; WIZKID text logo,
+// date, venue and ticket line below. Approved copy only; logos drawn flat (no shadows, glows or reflections).
+// ?s=<sponsor id>&f=feed|story|square&dpr=1|2
+'use strict';
+const Q = new URLSearchParams(location.search);
+const SID = Q.get('s') || 'hennessy', fk = Q.get('f') || 'feed', dpr = Number(Q.get('dpr') || 1);
+const FM = {   // y positions as fractions of H; k = type scale
+  feed:   { W: 1080, H: 1350, lol: [.118, 236], fix: -.07, logo: .455, floor: .64, wiz: .755, date: .835, tix: .912, k: 1 },
+  story:  { W: 1080, H: 1920, lol: [.205, 300], fix: .085, logo: .475, floor: .625, wiz: .705, date: .762, tix: .826, k: 1.12 },
+  square: { W: 1080, H: 1080, lol: [.115, 190], fix: -.1, logo: .42, floor: .6, wiz: .705, date: .812, tix: .908, k: .88 },
+};
+const L = FM[fk], { W, H } = L, CX = W / 2;
+const cv = document.getElementById('c'); cv.width = W * dpr; cv.height = H * dpr;
+const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+// per-brand stage: ground (edge, core), follow-spot colour, side-beam colour, type colours, logo variant
+const TH = {
+  'coca-cola':        { dark: '#4a0003', mid: '#E4000A', beam: '#FFE6E0', side: '#FFFFFF', txt: '#FFFFFF', sub: '#FFE1DE', url: '#FFFFFF', logo: '03-coca-cola-whiteborder', powered: true },
+  hennessy:           { dark: '#2e0105', mid: '#A50E18', beam: '#FFD8C6', side: '#FF7A5C', txt: '#FFFFFF', sub: '#FFD7D2', url: '#FFFFFF' },
+  heineken:           { dark: '#01150a', mid: '#0e5a2c', beam: '#D2F5DB', side: '#E3001B', txt: '#FFFFFF', sub: '#9BE7A8', url: '#FFFFFF' },
+  desperados:         { dark: '#300003', mid: '#B80E18', beam: '#FFE9A8', side: '#FFD200', txt: '#FFFFFF', sub: '#FFD200', url: '#FFFFFF' },
+  best:               { light: true, dark: '#CDB386', mid: '#FBF6EA', beam: '#FFFFFF', side: '#E6C98E', txt: '#1C1610', sub: '#7A5C2E', url: '#1C1610', tint: '#1C1610' },
+  axe:                { dark: '#000000', mid: '#2a2a2a', beam: '#F4F4F4', side: '#8E979F', txt: '#FFFFFF', sub: '#C8C8C8', url: '#FFFFFF' },
+  'lords-gin':        { dark: '#160304', mid: '#5a161c', beam: '#F6EAD6', side: '#E0453C', txt: '#F3E6D0', sub: '#E9C9A8', url: '#FFFFFF' },
+  'transcorp-hotels': { dark: '#040812', mid: '#1a2c55', beam: '#F4E6C4', side: '#D8B878', txt: '#FFFFFF', sub: '#D8B878', url: '#FFFFFF' },
+  'vodi-group':       { dark: '#020a05', mid: '#164a2a', beam: '#E6F2D8', side: '#B4CC54', txt: '#FFFFFF', sub: '#B4CC54', url: '#FFFFFF' },
+  'united-nigeria':   { light: true, dark: '#86BDE8', mid: '#F6FBFF', beam: '#FFFFFF', side: '#9CCBEF', txt: '#0C3D66', sub: '#0C6CB4', url: '#0C3D66', tint: '#0C3D66' },
+  trace:              { dark: '#000000', mid: '#1e1e1e', beam: '#FFFFFF', side: '#FFFFFF', txt: '#FFFFFF', sub: '#CFCFCF', url: '#FFFFFF' },
+  'square-meter':     { dark: '#0b0d0f', mid: '#2a2f36', beam: '#EAF0F5', side: '#8FA3B8', txt: '#FFFFFF', sub: '#C9D2DC', url: '#FFFFFF' },
+  'nova-flair':       { dark: '#100310', mid: '#4a1646', beam: '#FFE6B8', side: '#FC543C', txt: '#FFFFFF', sub: '#FCB424', url: '#FFFFFF' },
+  'blue-poppy':       { dark: '#022f34', mid: '#0A8E99', beam: '#EAFBFB', side: '#F2F2E9', txt: '#FFFFFF', sub: '#CFEFF0', url: '#FFFFFF' },
+  'beat-fm':          { dark: '#050404', mid: '#3d0808', beam: '#FFD6D6', side: '#FF2B2B', txt: '#FFFFFF', sub: '#FF6A6A', url: '#FFFFFF' },
+  soundcity:          { dark: '#1a0624', mid: '#8A2F78', beam: '#FAD3E6', side: '#F08BC0', txt: '#FFFFFF', sub: '#F7C6DF', url: '#FFFFFF' },
+};
+const LOGO = { hennessy: '01-hennessy', heineken: '02-heineken', 'coca-cola': '03-coca-cola', desperados: '04-desperados', best: '05-best', axe: '06-axe',
+  'lords-gin': '07-lords-gin', 'transcorp-hotels': '08-transcorp-hotels', 'vodi-group': '09-vodi-group', 'united-nigeria': '10-united-nigeria', trace: '11-trace',
+  'square-meter': '12-square-meter', 'nova-flair': '13-nova-flair', 'blue-poppy': '14-blue-poppy', 'beat-fm': '15-beat-fm', soundcity: '16-soundcity' };
+const T = TH[SID];
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+function ground() {
+  const g = ctx.createRadialGradient(CX, H * L.logo, 0, CX, H * L.logo, Math.hypot(W, H) * .62);
+  g.addColorStop(0, T.mid); g.addColorStop(.55, T.light ? T.mid : rgba(T.mid, 1)); g.addColorStop(1, T.dark);
+  ctx.fillStyle = T.dark; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (!T.light) { ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fillRect(0, 0, W, H); }   // drop the house lights
+}
+function beam(x0, y0, x1, y1, w0, w1, col, a0, a1, blur) {
+  const ang = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0);
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang - Math.PI / 2); ctx.filter = `blur(${blur}px)`;
+  const g = ctx.createLinearGradient(0, 0, 0, len); g.addColorStop(0, rgba(col, a0)); g.addColorStop(1, rgba(col, a1));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w0 / 2, 0); ctx.lineTo(w0 / 2, 0); ctx.lineTo(w1 / 2, len); ctx.lineTo(-w1 / 2, len); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function lights() {
+  const fy = H * L.fix, floorY = H * L.floor, op = T.light ? 'multiply' : 'screen';
+  ctx.save(); ctx.globalCompositeOperation = T.light ? 'source-over' : 'screen';
+  // crossing side beams (brand accent), behind the follow-spot
+  const sA = T.light ? .0 : .22;
+  if (!T.light) {
+    beam(-W * .08, H * .1, CX + W * .16, floorY, W * .03, W * .34, T.side, sA, .02, 16);
+    beam(W * 1.08, H * .1, CX - W * .16, floorY, W * .03, W * .34, T.side, sA, .02, 16);
+  } else {   // light grounds: soft shade beams in the brand tint instead of light
+    ctx.globalCompositeOperation = 'multiply';
+    beam(-W * .08, H * .1, CX + W * .16, floorY, W * .03, W * .34, T.side, .35, .0, 18);
+    beam(W * 1.08, H * .1, CX - W * .16, floorY, W * .03, W * .34, T.side, .35, .0, 18);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // follow-spot cone + floor pool
+  beam(CX, fy, CX, floorY, W * .05, W * .62, T.beam, T.light ? .9 : .42, T.light ? .5 : .16, 22);
+  beam(CX, fy, CX, floorY, W * .02, W * .3, T.beam, T.light ? .6 : .22, T.light ? .3 : .06, 10);
+  ctx.save(); ctx.translate(CX, floorY); ctx.scale(1, .16);
+  const p = ctx.createRadialGradient(0, 0, 0, 0, 0, W * .42); p.addColorStop(0, rgba(T.beam, T.light ? .95 : .55)); p.addColorStop(.6, rgba(T.beam, T.light ? .4 : .16)); p.addColorStop(1, rgba(T.beam, 0));
+  ctx.fillStyle = p; ctx.beginPath(); ctx.arc(0, 0, W * .42, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  // haze: drifting specks inside the cone (sparse, irregular — not a pattern)
+  if (!T.light) {
+    const r = rng(SID.length * 977 + 13);
+    for (let i = 0; i < 90; i++) {
+      const v = r(), y = fy + (floorY - fy) * v, half = W * (.025 + .29 * v), x = CX + (r() * 2 - 1) * half;
+      ctx.fillStyle = rgba(T.beam, .08 + r() * .22); ctx.beginPath(); ctx.arc(x, y, .8 + r() * 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+  // the rig: a single fixture head at the top of the beam (stories only; elsewhere it sits above frame)
+  if (fy > 0) {
+    ctx.save(); ctx.fillStyle = T.light ? rgba(T.txt, .85) : '#0b0b0b';
+    ctx.beginPath(); ctx.ellipse(CX, fy - 14, W * .045, 26, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(CX, fy + 4, 0, CX, fy + 4, W * .05); g.addColorStop(0, rgba(T.beam, 1)); g.addColorStop(1, rgba(T.beam, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(CX, fy + 4, W * .05, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+}
+function hero() {
+  let im = IMG[T.logo || LOGO[SID]]; if (T.tint) im = tinted(im, T.tint);
+  const S = Math.min(W, H), ar = im.width / im.height, A = (S * .37) ** 2 * (SPONSOR_TRIM[LOGO[SID]] || 1) ** 2 * (SID === 'coca-cola' ? .72 : 1);
+  let h = Math.sqrt(A / ar), w = h * ar; const wMax = W * .7, hMax = H * (fk === 'square' ? .3 : .27);
+  if (w > wMax) { w = wMax; h = w / ar; } if (h > hMax) { h = hMax; w = h * ar; }
+  const cy = H * L.logo;
+  if (T.powered) text(ctx, 'POWERED BY', CX, cy - h / 2 - 26 * L.k, { fam: 'Montserrat', w: 700, size: 22 * L.k, track: .32, color: '#FFFFFF' });
+  drawImg(ctx, im, CX, cy, w);          // flat: no shadow, glow or reflection on any sponsor logo
+}
+function chev(x, y, s, col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = s * .22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - s * .2, y - s * .38); ctx.lineTo(x + s * .2, y); ctx.lineTo(x - s * .2, y + s * .38); ctx.stroke(); ctx.restore(); }
+function info() {
+  const k = L.k;
+  drawImg(ctx, T.light ? tinted(IMG.wizkid, T.txt) : IMG.wizkid, CX, H * L.wiz, W * .44 * k);
+  const o = { fam: 'Oswald', w: 500, size: 38 * k, track: .08 };
+  const a = 'DECEMBER 13, 2026', b = 'EAGLE SQUARE, ABUJA', gap = 46 * k;
+  const wa = measure(ctx, a, o), wb = measure(ctx, b, o), x0 = CX - (wa + wb + gap) / 2, y = H * L.date;
+  text(ctx, a, x0, y, { ...o, color: T.txt, align: 'left' }); chev(x0 + wa + gap / 2, y - 14 * k, 30 * k, T.sub);
+  text(ctx, b, x0 + wa + gap, y, { ...o, color: T.sub, align: 'left' });
+  text(ctx, 'GET TICKETS AT', CX, H * L.tix - 40 * k, { fam: 'Montserrat', w: 600, size: 17 * k, track: .34, color: rgba(T.txt, .78) });
+  text(ctx, 'WIZKID.TIX.AFRICA', CX, H * L.tix, { fam: 'Montserrat', w: 800, size: 32 * k, track: .07, color: T.url });
+}
+function render() {
+  ground(); lights();
+  lolLogo(ctx, CX, H * L.lol[0], L.lol[1], T.light ? { dark: T.txt } : {});
+  hero(); info();
+  vignette(ctx, { W, H }, T.light ? .18 : .5, .45);
+  grain(ctx, { W, H }, 5, .04);
+}
+window.png = () => cv.toDataURL('image/png').split(',')[1];
+window.ready = (async () => {
+  await loadFonts(); await loadBrand(); makeGrain(); render();
+})();
+</script></body></html>
