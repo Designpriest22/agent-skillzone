@@ -61,9 +61,9 @@ function ticket(x, y, o) {
   text(ctx, 'GET TICKETS AT', x, y - o.size * 1.15, { fam: 'Montserrat', w: 600, size: o.size * .52, track: .34, color: o.c1, align: al });
   text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size: o.size, track: .06, color: o.c2, align: al });
 }
-function cta(x, y, size) {   // GET TICKETS AT + the link
+function cta(x, y, size, col = GOLD) {   // GET TICKETS AT + the link
   text(ctx, 'GET TICKETS AT', x, y - size * 1.2, { fam: 'Montserrat', w: 700, size: size * .5, track: .34, color: 'rgba(244,238,233,.85)' });
-  text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size, track: .05, color: GOLD });   // plain type, no button shape
+  text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size, track: .05, color: col });   // plain type, no button shape
 }
 function topRow() {   // story header: LOL logo top-left, WIZKID text logo top-right, on a soft dark band for clarity
   const g = ctx.createLinearGradient(0, 0, 0, 430); g.addColorStop(0, 'rgba(6,4,3,.7)'); g.addColorStop(1, 'rgba(6,4,3,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 430);
@@ -101,37 +101,78 @@ function flapAt(t, t0, seq, dt = .085) {   // char shown + flip progress at time
 }
 function flapRow(str, x0, y, tw, th, gap, t, t0, seed, o = {}) {
   [...str].forEach((ch, i) => {
-    const seq = o.digits ? [o.prev?.[i] ?? ' ', ...'0123456789'.split('').slice(0, 4 + i * 2), ch] : flapSeq(ch, 5 + (i * 3) % 7, seed + i);
+    const spin = o.spin ? '0123456789'.repeat(o.spin).split('') : '0123456789'.split('').slice(0, 4 + i * 2);
+    const seq = o.digits ? [o.prev?.[i] ?? ' ', ...spin, ch] : flapSeq(ch, 5 + (i * 3) % 7, seed + i);
     const [a, b, p] = flapAt(t, t0 + i * .07, seq, o.dt);
     flapTile(x0 + i * (tw + gap), y, tw, th, a, b, p, o);
   });
 }
+// each countdown day gets its own hue and its own entrance, so the run of 13 posts never repeats itself
+const DAYHUE = { 13: '#E6531A', 12: '#D7263D', 11: '#C2185B', 10: '#8E2FBE', 9: '#3F51B5', 8: '#0288D1', 7: '#00897B',
+  6: '#2E9E4F', 5: '#9BAA1E', 4: '#E0A21B', 3: '#C8742A', 2: '#B3122E', 1: '#F6C26B' };
+const MOVES = ['flip', 'drop', 'slide', 'punch', 'slot', 'strobe'];
+const HUE = DAYHUE[D] || ORANGE, MOVE = MOVES[(13 - D) % MOVES.length];
+const mixHex = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const ACC = mixHex(HUE, '#FFFFFF', .42);   // light tone of the day's hue for the venue line and ticket link
+function moveGroup(t, cx, cy, w, h, draw) {   // the day's entrance for the number board
+  ctx.save(); let a = 1;
+  if (MOVE === 'drop') { const p = prog(t, .15, .75), y = -H * .7 * (1 - E.outBack(p, 1.4)), sh = t > .75 ? Math.exp(-(t - .75) * 8) * Math.sin((t - .75) * 60) * 10 : 0; ctx.translate(sh, y); }
+  else if (MOVE === 'slide') { const p = E.outExpo(prog(t, .15, .9)); ctx.translate(-W * 1.1 * (1 - p), 0);
+    if (p < 1) for (let k = 1; k <= 3; k++) { ctx.save(); ctx.globalAlpha = .18 / k; ctx.translate(-k * 60 * (1 - p), 0); draw(); ctx.restore(); } }
+  else if (MOVE === 'punch') { const p = prog(t, .2, .55), sc = mix(2.6, 1, E.outBack(p, 1.8)); a = clamp(p * 4); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy); }
+  else if (MOVE === 'strobe') { a = t < .25 ? 0 : t < 1.05 ? (Math.floor(t * 18) % 2 ? 1 : .08) : 1; }
+  ctx.globalAlpha *= a; draw(); ctx.restore();
+}
+function moveFlash(t) {   // punctuation for the bigger entrances
+  if (MOVE === 'punch') return .55 * Math.exp(-Math.abs(t - .55) / .06);
+  if (MOVE === 'drop') return .35 * Math.exp(-Math.max(0, t - .75) / .08) * (t >= .75 ? 1 : 0);
+  if (MOVE === 'strobe') return t > .25 && t < 1.05 ? (Math.floor(t * 18) % 2 ? .18 : 0) : 0;
+  return 0;
+}
+function sweep(t, x, y, w, h) {   // a light glint across the board once it has locked (slot day)
+  if (MOVE !== 'slot') return; const p = prog(t, 2.3, 3.0); if (p <= 0 || p >= 1) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.globalCompositeOperation = 'screen';
+  const gx = x - w * .3 + (w * 1.6) * p, g = ctx.createLinearGradient(gx - 80, 0, gx + 80, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,240,220,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h); ctx.restore();
+}
+function portraitIn(t) {   // the photo's entrance alternates too
+  const k = (13 - D) % 3, p = E.outCubic(prog(t, 0, .9));
+  return k === 0 ? { dy: (1 - p) * 120, a: p } : k === 1 ? { dx: (1 - p) * 160, a: p } : { s: 1.12 - .12 * p, a: p };
+}
 function c1(t) {
   footageBg(ST ? 2.5 : 2, [.15, .1, .78], .55, 1.0, 'brightness(1.6) contrast(1.25) saturate(1.1)');
-  ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = 'rgba(190,90,30,.42)'; ctx.fillRect(0, 0, W, H); ctx.restore();   // warm the cold haze
-  embers(t, 40, '#FFCF8A');
-  const push = 1 + .03 * ease(t, 0, CD, E.lin);
+  ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = rgba(HUE, .5); ctx.fillRect(0, 0, W, H); ctx.restore();   // the day's hue over the haze
+  { const g = ctx.createRadialGradient(W * .6, H * .3, 0, W * .6, H * .3, H * .7); g.addColorStop(0, rgba(HUE, .28)); g.addColorStop(1, rgba(HUE, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  embers(t, 40, ACC);
+  const push = 1 + .03 * ease(t, 0, CD, E.lin), pi = portraitIn(t);
+  const tm = MOVE === 'slot' ? { spin: 2, dt: .045 } : { dt: .11 }, t0 = MOVE === 'flip' ? .3 : MOVE === 'slot' ? .25 : .7;
   if (!ST) {
-    portrait(IMG.pc, W * .72, H + 10, H * .98, { s: push });
+    ctx.save(); ctx.globalAlpha = pi.a; ctx.translate(pi.dx || 0, pi.dy || 0);
+    portrait(IMG.pc, W * .72, H + 10, H * .98, { s: push * (pi.s || 1) }); ctx.restore();
     const sh = ctx.createLinearGradient(0, 0, W * .66, 0); sh.addColorStop(0, 'rgba(9,7,6,.88)'); sh.addColorStop(1, 'rgba(9,7,6,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
     lolLogo(ctx, 165, 122, 200);
-    flapRow(NUM2, 60, 262, 228, 330, 16, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
-    flapRow(LABEL, 60, 618, 46, 68, 5, t, .9, 40, { fs: 50, fam: 'Oswald' });
+    moveGroup(t, 60 + 236, 427, 472, 330, () => flapRow(NUM2, 60, 262, 228, 330, 16, t, t0, 11, { digits: true, prev: PREV2, ...tm }));
+    sweep(t, 60, 262, 472, 330);
+    flapRow(LABEL, 60, 618, 46, 68, 5, t, t0 + .6, 40, { fs: 50, fam: 'Oswald' });
     wiz(60 + 200, 786, 400);
-    dateLines(60, 922, { size: 48, c1: CREAM, c2: GOLD, align: 'left' });
+    dateLines(60, 922, { size: 48, c1: CREAM, c2: ACC, align: 'left' });
     cta2(60, 1262, 42);
   } else {
-    portrait(IMG.pc, CX + 20, 1830, 1540, { s: push, filter: 'contrast(1.08) saturate(1.12)' });
+    ctx.save(); ctx.globalAlpha = pi.a; ctx.translate(pi.dx || 0, pi.dy || 0);
+    portrait(IMG.pc, CX + 20, 1830, 1540, { s: push * (pi.s || 1), filter: 'contrast(1.08) saturate(1.12)' }); ctx.restore();
     bottomShade(1120, '#090706', .97);
-    const tw = 280, gap = 20; flapRow(NUM2, CX - tw - gap / 2, 840, tw, 400, gap, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
-    const lw = 62, lg = 7, n = LABEL.length; flapRow(LABEL, CX - (n * (lw + lg) - lg) / 2, 1258, lw, 90, lg, t, .9, 40, { fs: 66, fam: 'Oswald' });
-    dateLines(CX, 1452, { size: 56, c1: CREAM, c2: GOLD });
-    cta(CX, 1640, 48);
+    const tw = 280, gap = 20, bx = CX - tw - gap / 2;
+    moveGroup(t, CX, 1040, tw * 2 + gap, 400, () => flapRow(NUM2, bx, 840, tw, 400, gap, t, t0, 11, { digits: true, prev: PREV2, ...tm }));
+    sweep(t, bx, 840, tw * 2 + gap, 400);
+    const lw = 62, lg = 7, n = LABEL.length; flapRow(LABEL, CX - (n * (lw + lg) - lg) / 2, 1258, lw, 90, lg, t, t0 + .6, 40, { fs: 66, fam: 'Oswald' });
+    dateLines(CX, 1452, { size: 56, c1: CREAM, c2: ACC });
+    cta(CX, 1640, 48, ACC);
   }
+  flash(ctx, { W, H }, moveFlash(t), '#FFFFFF');
 }
 function cta2(x, y, size) {   // left-aligned plain CTA
   text(ctx, 'GET TICKETS AT', x, y - size * 1.2, { fam: 'Montserrat', w: 700, size: size * .5, track: .34, color: 'rgba(244,238,233,.85)', align: 'left' });
-  text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size, track: .05, color: GOLD, align: 'left' });
+  text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size, track: .05, color: C === 1 ? ACC : GOLD, align: 'left' });
 }
 
 // =====================================================================================
