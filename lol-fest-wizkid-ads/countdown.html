@@ -11,7 +11,7 @@
 'use strict';
 const Q = new URLSearchParams(location.search);
 const C = Number(Q.get('c') || 1), D = Number(Q.get('d') || 13), fk = Q.get('f') || 'feed', dpr = Number(Q.get('dpr') || 1);
-const FPS = 25, DUR = 10;
+const FPS = 25, DUR = 15, CD = 10;   // countdown 0-10 s, sponsor frame 10-15 s (stories)
 const W = 1080, H = fk === 'story' ? 1920 : 1350, CX = W / 2, ST = fk === 'story';
 const cv = document.getElementById('c'); cv.width = W * dpr; cv.height = H * dpr;
 const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -20,6 +20,26 @@ const NUM = String(D), PREV = String(D + 1), NUM2 = String(D).padStart(2, '0'), 
 const INK = '#141210', CREAM = '#F4EEE9', GOLD = BRAND.gold, ORANGE = BRAND.orange;
 
 // ---------- shared ----------
+// real concert footage behind the design: C2 = the stage (pyro, lights, crowd), C3 = the festival grounds from the air at night
+const BGSHOT = { 1: [542, 607, 596], 2: [0, 120, 80], 3: [122, 212, 170] };   // slo-frame range + the frame used for stills
+let BG = null, STILL = false;
+function bgIndex(frame) { const [a, b, st] = BGSHOT[C]; if (STILL) return st; const n = b - a + 1, k = frame % (2 * n - 2); return a + (k < n ? k : 2 * n - 2 - k); }
+function footageBg(blur, dark, focusY = .45, zoom = 1.08, fx = 'saturate(1.15)') {
+  ctx.save(); ctx.filter = `blur(${blur}px) ${fx}`; drawCover(ctx, BG, -20, -20, W + 40, H + 40, .5, focusY, zoom); ctx.restore();
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(8,5,4,${dark[0]})`); g.addColorStop(.5, `rgba(8,5,4,${dark[1]})`); g.addColorStop(1, `rgba(8,5,4,${dark[2]})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function embers(t, n, col) {   // sparks drifting up off the pyro
+  const r = rng(311);
+  for (let i = 0; i < n; i++) { const x0 = r() * W, sp = 60 + r() * 140, ph0 = r() * H, sz = 1.5 + r() * 3.5, y = H - ((ph0 + t * sp) % (H + 40)), x = x0 + Math.sin(t * 1.3 + i) * 24;
+    const a = .35 + .5 * r(); ctx.fillStyle = rgba(col, a * clamp(y / H * 1.4)); ctx.beginPath(); ctx.arc(x, y, sz, 0, TAU); ctx.fill(); }
+}
+function sunburst(cx, cy, R, t, col, a) {   // slow-turning light rays behind the numeral
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.translate(cx, cy); ctx.rotate(t * .05);
+  for (let i = 0; i < 24; i++) { ctx.rotate(TAU / 24); const g = ctx.createLinearGradient(0, 0, R, 0); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R, -R * .05); ctx.lineTo(R, R * .05); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
 function portrait(img, cx, bottom, h, o = {}) {
   const w = h * img.width / img.height;
   ctx.save(); ctx.globalAlpha *= (o.a ?? 1); if (o.filter) ctx.filter = o.filter;
@@ -40,6 +60,14 @@ function ticket(x, y, o) {
   const al = o.align || 'center';
   text(ctx, 'GET TICKETS AT', x, y - o.size * 1.15, { fam: 'Montserrat', w: 600, size: o.size * .52, track: .34, color: o.c1, align: al });
   text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size: o.size, track: .06, color: o.c2, align: al });
+}
+function cta(x, y, size) {   // GET TICKETS AT + the link
+  text(ctx, 'GET TICKETS AT', x, y - size * 1.2, { fam: 'Montserrat', w: 700, size: size * .5, track: .34, color: 'rgba(244,238,233,.85)' });
+  text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size, track: .05, color: GOLD });   // plain type, no button shape
+}
+function topRow() {   // story header: LOL logo top-left, WIZKID text logo top-right, on a soft dark band for clarity
+  const g = ctx.createLinearGradient(0, 0, 0, 430); g.addColorStop(0, 'rgba(6,4,3,.7)'); g.addColorStop(1, 'rgba(6,4,3,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 430);
+  lolLogo(ctx, 175, 205, 215); wiz(845, 205, 370);
 }
 function wiz(cx, cy, w, col) { drawImg(ctx, col ? tinted(IMG.wizkid, col) : IMG.wizkid, cx, cy, w); }
 const ease = (t, a, b, e = E.outCubic) => e(prog(t, a, b));
@@ -79,26 +107,31 @@ function flapRow(str, x0, y, tw, th, gap, t, t0, seed, o = {}) {
   });
 }
 function c1(t) {
-  const g = ctx.createRadialGradient(W * .7, H * .35, 0, W * .7, H * .35, H * .9); g.addColorStop(0, '#5a2615'); g.addColorStop(.5, '#1c0f0a'); g.addColorStop(1, '#090706');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const push = 1 + .03 * ease(t, 0, DUR, E.lin);
+  footageBg(ST ? 2.5 : 2, [.15, .1, .78], .55, 1.0, 'brightness(1.6) contrast(1.25) saturate(1.1)');
+  ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = 'rgba(190,90,30,.42)'; ctx.fillRect(0, 0, W, H); ctx.restore();   // warm the cold haze
+  embers(t, 40, '#FFCF8A');
+  const push = 1 + .03 * ease(t, 0, CD, E.lin);
   if (!ST) {
-    portrait(IMG.pc, W * .7, H + 10, H * 1.0, { s: push });
-    const sh = ctx.createLinearGradient(0, 0, W * .62, 0); sh.addColorStop(0, 'rgba(9,7,6,.92)'); sh.addColorStop(1, 'rgba(9,7,6,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
-    lolLogo(ctx, 175, 140, 210);
-    flapRow(NUM2, 70, 300, 200, 290, 16, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
-    flapRow(LABEL, 70, 622, 40, 60, 5, t, .9, 40, { fs: 44, fam: 'Oswald' });
-    wiz(70 + 190, 812, 380);
-    dateLines(70, 950, { size: 40, c1: CREAM, c2: GOLD, align: 'left' });
-    ticket(70, 1255, { size: 30, c1: 'rgba(244,238,233,.7)', c2: GOLD, align: 'left' });
+    portrait(IMG.pc, W * .72, H + 10, H * .98, { s: push });
+    const sh = ctx.createLinearGradient(0, 0, W * .66, 0); sh.addColorStop(0, 'rgba(9,7,6,.88)'); sh.addColorStop(1, 'rgba(9,7,6,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+    lolLogo(ctx, 165, 122, 200);
+    flapRow(NUM2, 60, 262, 228, 330, 16, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
+    flapRow(LABEL, 60, 618, 46, 68, 5, t, .9, 40, { fs: 50, fam: 'Oswald' });
+    wiz(60 + 200, 786, 400);
+    dateLines(60, 922, { size: 48, c1: CREAM, c2: GOLD, align: 'left' });
+    cta2(60, 1262, 42);
   } else {
-    portrait(IMG.pc, CX + 30, 1480, 1280, { s: push });
-    bottomShade(1000, '#090706', .97);
-    lolLogo(ctx, 205, 330, 200); dateLines(1010, 318, { size: 34, c1: CREAM, c2: GOLD, align: 'right' });
-    const tw = 230, gap = 18; flapRow(NUM2, CX - tw - gap / 2, 990, tw, 330, gap, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
-    const lw = 52, lg = 6, n = LABEL.length; flapRow(LABEL, CX - (n * (lw + lg) - lg) / 2, 1345, lw, 76, lg, t, .9, 40, { fs: 56, fam: 'Oswald' });
-    wiz(CX, 1500, 340); ticket(CX, 1636, { size: 28, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+    portrait(IMG.pc, CX + 20, 1830, 1540, { s: push, filter: 'contrast(1.08) saturate(1.12)' });
+    bottomShade(1120, '#090706', .97);
+    const tw = 280, gap = 20; flapRow(NUM2, CX - tw - gap / 2, 840, tw, 400, gap, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
+    const lw = 62, lg = 7, n = LABEL.length; flapRow(LABEL, CX - (n * (lw + lg) - lg) / 2, 1258, lw, 90, lg, t, .9, 40, { fs: 66, fam: 'Oswald' });
+    dateLines(CX, 1452, { size: 56, c1: CREAM, c2: GOLD });
+    cta(CX, 1640, 48);
   }
+}
+function cta2(x, y, size) {   // left-aligned plain CTA
+  text(ctx, 'GET TICKETS AT', x, y - size * 1.2, { fam: 'Montserrat', w: 700, size: size * .5, track: .34, color: 'rgba(244,238,233,.85)', align: 'left' });
+  text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size, track: .05, color: GOLD, align: 'left' });
 }
 
 // =====================================================================================
@@ -124,35 +157,33 @@ function floodlights(t, y) {
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.translate(bx, y); ctx.rotate(-s * .5 + sweep); ctx.filter = 'blur(16px)';
     const g = ctx.createLinearGradient(0, 0, 0, H * 1.1); g.addColorStop(0, 'rgba(255,236,205,.36)'); g.addColorStop(1, 'rgba(255,236,205,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.lineTo(W * .22, H * 1.1); ctx.lineTo(-W * .22, H * 1.1); ctx.fill(); ctx.restore();
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {   // the lamp bank
+    if (0) for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {   // (lamp banks removed at client request)
       const lx = bx - 62 + i * 25, ly = y - 14 + j * 24; const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 26); gl.addColorStop(0, 'rgba(255,248,230,1)'); gl.addColorStop(.3, 'rgba(255,230,190,.5)'); gl.addColorStop(1, 'rgba(255,220,170,0)');
       ctx.fillStyle = gl; ctx.fillRect(lx - 26, ly - 26, 52, 52);
     }
   }
 }
 function c2(t) {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05070b'); g.addColorStop(.6, '#0f0c0a'); g.addColorStop(1, '#1a0e08');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  floodlights(t, ST ? 300 : 70);
+  footageBg(ST ? 4 : 3.5, [.42, .22, .85], .42, 1.1);
+  floodlights(t, ST ? -60 : -80);
+  embers(t, 70, '#FFB15A');
   const fl = Math.max(0, ...[1.2, 2.6, 4.1, 6.3, 8.2].map(s => Math.exp(-Math.abs(t - s) / .05) * (t >= s ? 1 : 0)));   // camera flashes in the crowd
-  const s = 1 + .025 * ease(t, 0, DUR, E.lin);
-  { const hy = ST ? 420 : 330, gl = ctx.createRadialGradient(CX, hy, 0, CX, hy, ST ? 520 : 440); gl.addColorStop(0, 'rgba(230,83,26,.42)'); gl.addColorStop(.5, 'rgba(160,60,20,.16)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }   // backlight haze behind the head
+  const s = 1 + .025 * ease(t, 0, CD, E.lin);
   if (!ST) {
-    portrait(IMG.bw, CX, H + 20, 1130, { s, canvas: IMG.bwLit });
-    bottomShade(600, '#0b0807', .96);
-    lolLogo(ctx, CX, 110, 175);
-    led(NUM2, CX, 780, 36, GOLD, t, .4, 7);
-    led(LABEL, CX, 975, 11.5, ORANGE, t, 1.1, 9);
-    wiz(CX, 1078, 380); dateLines(CX, 1190, { size: 32, c1: CREAM, c2: GOLD });
-    ticket(CX, 1310, { size: 28, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+    portrait(IMG.bw, CX, H + 90, 760, { s, canvas: IMG.bwLit });
+    bottomShade(980, '#0b0807', .95);
+    lolLogo(ctx, 150, 112, 180); wiz(800, 112, 360);
+    led(NUM2, CX, 372, 44, GOLD, t, .4, 7);
+    led(LABEL, CX, 588, 12, ORANGE, t, 1.1, 9);
+    dateLines(CX, 1128, { size: 48, c1: CREAM, c2: GOLD });
+    cta(CX, 1290, 44);
   } else {
-    portrait(IMG.bw, CX, 1400, 1250, { s, canvas: IMG.bwLit });
-    bottomShade(850, '#0b0807', .97);
-    lolLogo(ctx, 190, 345, 170);
-    led(NUM2, CX, 1060, 42, GOLD, t, .4, 7);
-    led(LABEL, CX, 1290, 13, ORANGE, t, 1.1, 9);
-    wiz(CX, 1420, 400); dateLines(CX, 1530, { size: 30, c1: CREAM, c2: GOLD });
-    ticket(CX, 1642, { size: 26, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+    portrait(IMG.bw, CX, 2200, 1330, { s, canvas: IMG.bwLit });
+    bottomShade(1380, '#0b0807', .95);
+    led(NUM2, CX, 560, 54, GOLD, t, .4, 7);
+    led(LABEL, CX, 832, 14, ORANGE, t, 1.1, 9);
+    dateLines(CX, 1418, { size: 56, c1: CREAM, c2: GOLD });
+    cta(CX, 1640, 48);
   }
   flash(ctx, { W, H }, fl * .1);
 }
@@ -172,11 +203,12 @@ function goldNumeral(str, cx, base, size, drop) {
   ctx.restore(); return w;
 }
 function fireworks(t) {
-  const shots = [[.2, .3, .16, 1.4], [.8, .72, .12, 2.6], [.55, .18, .1, 3.8], [.1, .65, .2, 5.2], [.9, .25, .22, 6.6], [.35, .4, .08, 8]];
+  const shots = [[.18, .22, 0, .95], [.82, .2, 0, 1.0], [.5, .1, 0, 1.9], [.12, .5, 0, 2.7], [.88, .42, 0, 3.3], [.3, .12, 0, 4.2], [.72, .3, 0, 5.0], [.15, .3, 0, 5.9], [.85, .15, 0, 6.6], [.45, .25, 0, 7.4], [.25, .45, 0, 8.2], [.75, .5, 0, 9.0]];
   shots.forEach(([fx, fy, , t0], k) => { const lt = t - t0; if (lt < 0 || lt > 1.8) return;
-    const x = W * fx, y = H * fy * (ST ? .7 : 1) + (ST ? 120 : 0), R = 120 + 60 * hash(k), n = 26, col = [GOLD, ORANGE, CREAM][k % 3], p = E.outCubic(clamp(lt / 1.2));
+    const x = W * fx, y = H * fy * (ST ? .7 : 1) + (ST ? 120 : 0), R = 190 + 120 * hash(k), n = 44, col = [GOLD, ORANGE, CREAM][k % 3], p = E.outCubic(clamp(lt / 1.2));
     for (let i = 0; i < n; i++) { const a = i / n * TAU + k, rr = R * p, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr + lt * lt * 40;
-      ctx.fillStyle = rgba(col === CREAM ? '#F4EEE9' : col, clamp(1 - lt / 1.8)); ctx.beginPath(); ctx.arc(px, py, 2.6, 0, TAU); ctx.fill(); } });
+      ctx.fillStyle = rgba(col === CREAM ? '#F4EEE9' : col, clamp(1 - lt / 1.8)); ctx.beginPath(); ctx.arc(px, py, 3.2, 0, TAU); ctx.fill();
+      const tr = rr * .82, qx = x + Math.cos(a) * tr, qy = y + Math.sin(a) * tr + lt * lt * 36; ctx.strokeStyle = rgba(col === CREAM ? '#F4EEE9' : col, .45 * clamp(1 - lt / 1.4)); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke(); } });
 }
 function confetti(t, t0) {
   const r = rng(77), n = 120; const cols = [GOLD, ORANGE, '#F4EEE9', '#B88E6E'];
@@ -185,27 +217,28 @@ function confetti(t, t0) {
     ctx.save(); ctx.translate(x0 + Math.sin(t * 2 + i) * 20, y); ctx.rotate(rot + t * (1 + r() * 3)); ctx.scale(1, Math.cos(t * 4 + i)); ctx.fillStyle = c; ctx.fillRect(-sz / 2, -sz * .3, sz, sz * .6); ctx.restore(); }
 }
 function c3(t) {
-  const g = ctx.createRadialGradient(CX, H * .3, 0, CX, H * .3, H); g.addColorStop(0, '#4a140c'); g.addColorStop(.5, '#1a0907'); g.addColorStop(1, '#070404');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  footageBg(3, [.62, .45, .8], .55, 1.15);
+  { const g = ctx.createRadialGradient(CX, H * .3, 0, CX, H * .3, H * .8); g.addColorStop(0, 'rgba(120,40,14,.45)'); g.addColorStop(1, 'rgba(20,6,4,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   fireworks(t);
   const land = .9, dp = t < land ? -H * (1 - E.inCubic(prog(t, .15, land))) : (Math.exp(-(t - land) * 6) * Math.sin((t - land) * 18) * 26);
-  const size = ST ? 800 : 690, base = ST ? 1110 : 770, nn = NUM;
+  const size = ST ? 900 : 780, base = ST ? 1180 : 880, nn = NUM;
   const glow = ctx.createRadialGradient(CX, base - size * .4, 0, CX, base - size * .4, size * .8); glow.addColorStop(0, 'rgba(246,194,107,.32)'); glow.addColorStop(1, 'rgba(246,194,107,0)');
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  sunburst(CX, base - size * .38, H * .75, t, '#F6C26B', .16 * clamp((t - .7) * 3));
   if (t > .15) goldNumeral(nn, CX, base, size * (nn.length > 1 ? 1 : 1.1), dp);
-  portrait(IMG.pc, CX + 10, ST ? 1560 : H + 10, ST ? 1150 : 1000, { s: 1 + .02 * ease(t, land, DUR, E.lin) });
+  portrait(IMG.pc, CX + 10, ST ? 1770 : H + 40, ST ? 1080 : 820, { s: 1 + .02 * ease(t, land, DUR, E.lin) });
   confetti(t, land);
   bottomShade(ST ? 1120 : 820, '#0b0606', .97);
   if (!ST) {
     lolLogo(ctx, 130, 108, 165);
-    text(ctx, LABEL, CX, 985, { fam: 'Anton', size: 92, track: .04, color: CREAM });
-    wiz(CX, 1068, 350); dateLines(CX, 1172, { size: 30, c1: CREAM, c2: GOLD });
-    ticket(CX, 1305, { size: 27, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+    wiz(930, 108, 260);
+    text(ctx, LABEL, CX, 990, { fam: 'Anton', size: 96, track: .04, color: CREAM });
+    dateLines(CX, 1078, { size: 46, c1: CREAM, c2: GOLD });
+    cta(CX, 1288, 40);
   } else {
-    lolLogo(ctx, CX, 330, 210);
-    text(ctx, LABEL, CX, 1400, { fam: 'Anton', size: 104, track: .04, color: CREAM });
-    wiz(CX, 1490, 380); dateLines(CX, 1565, { size: 28, c1: CREAM, c2: GOLD });
-    ticket(CX, 1660, { size: 24, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+    text(ctx, LABEL, CX, 1335, { fam: 'Anton', size: 112, track: .04, color: CREAM });
+    dateLines(CX, 1440, { size: 54, c1: CREAM, c2: GOLD });
+    cta(CX, 1622, 44);
   }
   flash(ctx, { W, H }, .5 * Math.exp(-Math.max(0, t - land) / .08) * (t >= land ? 1 : 0), '#FFE9C0');
 }
@@ -255,19 +288,47 @@ function c4(t) {
   }
 }
 
+// ---------- sponsor end frame (stories, last 5 s): all 16 logos, current client order, no other text ----------
+let SPB = null;
+function comps(n, k, lo, hi) { if (k === 1) return n >= lo && n <= hi ? [[n]] : []; const o = []; for (let a = lo; a <= hi; a++) for (const r of comps(n - a, k - 1, lo, hi)) o.push([a, ...r]); return o; }
+function sponsorLayout() {
+  const x0 = 110, x1 = 970, y0 = ST ? 330 : 140, y1 = ST ? 1560 : 1210; let best = null, bestA = 0;
+  for (const k of ST ? [5, 6, 7] : [4, 5]) for (const rows of comps(SPONSORS.length, k, 2, 4)) {
+    let lo = 2000, hi = 150000, ok = null, okA = 0;
+    for (let i = 0; i < 22; i++) { const A = (lo + hi) / 2, r = Math.sqrt(A); const p = packSponsors(rows, x0, x1, y0, r * .48, A, r * 1.3, r * 3.3, r * .45);
+      if (p.bottom <= y1 && !p.shrunk) { ok = p; okA = A; lo = A; } else hi = A; }
+    const sym = rows.every((v, i) => v === rows[rows.length - 1 - i]) ? 1.04 : 1;
+    if (ok && okA * sym > bestA) { best = ok; bestA = okA * sym; }
+  }
+  const off = (y1 - best.bottom) / 2; best.boxes.forEach(b => { b.y += off; b.cy += off; }); SPB = best.boxes;
+}
+function sponsorFrame(t) {
+  const lt = t - CD, g = ctx.createRadialGradient(CX, H * .48, 0, CX, H * .48, H * .8); g.addColorStop(0, '#24130d'); g.addColorStop(.6, '#0d0908'); g.addColorStop(1, '#060505');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  SPB.forEach((b, i) => {
+    const p = E.outCubic(prog(lt, .1 + i * .045, .55 + i * .045)); if (p <= 0) return;
+    if (b.s === '16-soundcity') { const gl = ctx.createRadialGradient(b.x + b.w / 2, b.cy, 0, b.x + b.w / 2, b.cy, b.h * .85); gl.addColorStop(0, `rgba(226,186,236,${.5 * p})`); gl.addColorStop(1, 'rgba(150,90,170,0)'); ctx.fillStyle = gl; ctx.fillRect(b.x - b.h, b.cy - b.h, b.w + b.h * 2, b.h * 2); }
+    ctx.save(); ctx.globalAlpha = p; ctx.drawImage(b.im, b.x, b.y + (1 - p) * 22, b.w, b.h); ctx.restore();   // flat: no effects on any logo
+  });
+}
+
 // ---------- frame ----------
-function renderAt(frame) {
-  const t = frame / FPS; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  [c1, c2, c3, c4][C - 1](t);
+async function renderAt(frame) {
+  const t = frame / FPS;
+  if (C <= 3 && t < CD) BG = await getFrame('slo', bgIndex(frame)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (t >= CD) sponsorFrame(t); else { [c1, c2, c3, c4][C - 1](t); if (ST && C <= 3) topRow(); }
+  if (Math.abs(t - CD) < .3) flash(ctx, { W, H }, .55 * Math.exp(-Math.abs(t - CD) / .07), '#000');
   vignette(ctx, { W, H }, C === 4 ? .15 : .45, .45); grain(ctx, { W, H }, frame, C === 4 ? .035 : .045);
 }
 window.meta = { FPS, DUR };
-window.grab = async (frame) => { renderAt(frame); return cv.toDataURL('image/jpeg', .94).slice(23); };
+window.grab = async (frame) => { await renderAt(frame); return cv.toDataURL('image/jpeg', .94).slice(23); };
 window.png = () => cv.toDataURL('image/png').split(',')[1];
 window.ready = (async () => {
   await loadFonts(); await loadBrand(); makeGrain();
+  IMG['03-coca-cola'] = IMG['03-coca-cola-whiteborder']; SPONSOR_TRIM['03-coca-cola'] = .86;   // dark ground: white-border square
   IMG.pc = await loadImg('assets/flyer/wizkid-portrait-color.png'); IMG.bw = await loadImg('assets/flyer/wizkid-cutout.png');
   { const c = document.createElement('canvas'); c.width = IMG.bw.width; c.height = IMG.bw.height; const x = c.getContext('2d'); x.filter = 'brightness(1.75) contrast(1.05)'; x.drawImage(IMG.bw, 0, 0); IMG.bwLit = rimLit(c, '#E6531A', 1, .5); }
-  renderAt(Math.round((Number(Q.get('t') ?? DUR - .04)) * FPS));
+  sponsorLayout(); await loadFootageMeta(); STILL = Q.get('t') === null;
+  await renderAt(Math.round((Number(Q.get('t') ?? CD - .2)) * FPS));
 })();
 </script></body></html>

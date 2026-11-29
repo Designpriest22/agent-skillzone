@@ -1,5 +1,5 @@
 // node cd_render.mjs stills <c|all> [days]   -> countdown feed + story stills (PNG + JPG, @2x masters)
-// node cd_render.mjs stories <c|all> [days]  -> animated 10s stories (H.264 + AAC, 10s song edit)
+// node cd_render.mjs stories <c|all> [days]  -> animated 15s stories (H.264 + AAC, 10s song edit)
 // SHEET=out.jpg node cd_render.mjs sheet "<c,d,f;...>"  -> review contact sheet
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import { execFileSync, spawn } from 'node:child_process';
 import { serve } from './serve.mjs';
@@ -7,7 +7,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const dir = path.dirname(new URL(import.meta.url).pathname);
 const OUT = path.join(dir, 'out', '_work', 'countdown');
 const CN = { 1: 'C1-Split-Flap', 2: 'C2-Jumbotron', 3: 'C3-Ball-Drop', 4: 'C4-Monument-Clock' };
-const MUS = path.join(dir, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_10s.wav');
+const MUS = path.join(dir, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_15s.wav');
 const [mode, cs = 'all', ds = '13-1'] = process.argv.slice(2);
 const concepts = cs === 'all' ? [1, 2, 3, 4] : cs.split(',').map(Number);
 const [da, db] = ds.split('-').map(Number); const days = []; for (let d = da; d >= (db || da); d--) days.push(d);
@@ -33,7 +33,7 @@ if (mode === 'stills') for (const c of concepts) for (const d of days) for (cons
 if (mode === 'stories') for (const c of concepts) for (const d of days) {
   const p = await open(`c=${c}&d=${d}&f=story`); const { FPS, DUR } = await p.evaluate(() => window.meta);
   const dd = path.join(OUT, CN[c], 'Animated Stories'); fs.mkdirSync(dd, { recursive: true });
-  const out = path.join(process.env.OUTDIR || dd, `LOLFEST_WIZKID_Countdown_${CN[c]}_${tag(d)}_10s_1080x1920_9x16_Story.mp4`);
+  const out = path.join(process.env.OUTDIR || dd, `LOLFEST_WIZKID_Countdown_${CN[c]}_${tag(d)}_15s_1080x1920_9x16_Story.mp4`);
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-i', MUS, '-map', '0:v', '-map', '1:a',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-profile:v', 'high', '-level', '4.2', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', '50',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', String(DUR), '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
