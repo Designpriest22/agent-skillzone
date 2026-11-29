@@ -1,0 +1,273 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL FEST x WIZKID — Countdown</title>
+<style>html,body{margin:0;background:#111}canvas{display:block;height:100vh;width:auto;margin:auto}</style></head>
+<body><canvas id="c"></canvas>
+<script src="lib.js"></script>
+<script>
+// Countdown to LOL FEST x WIZKID (13 -> 1 days). Four concepts inspired by global event clocks:
+//  c=1 SPLIT-FLAP  (airport / World Cup departure boards)      c=2 JUMBOTRON (Super Bowl stadium LED scoreboard)
+//  c=3 BALL DROP   (New Year's Eve: giant gold numeral, confetti, fireworks)   c=4 MONUMENT CLOCK (Olympic / Expo countdown dial)
+// ?c=1..4 &d=13..1 &f=feed|story &dpr=1|2   stills render the settled end state; stories animate via window.grab(frame)
+'use strict';
+const Q = new URLSearchParams(location.search);
+const C = Number(Q.get('c') || 1), D = Number(Q.get('d') || 13), fk = Q.get('f') || 'feed', dpr = Number(Q.get('dpr') || 1);
+const FPS = 25, DUR = 10;
+const W = 1080, H = fk === 'story' ? 1920 : 1350, CX = W / 2, ST = fk === 'story';
+const cv = document.getElementById('c'); cv.width = W * dpr; cv.height = H * dpr;
+const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+const TAU = Math.PI * 2, rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const NUM = String(D), PREV = String(D + 1), NUM2 = String(D).padStart(2, '0'), PREV2 = String(D + 1).padStart(2, '0'), LABEL = D === 1 ? 'DAY TO GO' : 'DAYS TO GO';
+const INK = '#141210', CREAM = '#F4EEE9', GOLD = BRAND.gold, ORANGE = BRAND.orange;
+
+// ---------- shared ----------
+function portrait(img, cx, bottom, h, o = {}) {
+  const w = h * img.width / img.height;
+  ctx.save(); ctx.globalAlpha *= (o.a ?? 1); if (o.filter) ctx.filter = o.filter;
+  ctx.translate(cx, bottom); ctx.scale(o.s || 1, o.s || 1); ctx.drawImage(o.canvas || img, -w / 2, -h, w, h); ctx.restore();
+}
+function rimLit(img, col, side = 1, a = .55) {   // the photo with coloured stage light raking across it (kept to the figure)
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
+  x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-atop';
+  const g = x.createLinearGradient(side > 0 ? c.width : 0, 0, side > 0 ? 0 : c.width, 0); g.addColorStop(0, rgba(col, a)); g.addColorStop(.45, rgba(col, 0));
+  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return c;
+}
+function dateLines(x, y, o) {
+  const al = o.align || 'center';
+  text(ctx, 'DECEMBER 13, 2026', x, y, { fam: 'Oswald', w: 600, size: o.size, track: .1, color: o.c1, align: al });
+  text(ctx, 'EAGLE SQUARE, ABUJA', x, y + o.size * 1.25, { fam: 'Oswald', w: 400, size: o.size * .82, track: .16, color: o.c2, align: al });
+}
+function ticket(x, y, o) {
+  const al = o.align || 'center';
+  text(ctx, 'GET TICKETS AT', x, y - o.size * 1.15, { fam: 'Montserrat', w: 600, size: o.size * .52, track: .34, color: o.c1, align: al });
+  text(ctx, 'WIZKID.TIX.AFRICA', x, y, { fam: 'Montserrat', w: 800, size: o.size, track: .06, color: o.c2, align: al });
+}
+function wiz(cx, cy, w, col) { drawImg(ctx, col ? tinted(IMG.wizkid, col) : IMG.wizkid, cx, cy, w); }
+const ease = (t, a, b, e = E.outCubic) => e(prog(t, a, b));
+function bottomShade(y0, col, a = .9) { const g = ctx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, rgba(col, 0)); g.addColorStop(.55, rgba(col, a * .8)); g.addColorStop(1, rgba(col, a)); ctx.fillStyle = g; ctx.fillRect(0, y0, W, H - y0); }
+
+// =====================================================================================
+// 1. SPLIT-FLAP — mechanical departure board flips over to today's number
+// =====================================================================================
+function flapTile(x, y, w, h, from, to, p, o = {}) {
+  const r = w * .07, mid = y + h / 2, fs = o.fs || h * .78, fam = o.fam || 'Anton';
+  const face = (ch, clipTop, sy = 1) => {
+    ctx.save(); ctx.beginPath(); clipTop ? ctx.rect(x, y, w, h / 2) : ctx.rect(x, mid, w, h / 2); ctx.clip();
+    ctx.translate(0, mid); ctx.scale(1, sy); ctx.translate(0, -mid);
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2b2724'); g.addColorStop(.5, '#1b1816'); g.addColorStop(.5, '#151311'); g.addColorStop(1, '#221e1b');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+    if (ch.trim()) text(ctx, ch, x + w / 2, mid + fs * .36, { fam, size: fs, color: o.col || CREAM });
+    ctx.restore();
+  };
+  if (p >= 1 || from === to) { face(to, true); face(to, false); }
+  else if (p < .5) { face(to, true); face(from, false); face(from, true, 1 - p * 2); }
+  else { face(to, true); face(from, false); face(to, false, (p - .5) * 2); }
+  ctx.fillStyle = '#060505'; ctx.fillRect(x, mid - 1.5, w, 3);                          // split line
+  ctx.fillStyle = '#3a3531'; ctx.fillRect(x - 3, mid - 9, 6, 18); ctx.fillRect(x + w - 3, mid - 9, 6, 18);   // hinges
+}
+const FLAPSET = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function flapSeq(target, steps, seed) { const r = rng(seed), s = []; for (let i = 0; i < steps; i++) s.push(FLAPSET[Math.floor(r() * FLAPSET.length)]); s.push(target); return s; }
+function flapAt(t, t0, seq, dt = .085) {   // char shown + flip progress at time t
+  const k = (t - t0) / dt; if (k <= 0) return [seq[0], seq[0], 1]; const i = Math.floor(k);
+  if (i >= seq.length - 1) return [seq[seq.length - 1], seq[seq.length - 1], 1];
+  return [seq[i], seq[i + 1], k - i];
+}
+function flapRow(str, x0, y, tw, th, gap, t, t0, seed, o = {}) {
+  [...str].forEach((ch, i) => {
+    const seq = o.digits ? [o.prev?.[i] ?? ' ', ...'0123456789'.split('').slice(0, 4 + i * 2), ch] : flapSeq(ch, 5 + (i * 3) % 7, seed + i);
+    const [a, b, p] = flapAt(t, t0 + i * .07, seq, o.dt);
+    flapTile(x0 + i * (tw + gap), y, tw, th, a, b, p, o);
+  });
+}
+function c1(t) {
+  const g = ctx.createRadialGradient(W * .7, H * .35, 0, W * .7, H * .35, H * .9); g.addColorStop(0, '#5a2615'); g.addColorStop(.5, '#1c0f0a'); g.addColorStop(1, '#090706');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const push = 1 + .03 * ease(t, 0, DUR, E.lin);
+  if (!ST) {
+    portrait(IMG.pc, W * .7, H + 10, H * 1.0, { s: push });
+    const sh = ctx.createLinearGradient(0, 0, W * .62, 0); sh.addColorStop(0, 'rgba(9,7,6,.92)'); sh.addColorStop(1, 'rgba(9,7,6,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+    lolLogo(ctx, 175, 140, 210);
+    flapRow(NUM2, 70, 300, 200, 290, 16, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
+    flapRow(LABEL, 70, 622, 40, 60, 5, t, .9, 40, { fs: 44, fam: 'Oswald' });
+    wiz(70 + 190, 812, 380);
+    dateLines(70, 950, { size: 40, c1: CREAM, c2: GOLD, align: 'left' });
+    ticket(70, 1255, { size: 30, c1: 'rgba(244,238,233,.7)', c2: GOLD, align: 'left' });
+  } else {
+    portrait(IMG.pc, CX + 30, 1480, 1280, { s: push });
+    bottomShade(1000, '#090706', .97);
+    lolLogo(ctx, 205, 330, 200); dateLines(1010, 318, { size: 34, c1: CREAM, c2: GOLD, align: 'right' });
+    const tw = 230, gap = 18; flapRow(NUM2, CX - tw - gap / 2, 990, tw, 330, gap, t, .3, 11, { digits: true, prev: PREV2, dt: .11 });
+    const lw = 52, lg = 6, n = LABEL.length; flapRow(LABEL, CX - (n * (lw + lg) - lg) / 2, 1345, lw, 76, lg, t, .9, 40, { fs: 56, fam: 'Oswald' });
+    wiz(CX, 1500, 340); ticket(CX, 1636, { size: 28, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+  }
+}
+
+// =====================================================================================
+// 2. JUMBOTRON — stadium LED scoreboard digits under the floodlights
+// =====================================================================================
+const F57 = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110',
+  4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000',
+  8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100', D: '11100100101000110001100011001011100', A: '01110100011000111111100011000110001',
+  Y: '10001100010101000100001000010000100', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100', O: '01110100011000110001100011000101110',
+  G: '01110100011000010111100011000101111', ' ': '00000000000000000000000000000000000' };
+function led(str, cx, cy, cell, col, t, t0, seed) {
+  const n = str.length, gw = cell * 6, x0 = cx - (n * gw - cell) / 2, y0 = cy - cell * 3.5, r = rng(seed);
+  [...str].forEach((ch, k) => { const m = F57[ch] || F57[' '];
+    for (let i = 0; i < 35; i++) { const on = m[i] === '1', gx = x0 + k * gw + (i % 5) * cell + cell / 2, gy = y0 + Math.floor(i / 5) * cell + cell / 2;
+      const ton = t0 + (Math.floor(i / 5) * .05) + r() * .25, lit = on ? clamp((t - ton) / .06) * (t - ton < .3 ? (.6 + .4 * Math.sin((t - ton) * 90)) : 1) : 0;
+      ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.arc(gx, gy, cell * .36, 0, TAU); ctx.fill();
+      if (lit > 0) { ctx.save(); ctx.globalAlpha = lit; ctx.shadowColor = col; ctx.shadowBlur = cell * .9; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(gx, gy, cell * .36, 0, TAU); ctx.fill(); ctx.restore(); }
+    } });
+}
+function floodlights(t, y) {
+  for (const s of [-1, 1]) {
+    const bx = CX + s * W * .36, sweep = Math.sin(t * .6 + (s > 0 ? 1 : 0)) * .12;
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.translate(bx, y); ctx.rotate(-s * .5 + sweep); ctx.filter = 'blur(16px)';
+    const g = ctx.createLinearGradient(0, 0, 0, H * 1.1); g.addColorStop(0, 'rgba(255,236,205,.36)'); g.addColorStop(1, 'rgba(255,236,205,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.lineTo(W * .22, H * 1.1); ctx.lineTo(-W * .22, H * 1.1); ctx.fill(); ctx.restore();
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {   // the lamp bank
+      const lx = bx - 62 + i * 25, ly = y - 14 + j * 24; const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 26); gl.addColorStop(0, 'rgba(255,248,230,1)'); gl.addColorStop(.3, 'rgba(255,230,190,.5)'); gl.addColorStop(1, 'rgba(255,220,170,0)');
+      ctx.fillStyle = gl; ctx.fillRect(lx - 26, ly - 26, 52, 52);
+    }
+  }
+}
+function c2(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05070b'); g.addColorStop(.6, '#0f0c0a'); g.addColorStop(1, '#1a0e08');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  floodlights(t, ST ? 300 : 70);
+  const fl = Math.max(0, ...[1.2, 2.6, 4.1, 6.3, 8.2].map(s => Math.exp(-Math.abs(t - s) / .05) * (t >= s ? 1 : 0)));   // camera flashes in the crowd
+  const s = 1 + .025 * ease(t, 0, DUR, E.lin);
+  { const hy = ST ? 420 : 330, gl = ctx.createRadialGradient(CX, hy, 0, CX, hy, ST ? 520 : 440); gl.addColorStop(0, 'rgba(230,83,26,.42)'); gl.addColorStop(.5, 'rgba(160,60,20,.16)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }   // backlight haze behind the head
+  if (!ST) {
+    portrait(IMG.bw, CX, H + 20, 1130, { s, canvas: IMG.bwLit });
+    bottomShade(600, '#0b0807', .96);
+    lolLogo(ctx, CX, 110, 175);
+    led(NUM2, CX, 780, 36, GOLD, t, .4, 7);
+    led(LABEL, CX, 975, 11.5, ORANGE, t, 1.1, 9);
+    wiz(CX, 1078, 380); dateLines(CX, 1190, { size: 32, c1: CREAM, c2: GOLD });
+    ticket(CX, 1310, { size: 28, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+  } else {
+    portrait(IMG.bw, CX, 1400, 1250, { s, canvas: IMG.bwLit });
+    bottomShade(850, '#0b0807', .97);
+    lolLogo(ctx, 190, 345, 170);
+    led(NUM2, CX, 1060, 42, GOLD, t, .4, 7);
+    led(LABEL, CX, 1290, 13, ORANGE, t, 1.1, 9);
+    wiz(CX, 1420, 400); dateLines(CX, 1530, { size: 30, c1: CREAM, c2: GOLD });
+    ticket(CX, 1642, { size: 26, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+  }
+  flash(ctx, { W, H }, fl * .1);
+}
+
+// =====================================================================================
+// 3. BALL DROP — the giant gold number drops in, confetti and fireworks
+// =====================================================================================
+function goldNumeral(str, cx, base, size, drop) {
+  ctx.save(); ctx.translate(0, drop); setFont(ctx, 'Anton', size, 400, false, 0);
+  const w = ctx.measureText(str).width, x = cx - w / 2; ctx.textBaseline = 'alphabetic';
+  const depth = Math.round(size * .06);
+  for (let i = depth; i > 0; i--) { ctx.fillStyle = `rgb(${90 + i * 2},${52 + i},${14})`; ctx.fillText(str, x + i * .55, base + i); }
+  const g = ctx.createLinearGradient(0, base - size * .78, 0, base); g.addColorStop(0, '#FFF1C4'); g.addColorStop(.35, '#F6C26B'); g.addColorStop(.62, '#C9852B'); g.addColorStop(.8, '#F3B85C'); g.addColorStop(1, '#9A5E1C');
+  ctx.fillStyle = g; ctx.fillText(str, x, base);
+  ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.restore();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,244,214,.55)'; ctx.strokeText(str, x, base);
+  ctx.restore(); return w;
+}
+function fireworks(t) {
+  const shots = [[.2, .3, .16, 1.4], [.8, .72, .12, 2.6], [.55, .18, .1, 3.8], [.1, .65, .2, 5.2], [.9, .25, .22, 6.6], [.35, .4, .08, 8]];
+  shots.forEach(([fx, fy, , t0], k) => { const lt = t - t0; if (lt < 0 || lt > 1.8) return;
+    const x = W * fx, y = H * fy * (ST ? .7 : 1) + (ST ? 120 : 0), R = 120 + 60 * hash(k), n = 26, col = [GOLD, ORANGE, CREAM][k % 3], p = E.outCubic(clamp(lt / 1.2));
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + k, rr = R * p, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr + lt * lt * 40;
+      ctx.fillStyle = rgba(col === CREAM ? '#F4EEE9' : col, clamp(1 - lt / 1.8)); ctx.beginPath(); ctx.arc(px, py, 2.6, 0, TAU); ctx.fill(); } });
+}
+function confetti(t, t0) {
+  const r = rng(77), n = 120; const cols = [GOLD, ORANGE, '#F4EEE9', '#B88E6E'];
+  for (let i = 0; i < n; i++) { const x0 = r() * W, sp = 120 + r() * 160, ph0 = r() * H, rot = r() * TAU, sz = 8 + r() * 10, c = cols[i % 4];
+    const burst = t < t0 ? 0 : 1, y = ((ph0 + (t - t0) * sp) % (H + 60)) - 30; if (!burst) continue;
+    ctx.save(); ctx.translate(x0 + Math.sin(t * 2 + i) * 20, y); ctx.rotate(rot + t * (1 + r() * 3)); ctx.scale(1, Math.cos(t * 4 + i)); ctx.fillStyle = c; ctx.fillRect(-sz / 2, -sz * .3, sz, sz * .6); ctx.restore(); }
+}
+function c3(t) {
+  const g = ctx.createRadialGradient(CX, H * .3, 0, CX, H * .3, H); g.addColorStop(0, '#4a140c'); g.addColorStop(.5, '#1a0907'); g.addColorStop(1, '#070404');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  fireworks(t);
+  const land = .9, dp = t < land ? -H * (1 - E.inCubic(prog(t, .15, land))) : (Math.exp(-(t - land) * 6) * Math.sin((t - land) * 18) * 26);
+  const size = ST ? 800 : 690, base = ST ? 1110 : 770, nn = NUM;
+  const glow = ctx.createRadialGradient(CX, base - size * .4, 0, CX, base - size * .4, size * .8); glow.addColorStop(0, 'rgba(246,194,107,.32)'); glow.addColorStop(1, 'rgba(246,194,107,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  if (t > .15) goldNumeral(nn, CX, base, size * (nn.length > 1 ? 1 : 1.1), dp);
+  portrait(IMG.pc, CX + 10, ST ? 1560 : H + 10, ST ? 1150 : 1000, { s: 1 + .02 * ease(t, land, DUR, E.lin) });
+  confetti(t, land);
+  bottomShade(ST ? 1120 : 820, '#0b0606', .97);
+  if (!ST) {
+    lolLogo(ctx, 130, 108, 165);
+    text(ctx, LABEL, CX, 985, { fam: 'Anton', size: 92, track: .04, color: CREAM });
+    wiz(CX, 1068, 350); dateLines(CX, 1172, { size: 30, c1: CREAM, c2: GOLD });
+    ticket(CX, 1305, { size: 27, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+  } else {
+    lolLogo(ctx, CX, 330, 210);
+    text(ctx, LABEL, CX, 1400, { fam: 'Anton', size: 104, track: .04, color: CREAM });
+    wiz(CX, 1490, 380); dateLines(CX, 1565, { size: 28, c1: CREAM, c2: GOLD });
+    ticket(CX, 1660, { size: 24, c1: 'rgba(244,238,233,.7)', c2: GOLD });
+  }
+  flash(ctx, { W, H }, .5 * Math.exp(-Math.max(0, t - land) / .08) * (t >= land ? 1 : 0), '#FFE9C0');
+}
+
+// =====================================================================================
+// 4. MONUMENT CLOCK — a 13-segment dial; one segment goes out each day
+// =====================================================================================
+function dial(cx, cy, R, t) {
+  const n = 13, th = R * .085, gap = .035, draw = ease(t, .1, 1.3, E.inOutCubic), rot = -Math.PI / 2;
+  for (let i = 0; i < 60; i++) { const a = rot + i / 60 * TAU + t * .01, l = i % 5 ? R * .04 : R * .08;
+    ctx.strokeStyle = rgba(INK, i % 5 ? .25 : .55); ctx.lineWidth = i % 5 ? 1.5 : 3;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R + th + 10), cy + Math.sin(a) * (R + th + 10)); ctx.lineTo(cx + Math.cos(a) * (R + th + 10 + l), cy + Math.sin(a) * (R + th + 10 + l)); ctx.stroke(); }
+  for (let i = 0; i < n; i++) {
+    const a0 = rot + i / n * TAU + gap, a1 = rot + (i + 1) / n * TAU - gap; if (i / n > draw) continue;
+    const live = i < D, leaving = i === D, k = leaving ? 1 - ease(t, 1.6, 2.6) : 1;
+    ctx.lineCap = 'butt'; ctx.lineWidth = th; ctx.strokeStyle = live ? ORANGE : rgba(INK, .1);
+    ctx.beginPath(); ctx.arc(cx, cy, R, a0, a0 + (a1 - a0) * Math.min(1, (draw - i / n) * n)); ctx.stroke();
+    if (leaving && k > 0) { ctx.strokeStyle = rgba(ORANGE, k * (.6 + .4 * Math.sin(t * 20))); ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke(); }
+  }
+}
+function odometer(cx, base, size, t, col) {   // rolls from yesterday's number to today's
+  const p = ease(t, 1.6, 2.4, E.inOutCubic); setFont(ctx, 'Anton', size, 400, false, 0);
+  ctx.save(); ctx.beginPath(); ctx.rect(cx - size, base - size * .86, size * 2, size * .98); ctx.clip();
+  if (p < 1) text(ctx, PREV, cx, base - p * size * .98, { fam: 'Anton', size, color: col });
+  text(ctx, NUM, cx, base + (1 - p) * size * .98, { fam: 'Anton', size, color: col });
+  ctx.restore();
+}
+function c4(t) {
+  const g = ctx.createRadialGradient(CX, H * .35, 0, CX, H * .35, H); g.addColorStop(0, '#F7F0E4'); g.addColorStop(1, '#DCCBAE'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (!ST) {
+    const cx = 380, cy = 520, R = 300;
+    portrait(IMG.bw, 850, H + 10, 1150, { s: 1 + .02 * ease(t, 0, DUR, E.lin) });
+    dial(cx, cy, R, t); odometer(cx, cy + 120, 300, t, INK);
+    text(ctx, LABEL, cx, cy + 190, { fam: 'Oswald', w: 600, size: 34, track: .32, color: INK });
+    lolLogo(ctx, 140, 95, 150, { dark: INK });
+    wiz(285, 990, 430, INK); dateLines(70, 1080, { size: 38, c1: INK, c2: '#8a5a2b', align: 'left' });
+    ticket(70, 1262, { size: 30, c1: rgba(INK, .65), c2: ORANGE, align: 'left' });
+  } else {
+    const cx = CX, cy = 700, R = 300;
+    dial(CX, 700, 300, t);
+    portrait(IMG.bw, CX + 40, 1920, 1000, { s: 1 + .02 * ease(t, 0, DUR, E.lin) });
+    const sh = ctx.createLinearGradient(0, 1280, 0, 1920); sh.addColorStop(0, 'rgba(232,219,196,0)'); sh.addColorStop(.4, 'rgba(232,219,196,.92)'); sh.addColorStop(1, 'rgba(225,210,184,1)'); ctx.fillStyle = sh; ctx.fillRect(0, 1280, W, 640);
+    odometer(cx, cy + 120, 300, t, INK);
+    text(ctx, LABEL, cx, cy + 190, { fam: 'Oswald', w: 600, size: 34, track: .32, color: INK });
+    lolLogo(ctx, 175, 305, 160, { dark: INK }); dateLines(1010, 300, { size: 32, c1: INK, c2: '#8a5a2b', align: 'right' });
+    wiz(CX, 1470, 440, INK); ticket(CX, 1640, { size: 30, c1: rgba(INK, .65), c2: ORANGE });
+  }
+}
+
+// ---------- frame ----------
+function renderAt(frame) {
+  const t = frame / FPS; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  [c1, c2, c3, c4][C - 1](t);
+  vignette(ctx, { W, H }, C === 4 ? .15 : .45, .45); grain(ctx, { W, H }, frame, C === 4 ? .035 : .045);
+}
+window.meta = { FPS, DUR };
+window.grab = async (frame) => { renderAt(frame); return cv.toDataURL('image/jpeg', .94).slice(23); };
+window.png = () => cv.toDataURL('image/png').split(',')[1];
+window.ready = (async () => {
+  await loadFonts(); await loadBrand(); makeGrain();
+  IMG.pc = await loadImg('assets/flyer/wizkid-portrait-color.png'); IMG.bw = await loadImg('assets/flyer/wizkid-cutout.png');
+  { const c = document.createElement('canvas'); c.width = IMG.bw.width; c.height = IMG.bw.height; const x = c.getContext('2d'); x.filter = 'brightness(1.75) contrast(1.05)'; x.drawImage(IMG.bw, 0, 0); IMG.bwLit = rimLit(c, '#E6531A', 1, .5); }
+  renderAt(Math.round((Number(Q.get('t') ?? DUR - .04)) * FPS));
+})();
+</script></body></html>
