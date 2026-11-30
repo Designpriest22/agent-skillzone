@@ -8,7 +8,7 @@ website/
   Upload the whole folder to any static host (Netlify, Vercel, GitHub Pages, S3...).
   To preview locally run:  python3 -m http.server  inside the folder, then open http://localhost:8000
   (opening the files directly from disk will not load the 3D explorer).
-  NOTE: assets/bonfire_walkthrough_reel_720.mp4 (guest walkthrough reel) is still rendering and will be supplied separately.
+  assets/bonfire_walkthrough_reel_720.mp4 is the web copy of the guest walkthrough reel.
 
 docs/stills/
   01-05  Floor maps, stage by day, show night (Rev C layout)
@@ -27,3 +27,6 @@ docs/show_previs_30s_previous_layout_720p.mp4
   Earlier 30 s show previs (previous layout, before the gateway / arcade / brand zones).
 
 All renders are pre-visualisation from the GCA stage drawings and the client venue map; final layout may change.
+
+docs/bonfire_guest_walkthrough_reel_1080x1920.mp4
+  Guest walkthrough reel, vertical 9:16, 71 s, for Instagram / TikTok / Shorts.
