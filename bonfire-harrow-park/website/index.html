@@ -53,7 +53,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* hero */
 .hero{position:relative;overflow:hidden;isolation:isolate;border-bottom:1px solid var(--line)}
-.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;max-width:none}
+.hero .hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;max-width:none}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(14,12,11,.94) 0%,rgba(14,12,11,.72) 42%,rgba(14,12,11,.15) 100%),linear-gradient(0deg,var(--ash) 0%,rgba(14,12,11,0) 40%)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:48px;align-items:end;padding-block:clamp(56px,9vw,120px) 56px}
 .hero h1{font-size:clamp(56px,10.5vw,148px);color:var(--ember);text-shadow:0 0 40px rgba(255,90,31,.35);margin:18px 0 8px}
@@ -88,6 +88,17 @@ section.block{padding-block:clamp(64px,9vw,112px);border-bottom:1px solid var(--
 /* video */
 .player{position:relative;background:#000;border:1px solid var(--line);aspect-ratio:16/9;width:100%}
 .player video{width:100%;height:100%;object-fit:cover}
+.reel{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:48px;align-items:start}
+.reel .player{aspect-ratio:9/16;max-width:380px}
+.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.steps button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;width:100%;padding:14px 4px;border-bottom:1px solid var(--line);color:var(--smoke);position:relative}
+.steps button b{font:600 12px/1.9 var(--f-mono);color:var(--ember)}
+.steps button strong{display:block;color:var(--bone);font-weight:700;letter-spacing:.02em}
+.steps button span{font-size:14px}
+.steps button:hover strong,.steps button.on strong{color:var(--glow)}
+.steps button.on{background:var(--char)}
+.steps button:focus-visible{outline:2px solid var(--glow);outline-offset:-2px}
+@media (max-width:820px){.reel{grid-template-columns:1fr}.reel .player{margin:0 auto;width:100%}}
 .chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-top:0}
 .chapters button{all:unset;cursor:pointer;background:var(--char);padding:14px 14px 13px;font:500 13px/1.35 var(--f-body);color:var(--smoke);position:relative;min-width:0}
 .chapters button b{display:block;font:600 11px/1 var(--f-mono);letter-spacing:.12em;color:var(--ember);margin-bottom:6px}
@@ -183,12 +194,10 @@ footer p{margin:0;max-width:70ch}
 </nav>
 
 <header class="hero" id="top">
-  <video id="heroVid" autoplay muted loop playsinline preload="auto" poster="assets/video_cover.jpg" aria-hidden="true">
-    <source src="assets/bonfire_live_720p.mp4" type="video/mp4">
-  </video>
+  <img class="hero-bg" src="assets/show_wide.jpg" alt="" aria-hidden="true" width="1600" height="900">
   <div class="wrap">
     <div>
-      <div class="eyebrow">Event space guide · Rev A</div>
+      <div class="eyebrow">Event space guide · Rev C</div>
       <h1>The Bonfire <span>Experience</span></h1>
       <div class="headliner"><small>Headlining</small><b>VICTONY</b></div>
       <div class="when"><span>Thursday 4 December 2026</span><span>Harrow Park, Abuja</span></div>
@@ -220,17 +229,19 @@ footer p{margin:0;max-width:70ch}
       <div class="zones">
         <div class="zone"><h3><i style="background:#e0b23a"></i>Arrival</h3><p>Road access, parking and entry control.</p><ul>
           <li><b>Ahmadu Bello Way</b>Main road running past the park; all arrivals come in from here.</li>
-          <li><b>Entrance &amp; validation points</b>Two entry check points on the access road before the park.</li>
-          <li><b>Barricades</b>Perimeter and crowd-control lines along the entry route.</li>
+          <li><b>Validation points</b>Two entry check points close together on the access road.</li>
+          <li><b>Bonfire Gateway</b>Lit scaffold entrance with flame cages at the north end of the car park, opening onto the lawn by the pool.</li>
+          <li><b>Barricades</b>Five road barricades. The old south-west entrance is now closed off.</li>
           <li><b>Parking</b>Main parking lot to the north, separate VIP parking by the entry road.</li></ul></div>
         <div class="zone"><h3><i style="background:#62a744"></i>Audience</h3><p>Where guests spend the night.</p><ul>
           <li><b>General space</b>The main lawn in front of the stage, from the barrier back past the delay towers.</li>
           <li><b>VIP tables</b>Table zones on both flanks of the stage with a side-on view.</li>
-          <li><b>Fun experience area</b>Activation space to the north-east of the lawn.</li>
-          <li><b>Experience area</b>Second activation zone beside the parking lot.</li></ul></div>
+          <li><b>Fun experience area</b>Bonfire pit, benches and tents on the east side of the lawn.</li>
+          <li><b>Arcade area</b>The Game Arena beside the walkway: consoles, VR, racing sims, basketball and foosball.</li>
+          <li><b>Brand activations</b>Each brand has a media wall, a photo booth and a picture spot: Bet9ja's giant ball and goal, Coca-Cola's giant can and neon ring, Guinness's giant pint and harp frame, and Jameson's barrels and lit J.</li></ul></div>
         <div class="zone"><h3><i style="background:#2c62b8"></i>Services</h3><p>Food, drink and facilities.</p><ul>
           <li><b>Vendors</b>Food and drink row along the north-east edge.</li>
-          <li><b>Sales point &amp; POS</b>By the main building, near the entrance.</li>
+          <li><b>Sales point &amp; POS</b>Beside the main building, at the edge of the standing area.</li>
           <li><b>Toilets</b>Toilet block on the north side.</li>
           <li><b>Keep clear</b>The pool and the sand bunkers on the lawn stay out of bounds.</li></ul></div>
         <div class="zone"><h3><i style="background:#ff5a1f"></i>Production</h3><p>Stage, power and control. Crew only.</p><ul>
@@ -245,20 +256,26 @@ footer p{margin:0;max-width:70ch}
   <section class="block" id="watch">
     <div class="wrap">
       <div class="head">
-        <div><div class="eyebrow">Walkthrough · 0:30</div><h2>See the space in use</h2></div>
-        <p>A 30-second flythrough from the dusk aerial down to the barrier on show night, showing how the crowd, screens and effects use the space. Jump to any shot below.</p>
+        <div><div class="eyebrow">Guest walkthrough · 1:11 · vertical reel</div><h2>Your way in</h2></div>
+        <p>Follow a guest along the marked walkway, from Ahmadu Bello Way through the Bonfire Gateway to the main stage. Tap a step to jump to it.</p>
       </div>
-      <div class="player">
-        <video id="mainVid" controls playsinline preload="metadata" poster="assets/video_cover.jpg">
-          <source src="assets/bonfire_live_720p.mp4" type="video/mp4">
-        </video>
-      </div>
-      <div class="chapters" id="chapters">
-        <button data-t="0" data-e="6"><b>0:00</b>Dusk over Harrow Park<i></i></button>
-        <button data-t="6" data-e="11.5"><b>0:06</b>Push in over the crowd<i></i></button>
-        <button data-t="11.5" data-e="17"><b>0:11</b>Side of stage<i></i></button>
-        <button data-t="17" data-e="23.5"><b>0:17</b>Crane across the pit<i></i></button>
-        <button data-t="23.5" data-e="30"><b>0:23</b>Pull back to the field<i></i></button>
+      <div class="reel">
+        <div class="player">
+          <video id="mainVid" controls playsinline preload="metadata" poster="assets/reel_cover.jpg">
+            <source src="assets/bonfire_walkthrough_reel_720.mp4" type="video/mp4">
+          </video>
+        </div>
+        <ol class="steps" id="chapters">
+          <li><button data-t="0" data-e="7"><b>0:00</b><div><strong>Arrive</strong><span>Turn off Ahmadu Bello Way onto the park entry road.</span></div></button></li>
+          <li><button data-t="7" data-e="13"><b>0:07</b><div><strong>Entry check</strong><span>Show your pass and ID at the validation points.</span></div></button></li>
+          <li><button data-t="13" data-e="19"><b>0:13</b><div><strong>Car park</strong><span>Follow the lit walkway up through the car park.</span></div></button></li>
+          <li><button data-t="19" data-e="28"><b>0:19</b><div><strong>Bonfire Gateway</strong><span>Walk through the flame-lit entrance into the park.</span></div></button></li>
+          <li><button data-t="28" data-e="35"><b>0:28</b><div><strong>Food, drink & toilets</strong><span>Toilets inside on the left, vendors under the festoon lights.</span></div></button></li>
+          <li><button data-t="35" data-e="42"><b>0:35</b><div><strong>Fun experience area</strong><span>The bonfire pit and benches on the east side of the lawn.</span></div></button></li>
+          <li><button data-t="42" data-e="49"><b>0:42</b><div><strong>Arcade area</strong><span>The Game Arena, on your right.</span></div></button></li>
+          <li><button data-t="49" data-e="56"><b>0:49</b><div><strong>Brand zones</strong><span>Media walls, photo booths and picture spots.</span></div></button></li>
+          <li><button data-t="56" data-e="71"><b>0:56</b><div><strong>Main stage</strong><span>General standing, with VIP tables on both flanks.</span></div></button></li>
+        </ol>
       </div>
     </div>
   </section>
@@ -315,7 +332,7 @@ footer p{margin:0;max-width:70ch}
   <section class="block" id="site">
     <div class="wrap">
       <div class="head">
-        <div><div class="eyebrow">Renders · 7 views</div><h2>Site plan &amp; renders</h2></div>
+        <div><div class="eyebrow">Renders · 13 views</div><h2>Site plan &amp; renders</h2></div>
         <p>From the overhead floor map down to the barrier on show night. Use the tabs or the arrow keys.</p>
       </div>
       <div class="tabs" role="tablist" id="tabs"></div>
@@ -337,8 +354,8 @@ footer p{margin:0;max-width:70ch}
       </div>
       <ol>
         <li><b>01</b><div><strong>Arrive off Ahmadu Bello Way</strong><span>Turn into the park entry road. Entry checks happen at the two validation points along it.</span></div></li>
-        <li><b>02</b><div><strong>Into the general space</strong><span>The main lawn opens out with the stage at the south end, facing back towards the main building.</span></div></li>
-        <li><b>03</b><div><strong>Find your spot</strong><span>General standing fills the lawn in front of the stage. VIP table zones sit on both flanks with a clear view of the stage.</span></div></li>
+        <li><b>02</b><div><strong>Through the car park to the entrance</strong><span>Walk up the car park to the entrance arch at its north end, which opens onto the lawn beside the pool.</span></div></li>
+        <li><b>03</b><div><strong>Find your spot</strong><span>The stage is at the south end of the lawn. General standing fills the space in front of it, with VIP tables on both flanks.</span></div></li>
         <li><b>04</b><div><strong>Stay in sight of the screens</strong><span>Delay towers at 40 m carry sound and the live feed to the back of the field, behind the FOH tower.</span></div></li>
       </ol>
     </div>
@@ -357,15 +374,11 @@ footer p{margin:0;max-width:70ch}
 <script>
 (()=>{
 
-  // hero video: respect reduced motion
-  const hv=el('heroVid');
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){hv.removeAttribute('autoplay');hv.pause()}
-  else{const p=hv.play();p&&p.catch(()=>{})}
 
   // chapters
   const mv=el('mainVid'), chs=[...document.querySelectorAll('#chapters button')];
   chs.forEach(b=>b.addEventListener('click',()=>{mv.currentTime=+b.dataset.t;const p=mv.play();p&&p.catch(()=>{})}));
-  mv.addEventListener('timeupdate',()=>{const t=mv.currentTime;chs.forEach(b=>{const a=+b.dataset.t,e=+b.dataset.e,on=t>=a&&t<e;b.classList.toggle('on',on);b.querySelector('i').style.width=(on?((t-a)/(e-a))*100:t>=e?100:0)+'%'})});
+  mv.addEventListener('timeupdate',()=>{const t=mv.currentTime;chs.forEach(b=>{const a=+b.dataset.t,e=+b.dataset.e,on=t>=a&&t<e;b.classList.toggle('on',on)})});
 
   // 3d explorer: load on demand
   el('launchBtn').addEventListener('click',()=>{
@@ -375,13 +388,19 @@ footer p{margin:0;max-width:70ch}
 
   // gallery
   const shots=[
-    ['site_overview','Site overview','The whole of Harrow Park from above: entry road, validation points, general space, VIP zones, the stage at the south end and the main building to the north.','Floor map'],
+    ['site_overview','Site overview','The whole of Harrow Park from above: entry road, validation points, the entrance at the north end of the car park, brand activations, VIP zones and the stage at the south end.','Floor map'],
     ['stage_zone','Stage zone','Close plan of the production area: deck and runway, PA hangs, crowd barrier and pit, FOH tower and the delay towers at 40 m.','Floor map'],
     ['stage_daylight','The stage by day','The 60 × 40 × 40 ft roof, 16 × 7 m main LED and both live-feed screens, seen from the lawn in daylight.','Daylight'],
     ['show_wide','Show night: wide','The full rig running, with beams over the field, flames on the deck edge and the lawn packed to the delays.','Show'],
     ['show_side','Show night: side of stage','From stage left, along the PA hang and live-feed screen, during a flame hit.','Show'],
     ['show_crane','Show night: over the pit','Crane shot across the barrier while the spark falls run off the mid truss.','Show'],
-    ['show_front','Show night: front of house','The view from the field: main LED, roof sign and the crowd under the beams.','Show']
+    ['show_front','Show night: front of house','The view from the field: main LED, roof sign and the crowd under the beams.','Show'],
+    ['gateway','The Bonfire Gateway','The entrance at the north end of the car park: lit scaffold, light boxes and flame cages.','Show'],
+    ['arcade','Arcade area','The Game Arena: consoles, VR, racing sims, basketball machines and foosball.','Show'],
+    ['brand_coke','Coca-Cola zone','Media wall, photo booth and the giant can picture spot.','Show'],
+    ['brand_guinness','Guinness zone','Media wall, photo booth, giant pint and the gold harp frame.','Show'],
+    ['brand_bet9ja','Bet9ja zone','Media wall, photo booth and the giant ball with goal posts.','Show'],
+    ['brand_jameson','Jameson zone','Media wall, photo booth, barrels and the lit J.','Show']
   ];
   const tabs=el('tabs'); let cur=0;
   shots.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.id='tab-'+s[0];b.textContent=s[1].replace('Show night: ','Night: ');b.setAttribute('aria-selected',i===0);b.onclick=()=>show(i);tabs.appendChild(b)});
