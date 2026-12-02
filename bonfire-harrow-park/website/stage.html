@@ -47,7 +47,7 @@ body.interactive #legend,body.interactive #note{bottom:84px}
 <canvas id="c"></canvas>
 <svg id="leaders"></svg>
 <div id="labels"></div>
-<div id="title" class="panel"><div class="k">3D Site &amp; Stage Layout · Rev D</div><h1>THE BONFIRE EXPERIENCE</h1><div class="s">Harrow Park, Abuja · Thursday 4 December 2026</div><div class="m">Stage per GCA drawings ABJ-A-01…04 — 56×40 ft deck @ +1.8 m, 60×40×40 ft ground support, 16×7 m main LED, 2× 5.5×7.5 m live-feed LED, 12+8 YME GT13 per side, 20 subs, delays @ 40 m, FOH @ ~30 m.</div></div>
+<div id="title" class="panel"><div class="k">3D Site &amp; Stage Layout · Rev E</div><h1>THE BONFIRE EXPERIENCE</h1><div class="s">Harrow Park, Abuja · Thursday 4 December 2026</div><div class="m">Stage per GCA drawings ABJ-A-01…04 — 56×40 ft deck @ +1.8 m, 60×40×40 ft ground support, 16×7 m main LED, 2× 5.5×7.5 m live-feed LED, 12+8 YME GT13 per side, 20 subs, delays @ 40 m, FOH @ ~30 m.</div></div>
 <div id="northw"><svg id="north" viewBox="0 0 40 40"><path d="M20 3 L27 30 L20 25 L13 30 Z" fill="#16171a"/><text x="20" y="39" font-size="8" font-weight="700" text-anchor="middle" font-family="Inter" fill="#16171a">N</text></svg></div>
 <div id="legend" class="panel"><h3>LEGEND</h3><div class="cols">
 <div class="r"><b style="background:#16171a"></b>Stage, PA &amp; LED</div>
@@ -187,7 +187,7 @@ const TEX = {
 };
 
 // brand logo images (client supplied)
-const LOGO_SRC=Object.assign({bet9ja:'logos/bet9ja.png',coca:'logos/coca_cola.jpg',guinness:'logos/guinness_harp.png',jword:'logos/jameson_word.png',jj:'logos/jameson_j.png'},window.LOGO_SRC||{});
+const LOGO_SRC=Object.assign({coca:'logos/coca_cola.jpg',guinness:'logos/guinness_harp.png',jword:'logos/jameson_word.png',jj:'logos/jameson_j.png'},window.LOGO_SRC||{});
 const IMG={};await Promise.all(Object.entries(LOGO_SRC).map(([k,src])=>new Promise(r=>{const im=new Image();im.onload=()=>{IMG[k]=im;r()};im.onerror=()=>r();im.src=src})));
 
 // ---------------------------------------------------------------- ground (painted from map data)
@@ -329,12 +329,12 @@ tableZone(26.5,22,15,11);   // map "TABLES" 1 (house left of stage, from audienc
 tableZone(-27,27,15,11);    // map "TABLES" 2
 
 // Rev B: brand activations (positions + facing from client-edited site plan, map px / degrees)
-const BRANDS=[['BET9JA',763.0,533.8,-50,'#0b7a3b','#f6d21c'],['JAMESON',795.0,632.3,0,'#0f4d32','#e9d9a6'],['COCA-COLA',881.2,638.3,-51,'#d81e28','#ffffff'],['GUINNESS',851.7,674.2,-42,'#121212','#d9b860'],['JAMESON',770.9,735.8,-33,'#0f4d32','#e9d9a6']];
+const BRANDS=[['JAMESON',795.0,632.3,0,'#0f4d32','#e9d9a6'],['COCA-COLA',757.0,575.0,-51,'#d81e28','#ffffff'],['GUINNESS',851.7,674.2,-42,'#121212','#d9b860'],['JAMESON',770.9,735.8,-33,'#0f4d32','#e9d9a6']];
 const BOOTHS=BRANDS.map(([n,x,y])=>W(x,y));
 // ---- Rev C: guest route (yellow line on the client's marked-up plan), arcade site, keep-out zones
 const ROUTE_PX_REVC=[[301.6,263.0],[579.8,617.6],[747.3,435.3],[796.5,479.7],[826.1,531.4],[762.0,602.8],[737.4,642.2]];
 const ENTRANCE_PX=[754.6,441.3];
-const ARCADE={x:775,y:553.3,n:[0.745,0.667]};
+const ARCADE={x:767,y:537,n:[0.745,0.667],sc:.68};   // Rev E: moved into the former Bet9ja spot, ~2/3 size
 const KEEPOUT=[];   // [worldX, worldZ, radius] — crowd is kept clear of these
 // polyline with rounded corners -> dense world-space route
 function buildRoute(PX){const P=PX.map(([x,y])=>new THREE.Vector2(wx(x),wz(y)));const out=[P[0]];
@@ -346,12 +346,13 @@ function buildRoute(PX){const P=PX.map(([x,y])=>new THREE.Vector2(wx(x),wz(y)));
 const ROUTE_OLD=buildRoute(ROUTE_PX_REVC);
 function nearestOld(px,py){const q=new THREE.Vector2(wx(px),wz(py));let best=1e9,bp=null;for(let i=1;i<ROUTE_OLD.pts.length;i++){const a=ROUTE_OLD.pts[i-1],b=ROUTE_OLD.pts[i];const ab=b.clone().sub(a);const t=clamp(q.clone().sub(a).dot(ab)/ab.lengthSq(),0,1);const p=a.clone().addScaledVector(ab,t);const d=p.distanceTo(q);if(d<best){best=d;bp=p}}return bp}
 const BRAND_N={};BRANDS.forEach(([n,x,y,deg])=>{const a=deg*Math.PI/180;let nx=-Math.sin(a),ny=Math.cos(a);const rp=nearestOld(x,y);if(nx*(rp.x-wx(x))+ny*(rp.y-wz(y))<0){nx=-nx;ny=-ny}BRAND_N[x+','+y]=[nx,ny]});
+BRAND_N['757,575']=[0.96,0.28];   // Rev E: Coca-Cola in the open lawn left of the route, facing the walkway
 const LP=(x,z)=>{const X=x*Math.cos(THETA)+z*Math.sin(THETA),Z=-x*Math.sin(THETA)+z*Math.cos(THETA);return [X/S+O[0],Z/S+O[1]]};   // stage-local metres -> map px
 const COKE=BRANDS.find(b=>b[0]==='COCA-COLA');const COKE_N=BRAND_N[COKE[1]+','+COKE[2]];
 const COKE_FRONT=[COKE[1]+COKE_N[0]*15,COKE[2]+COKE_N[1]*15];
-const ARC_FRONT=[ARCADE.x+ARCADE.n[0]*18,ARCADE.y+ARCADE.n[1]*18];
+const ARC_FRONT=[ARCADE.x+ARCADE.n[0]*14,ARCADE.y+ARCADE.n[1]*14];
 // Rev D guest route: road -> validation points -> car park -> Bonfire Gateway -> arcade -> Coca-Cola -> front of stage
-const ROUTE_PX=[[301.6,263.0],[579.8,617.6],[747.3,435.3],[796.5,479.7],[808,522],ARC_FRONT,[830,625],COKE_FRONT,LP(-36,58),LP(-8,46),LP(-8,30),LP(-9,16),LP(-12,7.2)];
+const ROUTE_PX=[[301.6,263.0],[579.8,617.6],[747.3,435.3],[796.5,479.7],[803,515],ARC_FRONT,COKE_FRONT,[787,600],LP(-14,56),LP(-8,46),LP(-8,30),LP(-9,16),LP(-12,7.2)];
 const ROUTE=buildRoute(ROUTE_PX);
 function routeAt(s){s=clamp(s,0,ROUTE.len-1e-3);let i=1;while(ROUTE.cum[i]<s)i++;const a=ROUTE.pts[i-1],b=ROUTE.pts[i];const t=(s-ROUTE.cum[i-1])/(ROUTE.cum[i]-ROUTE.cum[i-1]);
   const p=a.clone().lerp(b,t);const d=b.clone().sub(a).normalize();return {p:new THREE.Vector3(p.x,0,p.y),dir:new THREE.Vector3(d.x,0,d.y)}}
@@ -362,7 +363,7 @@ function routeS(px,py){const q=new THREE.Vector2(wx(px),wz(py));let best=1e9,bs=
 function facing(px,py,dx,dy){const g=new THREE.Group();g.position.copy(W(px,py));g.rotation.y=Math.atan2(dx,dy);site.add(g);return g}
 const EXTRA=[];   // per-frame updaters fn(t) for show mode
 const fxGlow=new THREE.Group();scene.add(fxGlow);   // glow sprites / bulbs shown at night only
-KEEPOUT.push([wx(ARCADE.x),wz(ARCADE.y),9.5],[wx(ENTRANCE_PX[0]),wz(ENTRANCE_PX[1]),12],[wx(857),wz(594),12]);
+KEEPOUT.push([wx(ARCADE.x),wz(ARCADE.y),7],[wx(ENTRANCE_PX[0]),wz(ENTRANCE_PX[1]),12],[wx(857),wz(594),12]);
 BRANDS.forEach(([n,x,y])=>KEEPOUT.push([wx(x),wz(y),8.5]));
 // Fun experience area activations
 {const c=W(857,594);  // Rev B: moved, layout rotated 180°
@@ -566,7 +567,7 @@ const emb=new THREE.Points(embGeo,new THREE.PointsMaterial({map:TEX.spark,size:.
 const crowdA=[],crowdB=[];
 {const poly=SITE.green;const inv=(p)=>{// world -> map px
   return [p.x/S+O[0],p.z/S+O[1]]};
- const blocked=(x,z)=>{if(z<6.2&&Math.abs(x)<23.5)return true;if(Math.abs(x)<6.2&&z<16)return true;if(Math.abs(x)<1.6&&z<28)return true;if(Math.abs(x)<5.2&&Math.abs(z-FOHZ)<5.2)return true;if(Math.abs(Math.abs(x)-15.75)<5.3&&Math.abs(z-DELZ)<3.6)return true;
+ const blocked=(x,z)=>{if(z<6.2&&Math.abs(x)<23.5)return true;if(Math.abs(x-29)<7&&Math.abs(z-12.5)<5)return true;if(Math.abs(x)<6.2&&z<16)return true;if(Math.abs(x)<1.6&&z<28)return true;if(Math.abs(x)<5.2&&Math.abs(z-FOHZ)<5.2)return true;if(Math.abs(Math.abs(x)-15.75)<5.3&&Math.abs(z-DELZ)<3.6)return true;
    if(Math.abs(x-26.5)<8.5&&Math.abs(z-22)<6.5)return true;if(Math.abs(x+27)<8.5&&Math.abs(z-27)<6.5)return true;return false};
  const N=+Q.get('crowd')||7600;let tries=0;
  while(crowdA.length+crowdB.length<N&&tries<N*12){tries++;const z=6.2+Math.pow(rnd(),1.35)*78;const spread=24+z*.32;const x=R(-spread,spread);
@@ -656,7 +657,7 @@ const chrome=new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:.9,roughne
  window.__gate=G}
 
 // ---------------------------------------------------------------- 2. ARCADE AREA / GAME ARENA
-{const A=facing(ARCADE.x,ARCADE.y,ARCADE.n[0],ARCADE.n[1]);  // local +z faces the guest route
+{const A=facing(ARCADE.x,ARCADE.y,ARCADE.n[0],ARCADE.n[1]);A.scale.setScalar(ARCADE.sc);  // local +z faces the guest route
  const W2=6.5,D2=4.5,H=4.4;
  boxIn(A,new THREE.MeshStandardMaterial({color:0x17151c,roughness:.35,metalness:.2}),0,.08,0,W2*2,.16,D2*2);   // platform
  const fr=new Batch(unitCyl,chrome,A);for(const x of [-W2,-W2/2,0,W2/2,W2])for(const z of [-D2,D2]){fr.add(tubeM(V3(x,.16,z),V3(x,H,z),.06))}
@@ -710,7 +711,6 @@ function wallTex(bg,keys,cols=4,rows=3,pad=.16){return canvasTex(2048,1024,(g,w,
   for(let r=0;r<rows;r++)for(let c=0;c<cols+1;c++){const im=IMG[keys[n++%keys.length]];if(!im)continue;const off=(r%2)*cw/2;const bw=cw*(1-pad*2),bh=ch*(1-pad*2);const s=Math.min(bw/im.width,bh/im.height);const iw=im.width*s,ih=im.height*s;g.drawImage(im,c*cw-off+(cw-iw)/2,r*ch+(ch-ih)/2,iw,ih)}})}
 const ZONES=[];
 const BRAND_CFG={
-  'BET9JA':{bg:'#ffffff',keys:['bet9ja'],accent:0x16a650,accent2:0xd42027,piece:'ball'},
   'JAMESON':{bg:'#0f3d2a',keys:['jword','jj'],accent:0xe9d9a6,accent2:0x0f3d2a,piece:'barrels'},
   'COCA-COLA':{bg:'#e41e26',keys:['coca'],accent:0xe41e26,accent2:0xffffff,piece:'can',cols:4,rows:2,pad:0},
   'GUINNESS':{bg:'#0b0b0b',keys:['guinness'],accent:0xc9a45c,accent2:0x0b0b0b,piece:'pint'},
@@ -756,6 +756,34 @@ function brandZone(name,px,py,deg){const cfg=BRAND_CFG[name];const a=deg*Math.PI
   KEEPOUT.push([wx(px),wz(py),8.5]);return B}
 // BRANDS (Rev B list): [name, px, py, deg, colour, ink]
 BRANDS.forEach(([name,x,y,deg])=>brandZone(name,x,y,deg));
+// ---------------------------------------------------------------- Rev E: VIP bar beside the house-side VIP tables
+{const B=new THREE.Group();B.position.set(29,0,12.5);stage.add(B);   // stage-local, front (+z) faces the tables
+ const wood=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.6}),top=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.25,metalness:.4});
+ boxIn(B,new THREE.MeshStandardMaterial({color:0x2a2622,roughness:.8}),0,.06,0,10.4,.12,6.2);
+ boxIn(B,wood,0,.6,1.3,8,1.08,.8);boxIn(B,top,0,1.17,1.35,8.3,.06,1.0);
+ plane(B,new THREE.MeshBasicMaterial({color:0xffa040,toneMapped:false}),7.9,.05,0,.2,1.71);plane(B,new THREE.MeshBasicMaterial({color:0xffa040,toneMapped:false}),7.9,.04,0,1.08,1.71);
+ const barTex=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#0d0b0a';g.fillRect(0,0,w,h);g.fillStyle='#ff5a1f';g.font='150px Anton, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('BONFIRE BAR',w/2,h/2+6)});
+ boxIn(B,wood,0,1.3,-2.1,7.6,2.6,.5);const sh=new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false});
+ for(const y of [1.25,1.85])plane(B,sh,7.2,.04,0,y,-1.83);
+ const bot=new Batch(new THREE.CylinderGeometry(.04,.04,.3,6),new THREE.MeshStandardMaterial({color:0x6a3a14,emissive:0x5a2a08,roughness:.3}),B);
+ for(const y of [1.42,2.02])for(let x=-3.4;x<=3.41;x+=.16)bot.add(new THREE.Matrix4().makeTranslation(x,y,-1.9));bot.build&&bot.build();
+ for(const [x,z] of [[-5,-2.9],[5,-2.9],[-5,2.9],[5,2.9]])rod(B,steel,V3(x,0,z),V3(x,3.3,z),.06);
+ boxIn(B,new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),0,3.4,0,10.6,.22,6.4);
+ boxIn(B,new THREE.MeshStandardMaterial({color:0x0d0b0a}),0,3.0,3.2,6,.9,.1);plane(B,new THREE.MeshBasicMaterial({map:barTex,toneMapped:false}),5.8,1.45,0,3.0,3.26);
+ const stool=new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:.8,roughness:.3});for(let x=-3.3;x<=3.31;x+=1.1){rod(B,stool,V3(x,0,2.4),V3(x,.78,2.4),.035);const st=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.06,12),wood);st.position.set(x,.8,2.4);B.add(st)}
+ B.updateMatrixWorld(true);for(let x=-5;x<=5.01;x+=1){for(const z of [-3.05,3.05]){const s2=new THREE.Sprite(glowMat(0xffc27a,.85));s2.position.copy(B.localToWorld(V3(x,3.25,z)));s2.scale.setScalar(.55);fxGlow.add(s2)}}
+ const bl=new THREE.PointLight(0xffb060,14,16,1.4);bl.position.copy(B.localToWorld(V3(0,2.8,1.5)));fxGlow.add(bl)}
+// ---------------------------------------------------------------- Rev E: two green tents behind the stage (artist green rooms)
+[[-17,-23],[17,-23]].forEach(([x,z])=>{const T=new THREE.Group();T.position.set(x,0,z);T.rotation.y=x<0?.25:-.25;stage.add(T);
+ const gr=new THREE.MeshStandardMaterial({color:0x2f6e35,roughness:.75,side:THREE.DoubleSide}),gd=new THREE.MeshStandardMaterial({color:0x245a2a,roughness:.8});
+ boxIn(T,new THREE.MeshStandardMaterial({color:0x2a2622,roughness:.8}),0,.05,0,6.4,.1,6.4);
+ for(const [a,b] of [[-3,-3],[3,-3],[3,3],[-3,3]])rod(T,MAT.white||steel,V3(a,0,b),V3(a,2.5,b),.05);
+ boxIn(T,gr,0,1.3,-3,6,2.5,.05);boxIn(T,gr,-3,1.3,0,.05,2.5,6);boxIn(T,gr,3,1.3,0,.05,2.5,6);boxIn(T,gd,0,2.3,3,6,.4,.05);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(4.35,2.2,4,1,true),gr);roof.rotation.y=Math.PI/4;roof.position.y=3.6;roof.castShadow=true;T.add(roof);
+ const pk=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,8),gd);pk.position.y=4.9;T.add(pk);
+ boxIn(T,new THREE.MeshStandardMaterial({color:0x1c1c1e,roughness:.7}),0,.45,-2.2,3.6,.9,.9);boxIn(T,new THREE.MeshStandardMaterial({color:0x1c1c1e,roughness:.7}),-2.2,.45,0,.9,.9,3);
+ boxIn(T,new THREE.MeshStandardMaterial({color:0xd9d4c8,roughness:.5}),1.2,.4,.6,1.4,.08,.8);
+ T.updateMatrixWorld(true);const tl=new THREE.PointLight(0xffe0b0,6,9,1.5);tl.position.copy(T.localToWorld(V3(0,2.3,0)));fxGlow.add(tl)});
 
 // road barricades with a 3.4 m pedestrian gap where the guest walkway crosses
 {const bm=new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:.5});BARRS.forEach(([x,y,len,ang])=>{const c=W(x,y);const ax=V3(Math.cos(ang),0,Math.sin(ang));let best=1e9,bu=0;
@@ -813,6 +841,9 @@ makeFire(W(857,594,.5),1.6,26,45);
  {const e=routeS(...ENTRANCE_PX);for(let i=0;i<22;i++){const q=routeAt(e-4-i*1.3);const sd=-(1.9+r()*.6);spots.push([q.p.x-q.dir.z*sd,q.p.z+q.dir.x*sd,Math.atan2(q.dir.x,q.dir.z)])}}
  for(let s=routeS(...ENTRANCE_PX)+6;s<ROUTE.len-6;s+=2.2){if(r()<.45)continue;const q=routeAt(s);const side=(r()<.5?-1:1)*(1.35+r()*.9);spots.push([q.p.x-q.dir.z*side,q.p.z+q.dir.x*side,Math.atan2(q.dir.x,q.dir.z)+(r()<.5?0:Math.PI)])}
  [[352,307],[376.2,335.6]].forEach(([x,y])=>ring(x,y,2,5,6));
+ // Rev E arrival crowds: guests walking up from the validation (ticket) points, and a crowd gathered in front of the gateway
+ {const e=routeS(...ENTRANCE_PX);for(let s=routeS(380,340)+3;s<e-20;s+=2.6){if(r()<.25)continue;const q=routeAt(s);const k=1+Math.floor(r()*3);for(let j=0;j<k;j++){const side=(r()-.5)*3.2;const back=(r()-.5)*1.2;spots.push([q.p.x-q.dir.z*side+q.dir.x*back,q.p.z+q.dir.x*side+q.dir.z*back,Math.atan2(q.dir.x,q.dir.z)+(r()-.5)*.3])}}
+  const g=routeAt(e).p;for(let i=0;i<95;i++){const q=routeAt(e-3.5-Math.pow(r(),.8)*17);const side=(r()-.5)*2*(2.2+r()*4.2);const p=V3(q.p.x-q.dir.z*side,0,q.p.z+q.dir.x*side);const f=g.clone().sub(p);spots.push([p.x,p.z,Math.atan2(f.x,f.z)+(r()-.5)*.9])}}
  const geo=personGeo.clone();const n=spots.length;const sk=new Float32Array(n*3);const im=new THREE.InstancedMesh(geo,crowdMat,n);
  spots.forEach(([x,z,ry],i)=>{const h=.92+r()*.16;im.setMatrixAt(i,new THREE.Matrix4().compose(V3(x,0,z),new THREE.Quaternion().setFromAxisAngle(_up,ry),V3(h,h,h)));im.setColorAt(i,new THREE.Color(SHIRTS[Math.floor(r()*SHIRTS.length)]));const c=new THREE.Color(SKINS[Math.floor(r()*SKINS.length)]);sk.set([c.r,c.g,c.b],i*3)});
  geo.setAttribute('aSkin',new THREE.InstancedBufferAttribute(sk,3));im.castShadow=true;site.add(im);window.__wander=im;im.userData.base=spots.map((sp,i)=>{const m=new THREE.Matrix4();im.getMatrixAt(i,m);return {m,p:V3(sp[0],0,sp[1])}})}
@@ -958,14 +989,14 @@ function setMode(mode){MODE=mode;const show=mode==='show';
 const LABELS=[
   ['MAIN STAGE','stage',L(0,17,-5),'#ff4a1c'],
   ['RUNWAY 32×16 ft','stage',L(0,3,11),'#ff4a1c'],
-  ['BACKSTAGE · GREEN ROOMS','prod',L(13,5,-18),'#c08a2a'],
+  ['BACKSTAGE · GREEN ROOMS','prod',L(9,5,-18),'#c08a2a'],['GREEN TENTS','prod',L(-17,5,-23),'#3f8a3a'],['GREEN TENTS','prod',L(17,5,-23),'#3f8a3a'],['VIP BAR','zone',L(29,4,11.5),'#e3a33a'],
   ['GENERATORS 2×250 kVA','prod',L(-6,2.5,-26),'#c08a2a'],
   ['FOH TOWER','prod',L(0,10,31),'#c08a2a'],
   ['DELAY TOWER + SCREEN','prod',L(16,12,40),'#5b8fd6'],['DELAY TOWER + SCREEN','prod',L(-16,12,40),'#5b8fd6'],
   ['AUDIENCE · GENERAL SPACE','aud',L(0,1,62),'#62a744'],
   ['VIP TABLES','zone',L(33,0,18),'#36c2c9'],['VIP TABLES','zone',L(-34,0,22),'#36c2c9'],
-  ['FUN EXPERIENCE AREA','zone',W(867,579,4),'#62a744'],['ARCADE AREA','zone',W(775,553.3,5),'#b04dff'],
-  ['BET9JA','zone',W(763,533.8,4),'#0b7a3b'],['JAMESON','zone',W(795,632.3,4),'#0f4d32'],['COCA-COLA','zone',W(881.2,638.3,4),'#d81e28'],['GUINNESS','zone',W(851.7,674.2,4),'#121212'],['JAMESON','zone',W(770.9,735.8,4),'#0f4d32'],
+  ['FUN EXPERIENCE AREA','zone',W(867,579,4),'#62a744'],['ARCADE AREA','zone',W(ARCADE.x,ARCADE.y,4),'#b04dff'],
+  ['JAMESON','zone',W(795,632.3,4),'#0f4d32'],['COCA-COLA','zone',W(757,575,4),'#d81e28'],['GUINNESS','zone',W(851.7,674.2,4),'#121212'],['JAMESON','zone',W(770.9,735.8,4),'#0f4d32'],
   ['VENDORS','zone',W(860,516,4),'#d6402b'],
   ['TOILETS','svc',W(830,426,4),'#2c62b8'],
   ['POOL','svc',W(775,507,2),'#2f8fd8'],
@@ -1002,8 +1033,8 @@ const CAMS={
   front:{p:L(0,6,46),t:L(0,7,0),fov:40},
   gate:(()=>{const e=routeS(...ENTRANCE_PX);const r=routeAt(e-17);return {p:r.p.clone().setY(1.9),t:W(...ENTRANCE_PX,5.2),fov:50}})(),
   arcade:{p:W(ARCADE.x+ARCADE.n[0]*24,ARCADE.y+ARCADE.n[1]*24,4.5),t:W(ARCADE.x,ARCADE.y,1.8),fov:45},
-  brands:{p:W(808,612,7),t:W(868,652,1.5),fov:48},
-  bet9ja:{p:W(790,520,4),t:W(763,534,1.6),fov:50},
+  brands:{p:W(792,560,8),t:W(757,575,1.5),fov:52},
+  coke:{p:W(781,582,4.2),t:W(757,575,1.6),fov:50},
   pit:{p:W(835,560,6),t:W(857,594,1),fov:50},
   jameson:{p:W(758,612,4),t:W(795,632.3,1.6),fov:48},
 };
@@ -1175,6 +1206,27 @@ window.walkComposite=(t,q=.92)=>{const st=walkAt(t);updateShow(showTimeAt(t));ne
     if(dateArt.naturalWidth){cg.globalAlpha=ea;const tw=380*u;cg.drawImage(dateArt,w/2-tw/2,h*.45+110*u,tw,tw*dateArt.naturalHeight/dateArt.naturalWidth);cg.globalAlpha=1}}
   if(t<.35){cg.globalAlpha=1-t/.35;cg.fillStyle='#000';cg.fillRect(0,0,w,h);cg.globalAlpha=1}
   return comp.toDataURL('image/jpeg',q)};
+// ---------------------------------------------------------------- 10 s clip: aerial approach + crowd pan
+const CLIP_T=10,CLIP_CUT=5.5;
+function hideWander(P,gp){const im=window.__wander;if(!(im&&im.userData.base))return;const cp=P.clone().setY(0),seg=gp.clone().sub(cp),L2=seg.lengthSq(),Z=new THREE.Matrix4().makeScale(0,0,0);
+  im.userData.base.forEach(({m,p},i)=>{const tt=clamp(p.clone().sub(cp).dot(seg)/L2,0,1);const d=cp.clone().addScaledVector(seg,tt).distanceTo(p);im.setMatrixAt(i,(p.distanceTo(cp)<3||(d<1.1&&tt<.95))?Z:m)});im.instanceMatrix.needsUpdate=true}
+function clipAt(t){let P,T,fov,gp,D,S;
+  if(t<CLIP_CUT){const u=t/CLIP_CUT,e=smooth(0,1,u);const s=sEnd-13+8.5*u;const r=routeAt(s);D=smoothDir(s);const yaw=Math.atan2(D.x,D.z);
+    GUEST.root.position.copy(r.p);GUEST.root.rotation.y=yaw;GUEST.pose((s/1.5)*Math.PI*2,1,0,t,yaw);gp=r.p;S=new THREE.Vector3(D.z,0,-D.x);
+    const lp=(a,b)=>a+(b-a)*e;P=r.p.clone().addScaledVector(D,-lp(16,6)).addScaledVector(S,lp(9,-2.5));P.y=lp(38,10);T=r.p.clone().addScaledVector(D,lp(9,6));T.y=0;fov=lp(52,56)}
+  else{const u=(t-CLIP_CUT)/(CLIP_T-CLIP_CUT),e=smooth(0,1,u);const r=routeAt(sEnd);gp=r.p;const F=L(-12,0,30).sub(L(-12,0,7.2)).setY(0).normalize();const yaw=Math.atan2(F.x,F.z);D=F;S=new THREE.Vector3(D.z,0,-D.x);
+    const raise=smooth(CLIP_CUT+.1,CLIP_CUT+1.1,t);GUEST.root.position.copy(r.p);GUEST.root.rotation.y=yaw;GUEST.pose(0,0,raise,t,yaw);
+    const lp=(a,b)=>a+(b-a)*e;P=L(lp(-16,-10.5),lp(5.6,8),lp(3.2,8));T=L(lp(-12.5,14),lp(1.2,.5),lp(11,36));fov=60}
+  camera.position.copy(P);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(T);hideWander(P,gp);
+  GUEST.key.position.copy(gp).addScaledVector(D,1.6).addScaledVector(S,-.8).setY(3.4);GUEST.rim.position.copy(gp).addScaledVector(D,-1.4).addScaledVector(S,1).setY(2.6)}
+window.clipComposite=(t,q=.92)=>{clipAt(t);updateShow(window.CLIP_SHOW?window.CLIP_SHOW(t):(t<CLIP_CUT?8+t:17+(t-CLIP_CUT)));if(t>=CLIP_CUT){co2.forEach(j=>j.sp.forEach(sp=>sp.s.visible=false));fireL.forEach(l=>l.intensity*=.2);washL.intensity=Math.min(washL.intensity,180);deckSpot.intensity*=.35}nearFade();render();const w=W0,h=H0;cg.globalAlpha=1;cg.drawImage(canvas,0,0,w,h);
+  const kc=clamp(1-Math.abs(t-CLIP_CUT)/.22,0,1);
+  if(kc>0){for(let i=1;i<=5;i++){const sc=1+.045*kc*i;cg.globalAlpha=.2*kc;cg.drawImage(canvas,w/2-w*sc/2,h/2-h*sc/2,w*sc,h*sc)}cg.globalAlpha=.28*kc*kc;cg.fillStyle='#fff3e0';cg.fillRect(0,0,w,h);cg.globalAlpha=1}
+  const vg=cg.createRadialGradient(w/2,h/2,h*.4,w/2,h/2,h*.98);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.42)');cg.fillStyle=vg;cg.fillRect(0,0,w,h);
+  const fa=Math.max(t<.35?1-t/.35:0,smooth(CLIP_T-.5,CLIP_T,t));if(fa>0){cg.globalAlpha=fa;cg.fillStyle='#000';cg.fillRect(0,0,w,h);cg.globalAlpha=1}
+  return comp.toDataURL('image/jpeg',q)};
+window.CLIP_T=CLIP_T;
+window.__W=W;window.__render=render;window.__show=t=>updateShow(t);window.__scene=scene;window.__ROUTE=ROUTE;window.__L=L;window.__LP=LP;window.__setCam=(p,t,fov)=>setCam({p:new THREE.Vector3(...p),t:new THREE.Vector3(...t),fov},null);
 window.WALK_T=WALK_T;window.__dbg={crowdMeshA,crowdMeshB,GUEST,camera};
 
 // boot
