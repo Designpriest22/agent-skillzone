@@ -1,4 +1,5 @@
-import numpy as np, sys
+import numpy as np, sys, os
+PHOTO=os.environ.get('PHOTO','new_talent_photo.jpg'); NAME=os.environ.get('NAME',''); OUT=os.environ.get('OUT','bonfire_flyer_new_talent')
 from PIL import Image, ImageFilter
 from scipy import ndimage
 from rembg import remove, new_session
@@ -14,13 +15,19 @@ m=ndimage.binary_fill_holes(m)
 r,g,b=f[...,0],f[...,1],f[...,2]
 tit=(r>225)&(g>195)&(g<242)&(b>180)&(b<232)&(r-b>14)&(yy>1550)&(yy<2250)       # TITANIUM pink-cream
 tit=ndimage.binary_closing(tit,iterations=2)
+lab,n=ndimage.label(ndimage.binary_dilation(tit,iterations=2))
+for sl,k in zip(ndimage.find_objects(lab),range(1,n+1)):
+    if sl[0].start>1985 and sl[1].start>1560: tit[lab==k]=False   # 8PM-to-2AM pieces (same cream colour) stay
 lum=f@np.array([.3,.59,.11]); tick=(lum>120)&(yy>2440)&(yy<2620)
 pm_band=(yy>2430)              # ticket line
 teal=(g>r+5)&(g>110)&(xx<760)&(yy>1880)&(yy<2430)
 det=teal|(lum>140)&(((yy<1095)&(xx>600)&(xx<1600))|((xx<760)&(yy>1880)&(yy<2430))|((xx>1580)&(yy>1820)&(yy<2400)))
 det=ndimage.binary_opening(det,iterations=1)
-keep=(tit&m)|det
+titD=ndimage.binary_dilation(tit,iterations=6)
+if NAME: det=det&~titD
+keep=((tit&m) if not NAME else np.zeros_like(tit))|det
 keepA=ndimage.binary_dilation(keep,iterations=1).astype(np.float32)
+if NAME: m=m|ndimage.binary_dilation(tit,iterations=6)
 # ---- 3. fill old person area: row-wise interpolation from both sides, smoothed
 fill=f.copy()
 for y in range(H):
@@ -36,7 +43,7 @@ base+=np.random.default_rng(1).normal(0,6,(H,W,1))*mm
 Image.fromarray(np.clip(base,0,255).astype(np.uint8)).save('layer_background.png')
 Image.fromarray(np.dstack([f,keepA*255]).astype(np.uint8),'RGBA').save('layer_text_over_photo.png')
 # ---- 4. new person: cutout + halftone
-P=Image.open('new_talent_photo.jpg').convert('RGB')
+P=Image.open(PHOTO).convert('RGB')
 pa=np.asarray(remove(P,session=S,only_mask=True)).astype(np.float32)/255
 pa=ndimage.binary_fill_holes(pa>0.5).astype(np.float32)
 SC=float(sys.argv[1]) if len(sys.argv)>1 else 2.3; TX=int(sys.argv[2]) if len(sys.argv)>2 else 1130; TY=int(sys.argv[3]) if len(sys.argv)>3 else 1060
@@ -65,11 +72,20 @@ Image.fromarray(np.dstack([np.full((H,W),20),np.full((H,W),16),np.full((H,W),15)
 out=Image.open('layer_background.png').convert('RGBA')
 tk=(tick).astype(np.float32); Image.fromarray(np.dstack([f,tk*255]).astype(np.uint8),'RGBA').save('layer_ticket_line.png')
 for k in ['layer_new_photo.png','layer_bottom_shade.png','layer_text_over_photo.png','layer_ticket_line.png']: out.alpha_composite(Image.open(k))
-out.convert('RGB').save('bonfire_flyer_new_talent.png')
+if NAME:
+    from PIL import ImageDraw, ImageFont
+    fnt=ImageFont.truetype('../fonts/PermanentMarker.ttf',230); T=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(T)
+    bb=d.textbbox((0,0),NAME,font=fnt); tw=bb[2]-bb[0]
+    if tw>1120: fnt=ImageFont.truetype('../fonts/PermanentMarker.ttf',int(230*1120/tw)); bb=d.textbbox((0,0),NAME,font=fnt); tw=bb[2]-bb[0]
+    d.text((1060-tw/2-bb[0],2075-(bb[3]-bb[1])/2-bb[1]),NAME,font=fnt,fill=(250,228,214,255))
+    T=T.rotate(-6,center=(1060,2075),resample=Image.BICUBIC)
+    a=np.asarray(T).copy(); g=np.random.default_rng(3).random(a.shape[:2]); a[...,3]=(a[...,3]*(g>0.06)).astype(np.uint8)   # dry-marker speckle
+    T=Image.fromarray(a); T.save('layer_name.png'); out.alpha_composite(T)
+out.convert('RGB').save(OUT+'.png')
 from psd_tools import PSDImage
 from psd_tools.api.layers import PixelLayer
 psd=PSDImage.new('RGB',(W,H),color=(0,0,0))
-for name,k in [('Background + title + logos','layer_background.png'),('New talent photo (halftone)','layer_new_photo.png'),('Bottom shade on photo','layer_bottom_shade.png'),('Text over photo (name, venue, time)','layer_text_over_photo.png'),('Ticket line','layer_ticket_line.png')]:
+for name,k in [('Background + title + logos','layer_background.png'),('New talent photo (halftone)','layer_new_photo.png'),('Bottom shade on photo','layer_bottom_shade.png'),('Text over photo (name, venue, time)','layer_text_over_photo.png'),('Ticket line','layer_ticket_line.png')]+([('Name',"layer_name.png")] if NAME else []):
     im=Image.open(k).convert('RGBA'); bb=im.getbbox()
     if bb: psd.append(PixelLayer.frompil(im.crop(bb),psd,name,top=bb[1],left=bb[0]))
-psd.save('bonfire_flyer_new_talent.psd'); print('ok')
+psd.save(OUT+'.psd'); print('ok')
