@@ -1,0 +1,157 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL FEST x WIZKID — Arrival freeze-frame</title>
+<style>html,body{margin:0;background:#111}canvas{display:block;height:100vh;width:auto;margin:auto}</style></head>
+<body><canvas id="c"></canvas>
+<script src="lib.js"></script>
+<script>
+// 30 s Hollywood trailer cut of the arrival footage: stop-motion step-printing, freeze-frames on the hits
+// (flash, shutter, push-in, grade shift), a tension build to 15 s, then the song drops into a beat-locked freeze
+// montage, the event card and the sponsor close. Only event information is set as type.
+'use strict';
+const Q = new URLSearchParams(location.search);
+const FPS = 25, DUR = 30, W = 1080, H = 1920, CX = W / 2, BAR = 128;   // cinemascope bars top and bottom
+const SRC_FPS = 30, NSRC = 1530, BEAT = 60 / 107.5, DROP = 15;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+
+// ---- edit decision list (output seconds -> source seconds) ----
+// step: stop-motion step print at `fps` · ramp: speed-ramped real motion · freeze: held frame with push-in
+const SEG = [];
+const add = s => SEG.push(s);
+// ACT 1 — the arrival, tension build (synth score)
+add({ t0: 0.00, t1: 2.50, k: 'step', s0: 0.3, s1: 2.6, fps: 8, z: [1.06, 1.14], ax: .55, ay: .6 });          // down the jet stairs, phones up
+add({ t0: 2.50, t1: 3.60, k: 'freeze', s0: 2.6, z: [1.14, 1.3], ax: .56, ay: .62 });
+add({ t0: 3.60, t1: 5.40, k: 'step', s0: 9.2, s1: 11.6, fps: 8, z: [1.05, 1.12], ax: .62, ay: .45 });         // the welcome party filming
+add({ t0: 5.40, t1: 6.40, k: 'freeze', s0: 11.7, z: [1.12, 1.24], ax: .62, ay: .42 });
+add({ t0: 6.40, t1: 8.10, k: 'step', s0: 12.9, s1: 13.95, fps: 8, z: [1.08, 1.16], ax: .4, ay: .45 });        // foot of the stairs
+add({ t0: 8.10, t1: 9.00, k: 'freeze', s0: 14.0, z: [1.16, 1.3], ax: .38, ay: .42 });
+add({ t0: 9.00, t1: 10.90, k: 'step', s0: 14.4, s1: 15.9, fps: 8, z: [1.08, 1.16], ax: .6, ay: .42 });        // across the hangar floor
+add({ t0: 10.90, t1: 12.50, k: 'freeze', s0: 16.0, z: [1.16, 1.34], ax: .6, ay: .36, wiz: true });           // hero freeze: WIZKID
+add({ t0: 12.50, t1: 15.00, k: 'ramp', s0: 26.0, s1: 40.0, z: [1.05, 1.22], ax: .5, ay: .5 });               // the convoy into the city
+// ACT 2 — the drop: beat-locked freeze montage (each 2 beats: a beat of motion, a beat held)
+const MONT = [[17.0, .5, .38], [15.6, .65, .36], [17.75, .45, .38], [2.4, .55, .6], [15.0, .72, .38], [17.4, .5, .38], [44.0, .5, .55], [16.1, .6, .38]];
+MONT.forEach(([s, ax, ay], i) => {
+  const t0 = DROP + i * 2 * BEAT;
+  add({ t0, t1: t0 + BEAT, k: 'step', s0: s - .55, s1: s, fps: 12, z: [1.08, 1.14], ax, ay });
+  add({ t0: t0 + BEAT, t1: t0 + 2 * BEAT, k: 'freeze', s0: s, z: [1.14, 1.24], ax, ay });
+});
+const MEND = DROP + MONT.length * 2 * BEAT;               // ~23.9 s
+add({ t0: MEND, t1: 27.0, k: 'freeze', s0: 17.25, z: [1.2, 1.3], ax: .55, ay: .38, card: true });
+const SPON = 27.0;                                          // sponsor close 27-30
+const FREEZES = SEG.filter(s => s.k === 'freeze').map(s => s.t0);
+
+// ---- source frames ----
+const cache = new Map();
+function frame(sec) {
+  const i = clamp(Math.round(sec * SRC_FPS) + 1, 1, NSRC), key = i;
+  if (cache.has(key)) return cache.get(key);
+  const p = loadImg(`footage/arrival/${String(i).padStart(5, '0')}.jpg`); cache.set(key, p);
+  if (cache.size > 120) cache.delete(cache.keys().next().value);
+  return p;
+}
+function srcTime(s, t) {
+  const p = (t - s.t0) / (s.t1 - s.t0);
+  if (s.k === 'freeze') return s.s0;
+  if (s.k === 'step') { const tt = Math.floor((t - s.t0) * s.fps) / s.fps; return s.s0 + (s.s1 - s.s0) * clamp(tt / (s.t1 - s.t0)); }
+  return s.s0 + (s.s1 - s.s0) * E.inOutCubic(p);   // ramp: slow-fast-slow through the convoy
+}
+
+// ---- look ----
+function drawFrame(img, s, t) {
+  const p = clamp((t - s.t0) / (s.t1 - s.t0)), z = mix(s.z[0], s.z[1], s.k === 'freeze' ? E.outCubic(p) : p);
+  const fr = s.k === 'freeze', age = t - s.t0;
+  const sat = fr ? .55 : .95, con = fr ? 1.28 : 1.12, bri = fr ? 1.05 + .25 * Math.exp(-age / .08) : 1;
+  ctx.save(); ctx.filter = `saturate(${sat}) contrast(${con}) brightness(${bri})`;
+  const sc = Math.max(W / img.width, (H - 2 * BAR) / img.height) * z, w = img.width * sc, h = img.height * sc;
+  const x = CX - (s.ax - .5) * w * (z - 1) / z - w / 2, y = H / 2 - (s.ay - .5) * h * (z - 1) / z - h / 2;
+  const jx = fr && age < .12 ? (hash(Math.floor(t * 50)) - .5) * 16 : 0;   // the shutter kick
+  ctx.drawImage(img, x + jx, y, w, h);
+  if (fr && age < .1) {   // RGB split on the hit
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35; ctx.filter = 'none';
+    ctx.drawImage(img, x + 10, y, w, h); ctx.drawImage(img, x - 10, y, w, h);
+  }
+  ctx.restore();
+  // teal-and-amber blockbuster grade
+  ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = fr ? 'rgba(20,95,110,.45)' : 'rgba(20,95,110,.28)'; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = 'rgba(255,140,60,.10)'; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
+function bars() { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, BAR); ctx.fillRect(0, H - BAR, W, BAR); }
+function wordHit(img, cx, cy, w, t, t0, col) {   // a text logo slams in on a freeze
+  const p = prog(t, t0, t0 + .28), s = mix(1.7, 1, E.outBack(p, 2)); if (p <= 0) return;
+  ctx.save(); ctx.globalAlpha = clamp(p * 3); ctx.translate(cx, cy); ctx.scale(s, s); drawImg(ctx, col ? tinted(img, col) : img, 0, 0, w); ctx.restore();
+}
+function line(str, y, t, t0, o) {   // event information, typed hard onto the freeze
+  const p = prog(t, t0, t0 + .25); if (p <= 0) return;
+  text(ctx, str, CX, y + (1 - E.outCubic(p)) * 30, { fam: o.fam || 'Oswald', w: o.w || 600, size: o.size, track: o.track ?? .14, color: o.color || BRAND.white, alpha: clamp(p * 2.5) * (o.a ?? 1) });
+}
+
+// ---- sponsor close (all 16, client order: Hennessy leads) ----
+let SPB = null;
+function comps(n, k, lo, hi) { if (k === 1) return n >= lo && n <= hi ? [[n]] : []; const o = []; for (let a = lo; a <= hi; a++) for (const r of comps(n - a, k - 1, lo, hi)) o.push([a, ...r]); return o; }
+function sponsorLayout() {
+  const x0 = 110, x1 = 970, y0 = 330, y1 = 1560; let best = null, bestA = 0;
+  for (const k of [5, 6, 7]) for (const rows of comps(SPONSORS.length, k, 2, 4)) {
+    let lo = 2000, hi = 150000, ok = null, okA = 0;
+    for (let i = 0; i < 22; i++) { const A = (lo + hi) / 2, r = Math.sqrt(A); const p = packSponsors(rows, x0, x1, y0, r * .48, A, r * 1.3, r * 3.3, r * .45);
+      if (p.bottom <= y1 && !p.shrunk) { ok = p; okA = A; lo = A; } else hi = A; }
+    const sym = rows.every((v, i) => v === rows[rows.length - 1 - i]) ? 1.04 : 1; if (ok && okA * sym > bestA) { best = ok; bestA = okA * sym; }
+  }
+  const off = (y1 - best.bottom) / 2; best.boxes.forEach(b => { b.y += off; b.cy += off; }); SPB = best.boxes;
+}
+function sponsors(t) {
+  const lt = t - SPON, g = ctx.createRadialGradient(CX, H * .48, 0, CX, H * .48, H * .8); g.addColorStop(0, '#24130d'); g.addColorStop(.6, '#0d0908'); g.addColorStop(1, '#060505');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  SPB.forEach((b, i) => { const p = E.outCubic(prog(lt, .05 + i * .04, .45 + i * .04)); if (p <= 0) return;
+    if (b.s === '16-soundcity') { const gl = ctx.createRadialGradient(b.x + b.w / 2, b.cy, 0, b.x + b.w / 2, b.cy, b.h * .85); gl.addColorStop(0, `rgba(226,186,236,${.5 * p})`); gl.addColorStop(1, 'rgba(150,90,170,0)'); ctx.fillStyle = gl; ctx.fillRect(b.x - b.h, b.cy - b.h, b.w + b.h * 2, b.h * 2); }
+    ctx.save(); ctx.globalAlpha = p; ctx.drawImage(b.im, b.x, b.y + (1 - p) * 22, b.w, b.h); ctx.restore(); });   // flat logos, no effects
+}
+
+// ---- frame ----
+async function renderAt(fr) {
+  const t = fr / FPS; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
+  if (t >= SPON) { sponsors(t); }
+  else {
+    const s = SEG.find(g => t >= g.t0 && t < g.t1) || SEG[SEG.length - 1];
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const img = await frame(srcTime(s, t));
+    drawFrame(img, s, t);
+    // type — event information only
+    if (s.wiz) { const g = ctx.createLinearGradient(0, H * .55, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.75)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); wordHit(IMG.wizkid, CX, H * .76, 760, t, s.t0 + .05); }
+    if (t < 3.6) { const a = clamp(prog(t, .5, 1.0)) * (1 - clamp(prog(t, 3.3, 3.6))); if (a > 0) { ctx.save(); ctx.globalAlpha = a; lolLogo(ctx, CX, BAR + 190, 260); ctx.restore(); } }
+    if (t >= DROP && t < MEND) {
+      const sh = ctx.createLinearGradient(0, H * .62, 0, H); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+      const b = (t - DROP) / BEAT;
+      if (b >= 1 && b < 5) line('DECEMBER 13, 2026', H - BAR - 210, t, DROP + BEAT, { size: 92, track: .08 });
+      if (b >= 5 && b < 9) line('EAGLE SQUARE, ABUJA', H - BAR - 210, t, DROP + 5 * BEAT, { size: 80, track: .1, color: BRAND.gold });
+      if (b >= 9 && b < 16) { ctx.save(); ctx.globalAlpha = clamp((b - 9) * 2); lolLogo(ctx, CX, H - BAR - 300, 300); ctx.restore(); }
+    }
+    if (s.card) {   // the event card on the final freeze
+      const k = E.outCubic(prog(t, s.t0, s.t0 + .5)); ctx.fillStyle = `rgba(6,4,3,${.62 * k})`; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.globalAlpha = clamp(prog(t, s.t0 + .1, s.t0 + .4)); lolLogo(ctx, CX, 520, 380); ctx.restore();
+      wordHit(IMG.wizkid, CX, 860, 700, t, s.t0 + .35);
+      line('DECEMBER 13, 2026', 1080, t, s.t0 + .7, { size: 86, track: .08 });
+      line('EAGLE SQUARE, ABUJA', 1180, t, s.t0 + .85, { size: 64, track: .14, color: BRAND.gold });
+      line('GET TICKETS AT', 1400, t, s.t0 + 1.1, { fam: 'Montserrat', w: 700, size: 30, track: .34, color: 'rgba(244,238,233,.85)' });
+      line('WIZKID.TIX.AFRICA', 1470, t, s.t0 + 1.2, { fam: 'Montserrat', w: 800, size: 62, track: .05, color: BRAND.gold });
+    }
+    // white flash on every freeze hit, and into the drop
+    const fl = Math.max(0, ...FREEZES.map(f => t >= f ? Math.exp(-(t - f) / .05) : 0)) * .55 + (t >= 14.85 && t < DROP + .3 ? Math.exp(-Math.abs(t - DROP) / .08) : 0);
+    flash(ctx, { W, H }, fl);
+    vignette(ctx, { W, H }, .5, .45); grain(ctx, { W, H }, fr, .07); bars();
+  }
+}
+// cue sheet for the score/SFX generator
+window.cues = () => {
+  const c = [];
+  FREEZES.forEach(f => { c.push({ t: f, k: 'shutter' }); c.push({ t: f, k: f < DROP ? 'impact' : 'hit', g: f < DROP ? .9 : .55 }); });
+  SEG.filter(s => s.k === 'step' && s.t0 < DROP).forEach(s => c.push({ t: s.t0, k: 'tick', g: .6 }));
+  c.push({ t: 12.5, k: 'riser', d: 2.5 }, { t: 14.6, k: 'reverse', d: .4 }, { t: DROP, k: 'boom' }, { t: SPON, k: 'whoosh' });
+  return c;
+};
+window.meta = { FPS, DUR };
+window.grab = async (fr) => { await renderAt(fr); return cv.toDataURL('image/jpeg', .93).slice(23); };
+window.ready = (async () => {
+  await loadFonts(); await loadBrand(); makeGrain();
+  IMG['03-coca-cola'] = IMG['03-coca-cola-whiteborder']; SPONSOR_TRIM['03-coca-cola'] = .86;   // dark ground: white-border square
+  sponsorLayout(); await renderAt(Number(Q.get('frame') || 0));
+})();
+</script></body></html>

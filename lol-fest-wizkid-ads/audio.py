@@ -151,6 +151,8 @@ STYLES = {
     'visual-experience':     dict(chords=[(52, 56, 59, 63), (49, 52, 56, 59), (45, 49, 52, 56), (47, 51, 54, 58)], bass=[40, 37, 33, 35], groove='half', arc=[(0, .2), (7.8, .55), (7.9, .95), (10, .8), (15, .7)]),
     'wizkid-takeover':       dict(chords=[(50, 53, 57), (48, 51, 55), (46, 50, 53), (48, 51, 55)], bass=[38, 36, 34, 36], groove='piano', arc=[(0, .4), (1.6, 1), (5, .85), (10, .75)]),
     'ultimate-announcement': dict(chords=[(57, 60, 64, 67), (53, 57, 60, 64), (48, 52, 55, 60), (55, 59, 62, 65)], bass=[45, 41, 36, 43], groove='afro', arc=[(0, .15), (1.8, .6), (4.4, .7), (6.6, .85), (10, .8), (15, .7)]),
+    # trailer tension bed (freeze-frame arrival cut, 0-15 s): dark low pads and sub, no drums until the song drops
+    'trailer':     dict(chords=[(45, 48, 52), (41, 45, 48), (43, 47, 50), (40, 43, 47)], bass=[33, 29, 31, 28], groove='half', arc=[(0, .25), (12.4, .42), (15.5, .45)]),
     # sponsor co-branded spots (15 s): 0-4 intro, 4-10 festival, 10-15 lock-up
     'sp-lux':      dict(chords=[(57, 60, 64, 67), (53, 57, 60, 64), (50, 53, 57, 60), (52, 55, 59, 62)], bass=[45, 41, 38, 40], groove='half', arc=[(0, .15), (3.9, .35), (4.0, .6), (9.9, .75), (10, .5), (15, .45)]),
     'sp-lux2':     dict(chords=[(52, 55, 59, 62), (48, 52, 55, 59), (50, 53, 57, 60), (47, 50, 54, 57)], bass=[40, 36, 38, 35], groove='afro', arc=[(0, .2), (3.9, .4), (4.0, .7), (9.9, .8), (10, .55), (15, .5)]),
