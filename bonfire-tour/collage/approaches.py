@@ -125,5 +125,6 @@ def D_strips():
     sh=np.clip((np.arange(H)-2330)/180,0,1)*.92; L=np.zeros((H,W,4),np.uint8); L[...,3]=(sh[:,None]*255).astype(np.uint8); C.alpha_composite(Image.fromarray(L))
     footer(C,2430); grain(C,12); return C
 
-for name,fn in [('A_grid',A_grid),('B_pasteup_wall',B_wall),('C_monument',C_monument),('D_film_strips',D_strips)]:
+if __name__=='__main__':
+  for name,fn in [('A_grid',A_grid),('B_pasteup_wall',B_wall),('C_monument',C_monument),('D_film_strips',D_strips)]:
     fn().convert('RGB').save(f'approach_{name}.png'); print(name)
