@@ -1,0 +1,3 @@
+# rendered LED loops are 40-190 MB each (over GitHub's 100 MB limit); delivered directly
+out/
+render_log.txt
