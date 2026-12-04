@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Josefin+Sans:wght@300;400&family=Montserrat:wght@700&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1350px;overflow:hidden;background:transparent}
+.p{position:relative;width:1080px;height:1350px;overflow:hidden}
+.L{position:absolute;inset:0}.hidden{visibility:hidden}
+.a{position:absolute}
+.worn{-webkit-mask:url(assets/roller_mask.png) 0 0/1080px 1350px;mask:url(assets/roller_mask.png) 0 0/1080px 1350px}
+.wear{-webkit-mask:url(assets/wear_mask.png) 0 0/1080px 1350px;mask:url(assets/wear_mask.png) 0 0/1080px 1350px}
+.hand{font-family:'Permanent Marker';line-height:.92}
+</style></head><body><div class="p">
+<div class="L" data-layer="Background - red" style="background:radial-gradient(ellipse at 55% 25%,#e01f22,#d0161b 55%,#a90f14)"></div>
+<div class="L" data-layer="Grunge fire"><img src="assets/fire_grunge.png" style="width:1080px;height:1350px;opacity:.9"></div>
+<div class="L" data-layer="Title - THE BONFIRE (worn black)"><div class="L worn">
+ <div class="a" style="left:58px;top:236px;font:400 76px/1 Anton;color:#1c0b0c;transform:scaleY(1.25);transform-origin:0 0">THE</div>
+ <div class="a" style="left:218px;top:104px;font:400 252px/1 Anton;color:#1c0b0c;letter-spacing:4px;transform:scaleY(1.06);transform-origin:0 0">BONFIRE</div></div></div>
+<div class="L" data-layer="Victony - photo"><img src="assets/victony_photo2_threshold.png" style="position:absolute;left:-34px;top:196px;width:1112px"></div>
+<div class="L" data-layer="Bottom shade" style="background:linear-gradient(180deg,transparent 58%,rgba(10,6,7,.55) 82%,rgba(10,6,7,.8))"></div>
+<div class="L" data-layer="Title - EXPERIENCE (cream, drips)"><svg class="L" viewBox="0 0 1080 1350" id="exp"></svg></div>
+<div class="L" data-layer="Header - Capital Block Party"><img src="../logos/capital_block_party.png" style="position:absolute;left:450px;top:30px;width:180px"></div>
+<div class="L" data-layer="Info - date, city, time">
+ <div class="a hand" id="date" style="left:52px;top:636px;font-size:66px;color:#f6efe6;transform:rotate(-5deg)">4TH<br>DEC</div>
+ <div class="a" id="city" style="right:58px;top:682px;font:700 46px Montserrat;letter-spacing:.12em;color:#1f2a44"></div>
+ <div class="a hand" id="time" style="right:24px;top:1032px;font-size:58px;color:#f3dcb5;text-align:center;transform:rotate(-8deg)">8PM<br><span style="font-size:30px">to</span><br>2AM</div></div>
+<div class="L" data-layer="Logos - Outlawville + The Plug"><img src="../logos/outlawville.png" style="position:absolute;left:34px;top:876px;width:152px;filter:invert(1) brightness(1.05)"><img src="../logos/the_plug.png" style="position:absolute;left:88px;top:980px;width:82px"></div>
+<div class="L" data-layer="Victony wordmark"><img src="../logos/victony_wordmark.png" style="position:absolute;left:362px;top:1052px;width:378px;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.6))"></div>
+<div class="L" data-layer="Tickets line"><div class="a" style="left:0;right:0;top:1246px;text-align:center;font:300 40px 'Josefin Sans';letter-spacing:.1em;color:#e9e3da;white-space:nowrap"><span style="color:#d9c7a6">GET TICKETS AT</span> <span id="url" style="font-weight:400;color:#f6f1ea">MAINLANDBLOCKPARTY.COM</span></div></div>
+</div>
+<script>
+const P=new URLSearchParams(location.search);const $=id=>document.getElementById(id);
+const CITY=(P.get('city')||'ABUJA').toUpperCase(), DATE=P.get('date')||'4TH|DEC', TIME=P.get('time')||'8PM|2AM';
+// city: last letter in teal (as on the Abuja flyer); long two-word names stack right-aligned
+$('city').innerHTML=CITY.slice(0,-1).replace(' ','<br>')+`<span style="color:#1aa38a">${CITY.slice(-1)}</span>`;
+$('city').style.textAlign='right';$('city').style.lineHeight='1.05';
+if(CITY.includes(' ')){$('city').style.fontSize='40px';$('city').style.top='668px';}
+$('date').innerHTML=DATE.split('|').join('<br>');
+const [t1,t2]=TIME.split('|');$('time').innerHTML=`${t1}<br><span style="font-size:30px">to</span><br>${t2}`;
+let seed=9;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+// EXPERIENCE: cream worn letters, dark-red misprint shadow, drips
+(()=>{const x=528,y=470,fs=98;
+ const txt=(fill,dx,dy,extra='')=>`<text x="${x+dx}" y="${y+dy}" font-family="Anton" font-size="${fs}" letter-spacing="4" fill="${fill}" ${extra}>EXPERIENCE</text>`;
+ let drips='';for(let i=0;i<8;i++){const dx=x+20+rnd()*440,len=18+rnd()**1.6*80,w=2.2+rnd()*2.6;
+  drips+=`<rect x="${dx}" y="${y-6}" width="${w}" height="${len}" rx="${w/2}" fill="#f1e2c6"/><circle cx="${dx+w/2}" cy="${y-6+len}" r="${w*.85}" fill="#f1e2c6"/>`}
+ $('exp').innerHTML=`<defs><mask id="wm" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1350"><image href="assets/wear_mask_lum.png" width="1080" height="1350"/></mask></defs>
+  <g opacity=".85">${txt('#5c0a0e',7,8)}</g><g mask="url(#wm)">${txt('#f1e2c6',0,0)}${drips}</g>`})();
+</script></body></html>

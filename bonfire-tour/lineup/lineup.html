@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Oswald:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1350px;overflow:hidden;background:transparent}
+.p{position:relative;width:1080px;height:1350px;overflow:hidden}
+.L{position:absolute;inset:0}.hidden{visibility:hidden}
+.lab{position:absolute;left:0;right:0;text-align:center;font:400 34px 'Permanent Marker';color:#f6e6c8;letter-spacing:.06em}
+.lab:before,.lab:after{content:'';display:inline-block;width:70px;height:3px;background:#f6e6c8;vertical-align:middle;margin:0 18px;opacity:.8}
+</style></head><body><div class="p">
+<div class="L" data-layer="Background - fire"><img src="assets/fire_bg.png" style="width:1080px;height:1350px"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <!-- BURNT CHARCOAL letters: rough eroded shape, charcoal grain, ember rim + cracks, soot shadow -->
+ <filter id="char" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="3" result="rn"/>
+  <feDisplacementMap in="SourceAlpha" in2="rn" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="8" result="spk"/>
+  <feColorMatrix in="spk" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.2" result="holes"/>
+  <feComposite in="d" in2="holes" operator="out" result="shape"/>
+  <!-- charcoal body: dark grey grain -->
+  <feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" seed="5" result="g"/>
+  <feColorMatrix in="g" values="0 0 0 0 .07  0 0 0 0 .055  0 0 0 0 .055  0 0 0 0 1" result="base"/>
+  <feColorMatrix in="g" values=".35 0 0 0 0  .35 0 0 0 0  .35 0 0 0 0  0 0 0 0 1" result="grain"/>
+  <feBlend in="base" in2="grain" mode="screen" result="coal0"/>
+  <feComposite in="coal0" in2="shape" operator="in" result="coal"/>
+  <!-- ember cracks: thin bands of low-frequency noise inside the letters -->
+  <feTurbulence type="turbulence" baseFrequency=".035 .06" numOctaves="2" seed="12" result="ct"/>
+  <feColorMatrix in="ct" values="0 0 0 0 1  0 0 0 0 .45  0 0 0 0 .08  -40 0 0 0 3.2" result="crk"/>
+  <feComposite in="crk" in2="shape" operator="in" result="cracks"/>
+  <feGaussianBlur in="cracks" stdDeviation="2" result="crkglow"/>
+  <!-- burning rim: shape minus eroded shape, orange, glowing -->
+  <feMorphology in="shape" operator="erode" radius="2.5" result="er"/>
+  <feComposite in="shape" in2="er" operator="out" result="rim0"/>
+  <feFlood flood-color="#ff7a22"/><feComposite in2="rim0" operator="in" result="rim"/>
+  <feGaussianBlur in="rim" stdDeviation="3" result="rimglow"/>
+  <feFlood flood-color="#ffd27a"/><feComposite in2="rim0" operator="in" result="rimhot"/>
+  <!-- soot shadow + faint ember glow outside -->
+  <feGaussianBlur in="shape" stdDeviation="7" result="sb"/><feOffset in="sb" dx="4" dy="7" result="so"/>
+  <feFlood flood-color="#0a0405" flood-opacity=".75"/><feComposite in2="so" operator="in" result="soot"/>
+  <feGaussianBlur in="rim" stdDeviation="9" result="halo"/>
+  <feMerge><feMergeNode in="soot"/><feMergeNode in="halo"/><feMergeNode in="coal"/><feMergeNode in="rimglow"/><feMergeNode in="crkglow"/><feMergeNode in="cracks"/><feMergeNode in="rimhot"/></feMerge>
+ </filter>
+</defs></svg>
+<div class="L" data-layer="Header - Capital Block Party"><img src="../logos/capital_block_party.png" style="position:absolute;left:470px;top:26px;width:140px"></div>
+<svg class="L" data-layer="Title - THE BONFIRE EXPERIENCE / LINE UP" viewBox="0 0 1080 1350" id="title"></svg>
+<div class="L" data-layer="Section labels"><div class="lab" style="top:384px">ARTISTS</div><div class="lab" id="ldj" style="top:770px">DJS</div><div class="lab" id="lhy" style="top:960px">HYPE</div></div>
+<svg class="L" data-layer="Line-up names (burnt charcoal)" viewBox="0 0 1080 1350" id="names"></svg>
+<div class="L" data-layer="Info - city, date, tickets, logos">
+ <div style="position:absolute;left:0;right:0;top:1178px;text-align:center;font:400 46px Anton;letter-spacing:.08em;color:#f6e6c8;text-shadow:0 0 14px rgba(255,120,40,.7),3px 4px 0 #1a0708" id="when">ABUJA · FRI 4TH DEC · 8PM – 2AM</div>
+ <div style="position:absolute;left:0;right:0;top:1240px;text-align:center;font:600 20px Oswald;letter-spacing:.32em;color:#f6e6c8;text-shadow:2px 2px 0 #1a0708">GET TICKETS AT MAINLANDBLOCKPARTY.COM</div>
+ <div style="position:absolute;left:0;right:0;top:1282px;display:flex;justify-content:center;gap:30px;align-items:center"><img src="../logos/the_plug.png" style="height:38px"><img src="../logos/capital_block_party.png" style="height:46px"><img src="../logos/outlawville.png" style="height:28px;filter:invert(1)"><img src="../logos/victony_wordmark.png" style="height:44px"></div></div>
+</div>
+<script>
+const P=new URLSearchParams(location.search);if(P.get('when'))document.getElementById('when').textContent=P.get('when');
+const NS='http://www.w3.org/2000/svg';
+// one centred row of names, auto-fitted to maxW; separators are small ember diamonds
+function row(svg,names,y,size,maxW){
+ const g=document.createElementNS(NS,'g');svg.appendChild(g);
+ const t=document.createElementNS(NS,'text');t.setAttribute('x',540);t.setAttribute('y',y);t.setAttribute('text-anchor','middle');
+ t.setAttribute('font-family','Anton');t.setAttribute('font-size',size);t.setAttribute('letter-spacing',size*.03);t.setAttribute('fill','#000');t.setAttribute('filter','url(#char)');
+ t.textContent=names.join('  ◆  ');g.appendChild(t);
+ let w=t.getBBox().width;if(w>maxW){const s=size*maxW/w;t.setAttribute('font-size',s);t.setAttribute('letter-spacing',s*.03)}
+}
+const T=document.getElementById('title'),N=document.getElementById('names');
+// small cream kicker + huge burnt LINE UP
+T.innerHTML=`<text x="540" y="182" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="26" letter-spacing="9" fill="#f6e6c8">THE BONFIRE EXPERIENCE</text>`;
+row(T,['LINE UP'],356,190,900);
+// ARTISTS (biggest), DJS, HYPE
+row(N,['TXMPO','TOYE','RIICK'],520,108,960);
+row(N,['SYMBOBBY','SHAMZYDANE'],630,96,960);
+row(N,['TOMI OBANURE','PSYCHO YP','EESKAY'],734,74,980);
+row(N,['TITANIUM','KINGEORGE'],880,74,900);
+row(N,['DJ ILOS B','DJ BOBJAY'],950,66,860);
+row(N,['GOODY','SOUND','CURRY & SPICE'],1070,62,920);
+row(N,['AYO SANTOS','OBEY'],1138,58,760);
+</script></body></html>
