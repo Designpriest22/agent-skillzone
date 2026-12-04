@@ -1,0 +1,30 @@
+main1 main out/main-screen/01_MAIN_ignition_3200x1000.mp4
+main2 main out/main-screen/02_MAIN_red-heat_3200x1000.mp4
+main3 main out/main-screen/03_MAIN_crusader_3200x1000.mp4
+main4 main out/main-screen/04_MAIN_wall-of-fire_3200x1000.mp4
+main1 side out/side-screens/01_MAIN_ignition_1100x1500.mp4
+main2 side out/side-screens/02_MAIN_red-heat_1100x1500.mp4
+main3 side out/side-screens/03_MAIN_crusader_1100x1500.mp4
+main4 side out/side-screens/04_MAIN_wall-of-fire_1100x1500.mp4
+partners1 side out/side-screens/05_PARTNERS_logo-burn_1100x1500.mp4
+partners2 side out/side-screens/06_PARTNERS_all-logos_1100x1500.mp4
+partners1 main out/main-screen/05_PARTNERS_logo-burn_3200x1000.mp4
+partners2 main out/main-screen/06_PARTNERS_all-logos_3200x1000.mp4
+artist main out/main-screen/07_ARTIST_PSYCHO-YP_3200x1000.mp4 PSYCHO YP
+artist side out/side-screens/07_ARTIST_PSYCHO-YP_1100x1500.mp4 PSYCHO YP
+artist main out/main-screen/08_ARTIST_EESKAY_3200x1000.mp4 EESKAY
+artist side out/side-screens/08_ARTIST_EESKAY_1100x1500.mp4 EESKAY
+artist main out/main-screen/09_ARTIST_TXMPO_3200x1000.mp4 TXMPO
+artist side out/side-screens/09_ARTIST_TXMPO_1100x1500.mp4 TXMPO
+artist main out/main-screen/10_ARTIST_TOMI-OBANURE_3200x1000.mp4 TOMI OBANURE
+artist side out/side-screens/10_ARTIST_TOMI-OBANURE_1100x1500.mp4 TOMI OBANURE
+artist main out/main-screen/11_ARTIST_TOYE_3200x1000.mp4 TOYE
+artist side out/side-screens/11_ARTIST_TOYE_1100x1500.mp4 TOYE
+artist main out/main-screen/12_ARTIST_RIICK_3200x1000.mp4 RIICK
+artist side out/side-screens/12_ARTIST_RIICK_1100x1500.mp4 RIICK
+artist main out/main-screen/13_ARTIST_SYMBOBBY_3200x1000.mp4 SYMBOBBY
+artist side out/side-screens/13_ARTIST_SYMBOBBY_1100x1500.mp4 SYMBOBBY
+artist main out/main-screen/14_ARTIST_SHAMZYDANE_3200x1000.mp4 SHAMZYDANE
+artist side out/side-screens/14_ARTIST_SHAMZYDANE_1100x1500.mp4 SHAMZYDANE
+artist main out/main-screen/15_ARTIST_TITANIUM_3200x1000.mp4 TITANIUM
+artist side out/side-screens/15_ARTIST_TITANIUM_1100x1500.mp4 TITANIUM

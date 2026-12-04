@@ -1,0 +1,293 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:AntonL;src:url(../fonts/Anton-Regular.ttf)}
+*{margin:0;padding:0}html,body{background:#000;overflow:hidden}
+canvas{display:block}#gl{display:none}
+</style></head><body>
+<canvas id="c"></canvas><canvas id="gl"></canvas>
+<script>
+// =====================================================================================
+//  THE BONFIRE EXPERIENCE — LED screen engine.  Deterministic: render(t) for t in [0,20).
+//  Every scene is built so render(0) === render(20)  -> seamless 20 s loops.
+//  ?scene=main1|main2|main3|main4|partners1|partners2|artist  &fmt=main|side  &name=TXMPO
+// =====================================================================================
+const Q=new URLSearchParams(location.search);
+const FMT=Q.get('fmt')||'main', SCENE=Q.get('scene')||'main1', NAME=(Q.get('name')||'TXMPO').toUpperCase();
+const [W,H]=FMT==='main'?[3200,1000]:[1100,1500];
+const LOOP=20, TAU=Math.PI*2;
+const C=document.getElementById('c');C.width=W;C.height=H;const x=C.getContext('2d');
+const PAL={ink:'#070405',red:'#c9141a',deep:'#6e080c',ember:'#ff6a1a',hot:'#ffd07a',cream:'#f3e6cc'};
+
+// ---------- helpers
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ramp=(t,a,b)=>clamp((t-a)/(b-a));
+const eOut=t=>1-Math.pow(1-t,3), eIn=t=>t*t*t, eInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const eBack=t=>{const c=2.2;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+function env(t,a,b,c,d){return ramp(t,a,b)*(1-ramp(t,c,d))}          // fade in a..b, out c..d
+function hash(n){const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)}
+// periodic flicker that loops: sum of integer harmonics of the loop
+function flick(t,seed,k=1){let v=0;for(let i=1;i<=3;i++)v+=Math.sin(TAU*(t/LOOP)*(i*7*k+Math.floor(hash(seed+i)*5))+hash(seed*3+i)*TAU)/i;return v/1.83}
+
+// ---------- assets
+const IMG={};
+function load(k,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IMG[k]=i;r()};i.onerror=()=>r();i.src=src})}
+const WORDS=['THE','BONFIRE','EXPERIENCE','PSYCHO','YP','EESKAY','TXMPO','TOMI','OBANURE','TOYE','RIICK','SYMBOBBY','SHAMZYDANE','TITANIUM','VICTONY'];
+const ARTISTS={'PSYCHO YP':['PSYCHO','YP'],'EESKAY':['EESKAY'],'TXMPO':['TXMPO'],'TOMI OBANURE':['TOMI','OBANURE'],'TOYE':['TOYE'],'RIICK':['RIICK'],'SYMBOBBY':['SYMBOBBY'],'SHAMZYDANE':['SHAMZYDANE'],'TITANIUM':['TITANIUM']};
+
+// ---------- WebGL fire (seamless: crossfade of two phases one loop apart)
+const G=document.getElementById('gl');const GS=FMT==='main'?0.5:0.6;G.width=Math.round(W*GS);G.height=Math.round(H*GS);
+const gl=G.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,alpha:true});
+const FS=`precision highp float;uniform vec2 R;uniform float T,HT,IN,MODE,SPREAD;
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 perm(vec4 x){return mod289(((x*34.)+1.)*x);}vec4 tis(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
+vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;
+i=mod289(i);vec4 p=perm(perm(perm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);
+vec4 xx=x_*ns.x+ns.yyyy;vec4 yy=y_*ns.x+ns.yyyy;vec4 h=1.-abs(xx)-abs(yy);vec4 b0=vec4(xx.xy,yy.xy);vec4 b1=vec4(xx.zw,yy.zw);
+vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 nr=tis(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+p0*=nr.x;p1*=nr.y;p2*=nr.z;p3*=nr.w;vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
+return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*sn(p);p*=2.03;a*=.5;}return v;}
+float field(vec2 uv,float tau){float asp=R.x/R.y;vec2 p=vec2(uv.x*asp,uv.y);
+ float n=fbm(vec3(p.x*2.2,p.y*1.6-tau*.55,tau*.07));float n2=fbm(vec3(p.x*5.5+3.,p.y*3.4-tau*1.25,tau*.12+7.));
+ float side=mix(1.,.55+.9*pow(abs(uv.x-.5)*2.,1.4),SPREAD);
+ float shape=(HT*side-uv.y)/max(HT*side,.001);
+ return shape+n*.75+n2*.38;}
+void main(){vec2 uv=gl_FragCoord.xy/R;float v=mix(field(uv,T),field(uv,T-20.),T/20.)*IN;
+ if(MODE<.5){ // classic fire on black
+  vec3 c=vec3(0.);c=mix(c,vec3(.45,.02,.02),smoothstep(.05,.35,v));c=mix(c,vec3(.86,.12,.04),smoothstep(.3,.6,v));
+  c=mix(c,vec3(1.,.45,.08),smoothstep(.55,.85,v));c=mix(c,vec3(1.,.82,.45),smoothstep(.85,1.15,v));c=mix(c,vec3(1.,.97,.85),smoothstep(1.2,1.6,v));
+  float a=smoothstep(.02,.3,v);gl_FragColor=vec4(c*a,a);}
+ else{ // poster style: dark charcoal flames over red, orange core at the very bottom
+  vec3 c=vec3(.24,.02,.03);float a=smoothstep(.12,.2,v)*.9;c=mix(c,vec3(.06,.02,.02),smoothstep(.3,.42,v));
+  c=mix(c,vec3(1.,.38,.08),smoothstep(1.05,1.12,v));c=mix(c,vec3(1.,.72,.38),smoothstep(1.3,1.36,v));
+  gl_FragColor=vec4(c*a,a);}}`;
+const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}';
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.log(gl.getShaderInfoLog(o));return o}
+const PR=gl.createProgram();gl.attachShader(PR,sh(gl.VERTEX_SHADER,VS));gl.attachShader(PR,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(PR);gl.useProgram(PR);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const pl=gl.getAttribLocation(PR,'p');gl.enableVertexAttribArray(pl);gl.vertexAttribPointer(pl,2,gl.FLOAT,false,0,0);
+const U={};['R','T','HT','IN','MODE','SPREAD'].forEach(k=>U[k]=gl.getUniformLocation(PR,k));
+function fire(t,{ht=.4,inten=1,mode=0,spread=0,alpha=1,blend='source-over'}={}){
+ gl.viewport(0,0,G.width,G.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.uniform2f(U.R,G.width,G.height);gl.uniform1f(U.T,t);gl.uniform1f(U.HT,ht);gl.uniform1f(U.IN,inten);gl.uniform1f(U.MODE,mode);gl.uniform1f(U.SPREAD,spread);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);x.save();x.globalAlpha=alpha;x.globalCompositeOperation=blend;x.drawImage(G,0,0,W,H);x.restore()}
+
+// ---------- embers (each loops an integer number of times per 20 s -> seamless)
+const EMB=[...Array(FMT==='main'?260:150)].map((_,i)=>({x:hash(i+1),ph:hash(i+7),k:1+Math.floor(hash(i+3)*3),m:1+Math.floor(hash(i+11)*3),
+ amp:.01+hash(i+5)*.04,r:.6+Math.pow(hash(i+9),3)*3.2,hot:hash(i+13)}));
+function embers(t,amount=1,rise=1){if(amount<=0)return;x.save();x.globalCompositeOperation='lighter';const S=Math.min(W,H)/1000;
+ for(const e of EMB){const p=(e.ph+t/LOOP*e.k)%1;const y=H*(1.05-p*1.25*rise);const xx=W*(e.x+Math.sin(TAU*(t/LOOP*e.m)+e.ph*TAU)*e.amp);
+  const life=Math.sin(Math.PI*p);const a=amount*life*(.55+.45*Math.sin(TAU*(t/LOOP)*e.m*9+e.ph*20));if(a<=0.01)continue;
+  const r=e.r*S*2.2;const g=x.createRadialGradient(xx,y,0,xx,y,r*5);
+  g.addColorStop(0,`rgba(255,${200+e.hot*50|0},${120+e.hot*80|0},${a})`);g.addColorStop(.25,`rgba(255,110,30,${a*.7})`);g.addColorStop(1,'rgba(255,60,10,0)');
+  x.fillStyle=g;x.beginPath();x.arc(xx,y,r*5,0,TAU);x.fill()}x.restore()}
+
+// ---------- grain / scanline finish
+let GRAIN;function makeGrain(){GRAIN=document.createElement('canvas');GRAIN.width=GRAIN.height=512;const g=GRAIN.getContext('2d');const d=g.createImageData(512,512);
+ for(let i=0;i<d.data.length;i+=4){const v=hash(i*.37)*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)}
+function finish(t,amt=.09,vig=.55){const f=Math.round(t*30);x.save();x.globalAlpha=amt;x.globalCompositeOperation='overlay';
+ const ox=hash(f)*512|0,oy=hash(f+.5)*512|0;x.translate(-ox,-oy);x.fillStyle=x.createPattern(GRAIN,'repeat');x.fillRect(0,0,W+512,H+512);x.restore();
+ if(vig>0){const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${vig})`);x.fillStyle=g;x.fillRect(0,0,W,H)}}
+function flash(a,col='255,240,220'){if(a<=0)return;x.save();x.fillStyle=`rgba(${col},${a})`;x.globalCompositeOperation='lighter';x.fillRect(0,0,W,H);x.restore()}
+
+// ---------- burnt charcoal word
+// o: ignite 0..1 (left->right burn-in with hot front), heat 0..2 (ember glow), burn 0..1 (burn away), alpha
+function wordSize(name,s){const b=IMG['w_'+name+'_body'];return [b.width*s,b.height*s]}
+function word(name,cx,cy,s,o={}){const b=IMG['w_'+name+'_body'],gw=IMG['w_'+name+'_glow'];if(!b)return;
+ const {ignite=1,heat=.6,burn=0,alpha=1,shadow=1,dy=0}=o;const w=b.width*s,h=b.height*s,X=cx-w/2,Y=cy-h/2+dy;
+ if(ignite<=0||alpha<=0)return;const front=X+w*ignite;
+ x.save();x.beginPath();x.rect(X-5,Y-h,(front-X)+10,h*3);x.clip();
+ // body + soot shadow
+ x.globalAlpha=alpha*(1-burn);
+ if(shadow){x.shadowColor='rgba(0,0,0,.85)';x.shadowBlur=38*s;x.shadowOffsetY=16*s;}
+ x.drawImage(b,X,Y,w,h);x.shadowColor='transparent';
+ // ember glow (additive)
+ x.globalCompositeOperation='lighter';const gh=heat+burn*2.2;
+ for(let k=0;k<Math.ceil(gh);k++){x.globalAlpha=alpha*clamp(gh-k)*(burn?1-burn*.6:1);x.drawImage(gw,X,Y,w,h)}
+ x.restore();
+ // hot ignition front
+ if(ignite<1){x.save();x.beginPath();x.rect(front-90*s,Y,90*s,h);x.clip();x.globalCompositeOperation='lighter';
+  for(let k=0;k<3;k++){x.globalAlpha=alpha;x.drawImage(gw,X,Y,w,h)}
+  const g=x.createLinearGradient(front-90*s,0,front,0);g.addColorStop(0,'rgba(255,120,30,0)');g.addColorStop(1,'rgba(255,200,120,.55)');
+  x.globalAlpha=alpha;x.fillStyle=g;x.fillRect(front-90*s,Y+h*.12,90*s,h*.76);x.restore()}}
+// fit a set of words on one line inside maxW x maxH, returns scale and total width
+function lineFit(words,maxW,maxH,gap=.06){const hb=IMG['w_'+words[0]+'_body'].height;let tw=0;words.forEach((w,i)=>tw+=IMG['w_'+w+'_body'].width-(i?0:0));
+ const raw=tw+gap*hb*(words.length-1);return Math.min(maxW/raw,maxH/hb)}
+function lineDraw(words,cx,cy,s,opts=i=>({}),gap=.06){const hb=IMG['w_'+words[0]+'_body'].height;let tw=0;words.forEach(w=>tw+=IMG['w_'+w+'_body'].width*s);tw+=gap*hb*s*(words.length-1);
+ let xx=cx-tw/2;words.forEach((w,i)=>{const ww=IMG['w_'+w+'_body'].width*s;word(w,xx+ww/2,cy,s,opts(i));xx+=ww+gap*hb*s})}
+
+// ---------- image helpers
+function img(k,cx,cy,w,o={}){const i=IMG[k];if(!i)return;const h=w*i.height/i.width;const {alpha=1,rot=0,blend='source-over',filter='none',glow=0,glowCol='rgba(255,90,30,.9)'}=o;
+ x.save();x.globalAlpha=alpha;x.globalCompositeOperation=blend;x.filter=filter;x.translate(cx,cy);x.rotate(rot);
+ if(glow){x.shadowColor=glowCol;x.shadowBlur=glow}x.drawImage(i,-w/2,-h/2,w,h);x.restore();return h}
+function marquee(text,y,size,speedLoops,{font='AntonL',fill=null,stroke='rgba(255,255,255,.12)',lw=4,alpha=1,spacing=.04}={},t){
+ x.save();x.font=`${size}px ${font}`;x.letterSpacing=`${size*spacing}px`;const unit=x.measureText(text+'   ').width;
+ const off=((t/LOOP)*speedLoops%1+1)%1*unit;x.globalAlpha=alpha;x.textBaseline='middle';
+ for(let xx=-unit+off*(speedLoops>0?1:1)-unit;xx<W+unit;xx+=unit){if(fill){x.fillStyle=fill;x.fillText(text+'   ',xx,y)}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.strokeText(text+'   ',xx,y)}}x.restore()}
+
+// ---------- 3D extruded type (Bowlby One)
+function type3d(text,cx,cy,size,{depth=26,rot=0,face=['#ffb04a','#ff5a1f','#c8141a'],side=['#7a0a0e','#1a0304'],alpha=1,letterJit=0,t=0,glow=0}={}){
+ x.save();x.globalAlpha=alpha;x.translate(cx,cy);x.rotate(rot);x.font=`${size}px 'Bowlby One'`;x.textAlign='center';x.textBaseline='middle';
+ const chars=[...text];const widths=chars.map(c=>x.measureText(c).width);const tot=widths.reduce((a,b)=>a+b,0)-size*.03*(chars.length-1);
+ const pos=[];let px=-tot/2;chars.forEach((c,i)=>{pos.push(px+widths[i]/2);px+=widths[i]-size*.03});
+ const jit=i=>letterJit?Math.sin(TAU*t/LOOP*2+i*1.7)*letterJit:0;
+ for(let d=depth;d>=1;d--){const k=d/depth;x.fillStyle=k>.9?side[1]:side[0];
+  const c0=[parseInt(side[0].slice(1,3),16),parseInt(side[0].slice(3,5),16),parseInt(side[0].slice(5,7),16)],c1=[parseInt(side[1].slice(1,3),16),parseInt(side[1].slice(3,5),16),parseInt(side[1].slice(5,7),16)];
+  x.fillStyle=`rgb(${lerp(c0[0],c1[0],k)|0},${lerp(c0[1],c1[1],k)|0},${lerp(c0[2],c1[2],k)|0})`;
+  chars.forEach((c,i)=>x.fillText(c,pos[i]+d*.55*size/200,jit(i)+d*1.0*size/200))}
+ const g=x.createLinearGradient(0,-size*.45,0,size*.45);g.addColorStop(0,face[0]);g.addColorStop(.5,face[1]);g.addColorStop(1,face[2]);x.fillStyle=g;
+ if(glow){x.shadowColor='rgba(255,120,30,.8)';x.shadowBlur=glow}
+ chars.forEach((c,i)=>x.fillText(c,pos[i],jit(i)));x.shadowColor='transparent';
+ x.globalAlpha=alpha*.22;x.fillStyle='#fff';x.save();x.beginPath();x.rect(-tot,-size*.42,tot*2,size*.16);x.clip();chars.forEach((c,i)=>x.fillText(c,pos[i],jit(i)));x.restore();
+ x.restore()}
+
+function backglow(cx,cy,r,a){if(a<=0)return;x.save();x.globalCompositeOperation='lighter';const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(255,80,20,${.4*a})`);g.addColorStop(.6,`rgba(160,20,10,${.18*a})`);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}
+function bg(col){x.fillStyle=col;x.fillRect(0,0,W,H)}
+function radial(cx,cy,r,inner,outer){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,inner);g.addColorStop(1,outer);x.fillStyle=g;x.fillRect(0,0,W,H)}
+const M=FMT==='main';
+
+// =====================================================================================
+//  SCENES
+// =====================================================================================
+const SC={};
+
+// ---- MAIN 1 · IGNITION — charcoal title burns in, fire rises, VICTONY rises out of the flames
+SC.main1=t=>{bg(PAL.ink);
+ const hi=env(t,4,9,17,19.6);const ht=.16+.5*hi,inten=.85+.35*hi;
+ fire(t,{ht,inten,spread:.5});embers(t,.5+.8*hi);
+ // title
+ const tA=env(t,.4,.41,10,10.9), burn=ramp(t,10,10.9);
+ if(t<10.9){const heat=.9+.4*(flick(t,3)*.5+.5)+ramp(t,4,9)*.5;
+  {const ga=tA*(1-burn)*eOut(ramp(t,.5,3.5));x.save();x.globalCompositeOperation='lighter';const g=x.createRadialGradient(W/2,H*.47,0,W/2,H*.47,Math.max(W,H)*.45);g.addColorStop(0,`rgba(255,80,20,${.38*ga})`);g.addColorStop(.6,`rgba(160,20,10,${.18*ga})`);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}
+  if(M){const s=lineFit(['THE','BONFIRE','EXPERIENCE'],2960,560);const push=1+.05*eInOut(ramp(t,1,10));
+   lineDraw(['THE','BONFIRE','EXPERIENCE'],W/2,H*.47,s*push,i=>({ignite:eOut(ramp(t,.5+i*.9,1.9+i*1.0)),heat,burn,alpha:tA}))}
+  else{const rows=[['THE',.42],['BONFIRE',.59],['EXPERIENCE',.74]];rows.forEach(([w,yy],i)=>{const s=Math.min(1000/IMG['w_'+w+'_body'].width,(i==1?.33:.22)*H/IMG['w_'+w+'_body'].height);
+   backglow(W/2,H*.45,700,tA*(1-burn)*eOut(ramp(t,.5,3.5))*(i==0?1:0));word(w,W/2,H*(yy-.12),s*(1+.05*eInOut(ramp(t,1,10))),{ignite:eOut(ramp(t,.5+i*.9,1.9+i*1.0)),heat,burn,alpha:tA})})}}
+ flash(.55*env(t,9.95,10.05,10.1,10.7));
+ // VICTONY
+ const v=env(t,10.4,11.6,17.2,18.6);if(v>0){const rise=eOut(ramp(t,10.4,12));const S=M?1:1;
+  img('cross',W/2,H*.5-(1-rise)*H*.2,M?H*1.35:W*1.15,{alpha:v*.55,blend:'lighter',filter:'blur(2px)'});
+  const ww=M?1500:900;img('victony_wordmark',W/2,H*(M?.55:.52)+(1-rise)*H*.25,ww*(1+.06*ramp(t,10.4,18.6)),{alpha:v,glow:M?60:40,glowCol:'rgba(255,90,20,.95)'})}
+ finish(t)};
+
+// ---- MAIN 2 · RED HEAT — red field, poster flames, marquee, stamped title, Victony slides through
+SC.main2=t=>{bg(PAL.red);radial(W*.6,H*.35,Math.max(W,H)*.8,'rgba(255,60,50,.25)','rgba(60,0,0,.35)');
+ // giant outline marquees
+ const ms=M?520:460;marquee('BONFIRE',H*(M?.3:.22),ms,-1,{stroke:'rgba(70,0,4,.55)',lw:M?6:5,alpha:1},t);
+ marquee('EXPERIENCE',H*(M?.78:.62),ms*.86,1,{stroke:'rgba(70,0,4,.45)',lw:M?6:5,alpha:1},t);
+ fire(t,{ht:M?.62:.5,inten:1,mode:1,spread:.8});
+ // Victony slides in from right, drifts, exits left->? (enters 0-1.6, exits 18.4-20)
+ const inP=eOut(ramp(t,.2,1.8)),outP=eIn(ramp(t,18.2,19.8));
+ if(M){const ph=H*1.25,pw=ph*IMG.vic_lean.width/IMG.vic_lean.height;const xx=W-pw*.42+(1-inP)*pw*.9+outP*pw*.9-ramp(t,0,20)*60;
+  img('vic_lean',xx,H*.62,pw,{alpha:1})}
+ else{const pw=W*1.18;const xx=W*.52+(1-inP)*W+outP*W-ramp(t,0,20)*30;img('vic_lean',xx,H*.8,pw)}
+ // stamped title
+ const stamp=(t0)=>{const p=ramp(t,t0,t0+.35);return [1+.5*(1-eOut(p)),p>0?1:0]};
+ const out=1-ramp(t,17.6,18.2);
+ if(M){const s=lineFit(['THE','BONFIRE'],1500,360);[['THE',1.6],['BONFIRE',2.0]];
+  let [sc1,a1]=stamp(1.6),[sc2,a2]=stamp(2.0),[sc3,a3]=stamp(2.4);
+  word('THE',190+IMG.w_THE_body.width*s*.5,H*.22,s*.62*sc1,{heat:.7,alpha:a1*out});
+  word('BONFIRE',140+IMG.w_BONFIRE_body.width*s*.5,H*.47,s*1.02*sc2,{heat:.8,alpha:a2*out});
+  word('EXPERIENCE',140+IMG.w_EXPERIENCE_body.width*s*.36,H*.72,s*.72*sc3,{heat:.8,alpha:a3*out});
+  const v=env(t,7.6,8.2,17.4,18);img('victony_wordmark',800,H*.91-(1-eOut(ramp(t,7.6,8.4)))*40,620,{alpha:v,glow:30,glowCol:'rgba(0,0,0,.9)'})}
+ else{let [sc1,a1]=stamp(1.6),[sc2,a2]=stamp(2.0),[sc3,a3]=stamp(2.4);const s2=1000/IMG.w_BONFIRE_body.width;
+  word('THE',W/2,H*.08,s2*.7*sc1,{heat:.7,alpha:a1*out});word('BONFIRE',W/2,H*.2,s2*sc2,{heat:.8,alpha:a2*out});word('EXPERIENCE',W/2,H*.32,(1000/IMG.w_EXPERIENCE_body.width)*sc3,{heat:.8,alpha:a3*out});
+  const v=env(t,7.6,8.2,17.4,18);img('victony_wordmark',W/2,H*.92,640,{alpha:v,glow:30,glowCol:'rgba(0,0,0,.9)'})}
+ flash(.35*(env(t,1.6,1.62,1.65,1.85)+env(t,2.0,2.02,2.05,2.25)+env(t,2.4,2.42,2.45,2.7)+env(t,7.6,7.62,7.65,7.95)),'255,220,200');
+ embers(t,.6);finish(t,.1,.35)};
+
+// ---- MAIN 3 · CRUSADER — chainmail knight, rotating god-rays, glowing crusader cross
+SC.main3=t=>{bg(PAL.ink);const v=env(t,0,1.6,18.4,20);
+ // rays
+ x.save();x.translate(W/2,H*(M?.45:.38));x.rotate(TAU*t/LOOP*.25);x.globalCompositeOperation='lighter';
+ for(let i=0;i<18;i++){const a=i/18*TAU;x.beginPath();x.moveTo(0,0);const R=Math.max(W,H)*1.2;x.arc(0,0,R,a,a+TAU/36);x.closePath();
+  const g=x.createRadialGradient(0,0,0,0,0,R);g.addColorStop(0,`rgba(200,20,26,${.42*v})`);g.addColorStop(.6,`rgba(120,8,12,${.12*v})`);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fill()}x.restore();
+ fire(t,{ht:.28,inten:.95,spread:.9,alpha:.9});
+ // cross
+ const pulse=.6+.4*(flick(t,9,.5)*.5+.5);img('cross',W/2,H*(M?.42:.3),M?H*1.05:W*.95,{alpha:v*.75*pulse,blend:'lighter',filter:'blur(1px) saturate(1.4)',glow:60,glowCol:'rgba(255,30,30,1)'});
+ // knight
+ const kw=M?H*1.28*IMG.vic_chain.width/IMG.vic_chain.height:W*1.05;const kz=1+.04*ramp(t,0,20);
+ img('vic_chain',W/2,M?H*.66:H*.47,kw*kz,{alpha:v,glow:50,glowCol:'rgba(220,20,30,.9)'});
+ // type
+ const ty=env(t,1.4,2.6,9.6,10.6),vw=env(t,10.4,11.6,17.6,18.8);
+ if(M){backglow(520,H*.5,800,ty);backglow(W-520,H*.5,800,ty)}else backglow(W/2,H*.88,700,ty);
+ if(M){const sL=Math.min(900/IMG.w_BONFIRE_body.width,1),sR=Math.min(900/IMG.w_EXPERIENCE_body.width,1);
+  word('THE',520,H*.3,sL*.55,{ignite:eOut(ramp(t,1.4,2.2)),heat:1.1,alpha:ty});word('BONFIRE',520,H*.55,sL,{ignite:eOut(ramp(t,1.8,3)),heat:1.2,alpha:ty});
+  word('EXPERIENCE',W-520,H*.55,sR,{ignite:eOut(ramp(t,2.4,3.8)),heat:1.2,alpha:ty});
+  img('victony_wordmark',520,H*.52,820,{alpha:vw,glow:40});img('victony_wordmark',W-520,H*.52,820,{alpha:vw,glow:40})}
+ else{const s=1000/IMG.w_BONFIRE_body.width;word('BONFIRE',W/2,H*.83,s*.92,{ignite:eOut(ramp(t,1.8,3)),heat:.8,alpha:ty});
+  word('EXPERIENCE',W/2,H*.93,(960/IMG.w_EXPERIENCE_body.width),{ignite:eOut(ramp(t,2.4,3.8)),heat:.8,alpha:ty});
+  img('victony_wordmark',W/2,H*.87,820,{alpha:vw,glow:40})}
+ embers(t,.7*v);finish(t,.1,.5)};
+
+// ---- MAIN 4 · WALL OF FIRE — full fire wall, 3D title slams, chrome VICTONY rises through the blaze
+SC.main4=t=>{bg(PAL.ink);const hi=env(t,0,1.6,18.2,20);
+ fire(t,{ht:.25+.75*hi,inten:.85+.3*hi,spread:.3});
+ // title slam (letters scale in one by one)
+ const tv=env(t,1.4,1.5,9.8,10.4);if(tv>0){const push=1+.08*ramp(t,1.5,10.4);const shake=(t>1.5&&t<2.8)?Math.sin(t*90)*8*(1-ramp(t,1.5,2.8)):0;
+  x.save();x.translate(W/2+shake,H/2);x.scale(push,push);x.translate(-W/2,-H/2);
+  const big=M?380:178,small=M?210:150,slam=eBack(ramp(t,1.5,2.1)),slam2=eBack(ramp(t,2.2,2.8));
+  if(M){type3d('BONFIRE',W/2,H*.38,big*(2-slam),{alpha:tv*clamp(slam*2),depth:30,glow:30});type3d('EXPERIENCE',W/2,H*.76,small*(2-slam2),{alpha:tv*clamp(slam2*2),depth:18,face:['#fff0d0','#ffc27a','#ff8a3a'],side:['#8a1a0a','#1a0304'],glow:20})}
+  else{type3d('BONFIRE',W/2,H*.38,big*(2-slam),{alpha:tv*clamp(slam*2),depth:22,glow:26});type3d('EXPERIENCE',W/2,H*.56,small*(2-slam2)*.62,{alpha:tv*clamp(slam2*2),depth:14,face:['#fff0d0','#ffc27a','#ff8a3a'],side:['#8a1a0a','#1a0304']})}
+  x.restore()}
+ flash(.5*env(t,1.5,1.52,1.55,1.9)+.4*env(t,2.2,2.22,2.25,2.6)+.6*env(t,10.2,10.3,10.35,11));
+ // VICTONY
+ const v=env(t,10.4,11.4,17.4,18.6);if(v>0){const r=eOut(ramp(t,10.4,12.2));
+  if(M){img('cross',W*.18,H*.5,H*.82,{alpha:v,glow:40});img('cross',W*.82,H*.5,H*.82,{alpha:v,glow:40})}
+  else img('cross',W/2,H*.3,W*.5,{alpha:v,glow:40});
+  img('victony_wordmark',W/2,H*(M?.52:.6)+(1-r)*H*.3,(M?1700:980)*(1+.05*ramp(t,10.4,18.6)),{alpha:v,glow:80,glowCol:'rgba(0,0,0,.95)'})}
+ embers(t,1.1*hi);finish(t,.08,.4)};
+
+// ---- PARTNERS 1 — each partner logo ignites, holds in the glow, burns up and hands over
+const PARTNERS=[['capital_block_party','none'],['the_plug','none'],['outlawville','invert(1)']];
+function logoBurn(k,filter,t,t0,t1,cx,cy,w){const p=ramp(t,t0,t0+1.2),q=ramp(t,t1-1,t1);if(p<=0||q>=1)return;const i=IMG[k];const h=w*i.height/i.width;
+ const rev=eOut(p);x.save();x.beginPath();x.rect(cx-w,cy+h/2-h*rev*1.1,w*2,h*2);x.clip();
+ img(k,cx,cy-q*h*.25,w*(1+.05*ramp(t,t0,t1)),{alpha:1-q,filter,glow:50,glowCol:'rgba(255,90,20,.9)'});x.restore();
+ if(p<1){const y=cy+h/2-h*rev*1.1;const g=x.createLinearGradient(0,y-30,0,y+30);g.addColorStop(0,'rgba(255,150,40,0)');g.addColorStop(.5,'rgba(255,210,130,.9)');g.addColorStop(1,'rgba(255,90,20,0)');
+  x.save();x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(cx-w*.6,y-30,w*1.2,60);x.restore()}
+ if(q>0){x.save();x.globalCompositeOperation='lighter';x.globalAlpha=Math.sin(Math.PI*q)*.8;img(k,cx,cy-q*h*.25,w,{filter:filter+' brightness(3) sepia(1) saturate(6) hue-rotate(-20deg) blur(6px)'});x.restore()}}
+SC.partners1=t=>{bg(PAL.ink);fire(t,{ht:.3,inten:.95,spread:.6});
+ const slots=[[.3,6.6],[6.9,13.2],[13.5,19.8]];PARTNERS.forEach(([k,f],i)=>{const w=M?(k==='outlawville'?1500:k==='the_plug'?900:820):(k==='outlawville'?900:k==='the_plug'?720:700);
+  logoBurn(k,f,t,slots[i][0],slots[i][1],W/2,H*(M?.48:.45),w)});embers(t,.9);finish(t)};
+
+// ---- PARTNERS 2 — all partners together on the red poster field, light sweeps + beat pulses
+SC.partners2=t=>{bg(PAL.red);radial(W/2,H*.4,Math.max(W,H)*.8,'rgba(255,60,50,.25)','rgba(60,0,0,.4)');
+ fire(t,{ht:M?.55:.42,inten:1,mode:1,spread:.8});
+ const beat=t=>{const b=(t*2)%1;return Math.exp(-b*7)};               // 120 bpm pulse (40 beats / loop)
+ const v=env(t,0,.8,19.2,20);const P=beat(t)*.035;
+ const L=M?[['capital_block_party',W*.2,H*.5,700],['the_plug',W*.5,H*.5,820],['outlawville',W*.8,H*.5,900]]
+          :[['capital_block_party',W/2,H*.2,560],['the_plug',W/2,H*.5,640],['outlawville',W/2,H*.78,860]];
+ L.forEach(([k,cx,cy,w],i)=>{const f=k==='outlawville'?'invert(1)':'none';const ph=eOut(ramp(t,.2+i*.25,1+i*.25));
+  img(k,cx,cy+(1-ph)*60,w*(1+P),{alpha:v*ph,filter:f,glow:40,glowCol:'rgba(0,0,0,.85)'});
+  // light sweep across each logo
+  const sw=((t/LOOP)*4+i*.18)%1;const sx=cx-w*.8+sw*w*1.6;x.save();x.globalCompositeOperation='lighter';
+  const g=x.createLinearGradient(sx-90,0,sx+90,0);g.addColorStop(0,'rgba(255,200,140,0)');g.addColorStop(.5,`rgba(255,220,170,${.22*v})`);g.addColorStop(1,'rgba(255,200,140,0)');
+  x.fillStyle=g;x.translate(sx,cy);x.rotate(.25);x.fillRect(-90,-w*.5,180,w);x.restore()});
+ embers(t,.7);finish(t,.1,.35)};
+
+// ---- ARTIST — the performer's name in burnt charcoal; ghost marquee; heat surge mid-loop
+SC.artist=t=>{const words=ARTISTS[NAME]||NAME.split(' ');const seed=NAME.length*13;bg(PAL.ink);
+ const hi=.35+.4*env(t,6,9,12,16);fire(t,{ht:.18+.35*hi,inten:.9+.25*hi,spread:.6});
+ marquee(words.join(' '),H*(M?.5:.5),M?H*.95:H*.5,(seed%2?1:-1),{stroke:'rgba(255,90,30,.10)',lw:M?5:4},t);
+ const a=env(t,.3,.31,18.4,19.6),burn=ramp(t,18.4,19.6);const heat=1.0+.35*(flick(t,seed)*.5+.5)+.9*env(t,8,9.5,10.5,12.5);
+ backglow(W/2,H*.5,Math.max(W,H)*.45,a*(1-burn)*eOut(ramp(t,.4,2.5)));
+ const push=1+.04*eInOut(ramp(t,1,18.4));
+ if(M){const s=lineFit(words,2850,720);lineDraw(words,W/2,H*.5,s*push,i=>({ignite:eOut(ramp(t,.4+i*.5,1.9+i*.5)),heat,burn,alpha:a}),.12)}
+ else{const n=words.length;words.forEach((w,i)=>{const s=Math.min(960/IMG['w_'+w+'_body'].width,(n>1?.3:.42)*H/IMG['w_'+w+'_body'].height);
+  word(w,W/2,H*(n>1?.4+i*.24:.48),s*push,{ignite:eOut(ramp(t,.4+i*.5,1.9+i*.5)),heat,burn,alpha:a})})}
+ flash(.35*env(t,9.4,9.5,9.55,10.1));embers(t,.6+.7*hi);finish(t)};
+
+// ---------- boot
+window.render=t=>{x.save();SC[SCENE](t%LOOP);x.restore()};
+(async()=>{makeGrain();const L=[];
+ WORDS.forEach(w=>{L.push(load('w_'+w+'_body',`assets/w_${w}_body.png`),load('w_'+w+'_glow',`assets/w_${w}_glow.png`))});
+ [['vic_lean','vic_lean.png'],['vic_chain','vic_chain.png'],['vic_front','vic_front.png'],['victony_wordmark','victony_wordmark.png'],['cross','victony_cross.png'],
+  ['capital_block_party','capital_block_party.png'],['the_plug','the_plug.png'],['outlawville','outlawville.png']].forEach(([k,f])=>L.push(load(k,'assets/'+f)));
+ await Promise.all(L);await document.fonts.load("100px 'Bowlby One'");await document.fonts.load('100px AntonL');
+ window.render(0);window.READY=true})();
+</script></body></html>
