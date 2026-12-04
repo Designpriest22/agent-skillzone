@@ -76,15 +76,16 @@ WHEN=sys.argv[2] if len(sys.argv)>2 else 'FRI 4TH DEC · 8PM – 2AM'
 OUT=sys.argv[3] if len(sys.argv)>3 else 'bonfire_lineup_abuja'
 D='  ·  '
 title=text_mask([('LINE UP',560,330,1700)])
-names=text_mask([
- (D.join(['TXMPO','TOYE','RIICK']),1000,190,1900),
- (D.join(['SYMBOBBY','SHAMZYDANE']),1205,168,1900),
- (D.join(['TOMI OBANURE','PSYCHO YP','EESKAY']),1395,126,1940),
- (D.join(['TITANIUM','KINGEORGE']),1650,128,1700),
- (D.join(['DJ ILOS B','DJ BOBJAY']),1800,112,1600),
- (D.join(['GOODY','SOUND','CURRY & SPICE']),2040,104,1760),
- (D.join(['AYO SANTOS','OBEY']),2170,98,1400),
-])
+def fit(texts,size,maxw):
+    d=ImageDraw.Draw(Image.new('L',(10,10)))
+    return min(int(size*min(1,maxw/d.textlength(t,font=ImageFont.truetype(ANTON,size)))) for t in texts)
+A1=D.join(['PSYCHO YP','EESKAY'])
+A2=D.join(['TXMPO','TOMI OBANURE','TOYE']); A3=D.join(['RIICK','SYMBOBBY','SHAMZYDANE'])
+D1=D.join(['TITANIUM','KINGEORGE']); D2=D.join(['DJ ILOS B','DJ BOBJAY'])
+H1=D.join(['GOODY','SOUND','CURRY & SPICE']); H2=D.join(['AYO SANTOS','OBEY'])
+s1=fit([A1],220,1800); s2=fit([A2,A3],150,1900); sd=fit([D1,D2],116,1700); sh=fit([H1,H2],100,1700)
+names=text_mask([(A1,1010,s1,9e9),(A2,1210,s2,9e9),(A3,1385,s2,9e9),
+ (D1,1650,sd,9e9),(D2,1790,sd,9e9),(H1,2040,sh,9e9),(H2,2165,sh,9e9)])
 bg=np.asarray(Image.open('assets/fire_bg.png').convert('RGB').resize((W,H),Image.LANCZOS)).astype(np.float32)
 LAY=[('Background - fire',np.dstack([bg,np.full((H,W),255)]))]
 for n,a in charcoal(title,heat=False): LAY.append((f'Title LINE UP - {n}',a))
