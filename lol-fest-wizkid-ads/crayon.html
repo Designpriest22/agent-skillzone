@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL FEST x WIZKID — Crayon stop-motion</title>
+<style>html,body{margin:0;background:#111}canvas{display:block;height:100vh;width:auto;margin:auto}</style></head>
+<body><canvas id="c"></canvas>
+<script src="lib.js"></script>
+<script>
+// 30 s hand-drawn stop-motion cut of the arrival footage: the picture steps at 6 frames per second and every
+// one of those frames is drawn over again in wax crayon (textured strokes that "boil" frame to frame like real
+// hand animation): doodles, scribbles and the event information in handwriting. Sponsor logos stay clean.
+'use strict';
+const Q = new URLSearchParams(location.search);
+const FPS = 25, DUR = 30, W = 1080, H = 1920, CX = W / 2, STEP = 6, NSRC = 1530;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+const COL = { orange: '#FF6A1F', gold: '#FFC93C', white: '#FFF8EC', cyan: '#3FE0F0', pink: '#FF4F9A', red: '#FF3B30' };
+
+// ---- edit: output seconds -> source seconds, with Wizkid's head position (normalised) where he is in shot ----
+const SEG = [
+  { t0: 0, t1: 4, s0: 0.3, s1: 4.3, id: 'jet', head: [[0.5, .66, .58], [1.5, .7, .6], [2.5, .62, .65], [3.5, .72, .72], [4.3, .63, .68]] },
+  { t0: 4, t1: 7, s0: 4.3, s1: 7.0, id: 'stairs', head: [[4.3, .63, .68], [5.5, .65, .73], [6.5, .7, .62], [7.0, .55, .6]] },
+  { t0: 7, t1: 10, s0: 9.2, s1: 12.2, id: 'fans' },
+  { t0: 10, t1: 16, s0: 14.4, s1: 17.9, id: 'hangar', head: [[14.4, .6, .53], [15.0, .78, .47], [15.5, .78, .45], [16.0, .66, .43], [16.5, .72, .43], [17.0, .7, .43], [17.9, .73, .42]] },
+  { t0: 16, t1: 22, s0: 26.0, s1: 38.0, id: 'convoy' },
+  { t0: 22, t1: 26.5, s0: 17.0, s1: 17.0, id: 'card', head: [[17.0, .7, .43]] },
+];
+const SPON = 26.5;
+function seg(t) { return SEG.find(s => t >= s.t0 && t < s.t1) || SEG[SEG.length - 1]; }
+function headAt(s, src) { const k = s.head; if (!k) return null; if (src <= k[0][0]) return k[0].slice(1); for (let i = 1; i < k.length; i++) if (src <= k[i][0]) { const p = (src - k[i - 1][0]) / (k[i][0] - k[i - 1][0]); return [mix(k[i - 1][1], k[i][1], p), mix(k[i - 1][2], k[i][2], p)]; } return k[k.length - 1].slice(1); }
+
+// ---- footage at 6 fps ----
+const cache = new Map();
+function frame(sec) { const i = clamp(Math.round(sec * 30) + 1, 1, NSRC); if (!cache.has(i)) { cache.set(i, loadImg(`footage/arrival/${String(i).padStart(5, '0')}.jpg`)); if (cache.size > 60) cache.delete(cache.keys().next().value); } return cache.get(i); }
+
+// ---- wax crayon ----
+const PAT = {};
+function crayon(col) {   // a grainy wax texture: the colour with irregular gaps where the paper/picture shows through
+  if (PAT[col]) return PAT[col];
+  const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'), d = x.createImageData(160, 160), r = rng(col.length * 99 + parseInt(col.slice(1), 16) % 997);
+  const n = parseInt(col.slice(1), 16), R = n >> 16, G = (n >> 8) & 255, B = n & 255;
+  for (let i = 0; i < 160 * 160; i++) { const v = r(), streak = Math.sin((i % 160) * .9 + Math.floor(i / 160) * .35) * .15; const a = v + streak > .3 ? 205 + v * 50 : v * 90;
+    d.data[i * 4] = R; d.data[i * 4 + 1] = G; d.data[i * 4 + 2] = B; d.data[i * 4 + 3] = a; }
+  x.putImageData(d, 0, 0); return (PAT[col] = ctx.createPattern(c, 'repeat'));
+}
+let R = rng(1);   // per-drawing-frame random: reseeded every 1/6 s so the lines boil
+const jit = a => (R() - .5) * 2 * a;
+function stroke(pts, col, w = 9, o = {}) {
+  w *= 1.4; const pat = crayon(col);   // chunky wax crayon
+  for (let pass = 0; pass < (o.passes || 2); pass++) {
+    pat.setTransform(new DOMMatrix().translate(R() * 160, R() * 160));
+    ctx.save(); ctx.strokeStyle = pat; ctx.lineWidth = w * (1 - pass * .18); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = o.a ?? .95;
+    ctx.beginPath(); pts.forEach(([x, y], i) => { const px = x + jit(w * .35), py = y + jit(w * .35); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); ctx.restore();
+  }
+}
+const lerpPts = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [mix(a[0], b[0], i / n), mix(a[1], b[1], i / n)]);
+// doodles
+function scribbleCircle(cx, cy, rx, ry, col, w = 9) { const p = [], st = R() * 6, turns = 1.18; for (let i = 0; i <= 44; i++) { const a = st + i / 44 * Math.PI * 2 * turns, k = 1 + .06 * Math.sin(i * 1.7) + i / 44 * .08; p.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); } stroke(p, col, w); }
+function star(cx, cy, r, col, w = 8) { const p = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5 + jit(.06), rr = i % 2 ? r * .45 : r; p.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } stroke(p, col, w); }
+function sparkle(cx, cy, r, col, w = 7) { stroke([[cx - r, cy], [cx + r, cy]], col, w); stroke([[cx, cy - r], [cx, cy + r]], col, w); stroke([[cx - r * .5, cy - r * .5], [cx + r * .5, cy + r * .5]], col, w * .7); stroke([[cx + r * .5, cy - r * .5], [cx - r * .5, cy + r * .5]], col, w * .7); }
+function crown(cx, cy, s, col) { const p = [[-1, .5], [-1.1, -.55], [-.5, .05], [0, -.8], [.5, .05], [1.1, -.55], [1, .5], [-1, .5]].map(([x, y]) => [cx + x * s, cy + y * s]); stroke(p, col, s * .16); [[-1.1, -.55], [0, -.8], [1.1, -.55]].forEach(([x, y]) => scribbleCircle(cx + x * s, cy + y * s - s * .12, s * .1, s * .1, col, s * .09)); }
+function arrow(x0, y0, x1, y1, col, w = 10, bend = .25) { const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend, p = []; for (let i = 0; i <= 18; i++) { const t = i / 18; p.push([(1 - t) ** 2 * x0 + 2 * (1 - t) * t * mx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * my + t * t * y1]); }
+  stroke(p, col, w); const a = Math.atan2(y1 - p[16][1], x1 - p[16][0]), L = w * 4; stroke([[x1 - Math.cos(a - .5) * L, y1 - Math.sin(a - .5) * L], [x1, y1], [x1 - Math.cos(a + .5) * L, y1 - Math.sin(a + .5) * L]], col, w); }
+function zigzag(x0, y, x1, amp, n, col, w = 9) { const p = []; for (let i = 0; i <= n; i++) p.push([mix(x0, x1, i / n), y + (i % 2 ? amp : -amp)]); stroke(p, col, w); }
+function burst(cx, cy, r0, r1, n, col, w = 8) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + jit(.15); stroke([[cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], [cx + Math.cos(a) * r1, cy + Math.sin(a) * r1]], col, w); } }
+function heart(cx, cy, s, col, w = 8) { const p = []; for (let i = 0; i <= 30; i++) { const t = i / 30 * Math.PI * 2, x = 16 * Math.sin(t) ** 3, y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); p.push([cx + x * s / 16, cy + y * s / 16]); } stroke(p, col, w); }
+function note(cx, cy, s, col) { scribbleCircle(cx, cy, s * .32, s * .24, col, s * .14); stroke([[cx + s * .3, cy], [cx + s * .3, cy - s * 1.1], [cx + s * .75, cy - s * .8]], col, s * .12); }
+function plane(cx, cy, s, col) { const p = [[-1, 0], [1, -.45], [-.2, .55], [-.35, .1], [1, -.45], [-1, 0]].map(([x, y]) => [cx + x * s, cy + y * s]); stroke(p, col, s * .12); }
+function dashTrail(pts, col) { for (let i = 0; i < pts.length - 1; i += 2) stroke([pts[i], pts[i + 1]], col, 7, { passes: 1 }); }
+function underline(x0, x1, y, col, w = 11) { stroke([[x0, y], [x1, y + jit(6)], [x0 + 30, y + 16], [x1 - 20, y + 20]], col, w); }
+function hand(str, x, y, size, col, o = {}) {   // handwriting in crayon (approved event copy only)
+  ctx.save(); ctx.translate(x + jit(2.5), y + jit(2.5)); ctx.rotate((o.rot || 0) + jit(.018));
+  const pat = crayon(col); pat.setTransform(new DOMMatrix().translate(R() * 160, R() * 160));
+  text(ctx, str, 0, 0, { fam: o.fam || 'Marker', size, color: pat, align: o.align || 'center', track: o.track ?? .02, stroke: o.outline ? ['rgba(10,6,4,.55)', size * .09] : null });
+  ctx.restore();
+}
+
+// ---- the drawn layer, per section ----
+function doodles(s, t, src) {
+  const lt = t - s.t0, hd = headAt(s, src), hx = hd && hd[0] * W, hy = hd && hd[1] * H;
+  if (s.id === 'jet') {
+    const p = clamp(lt / 3.6), px = mix(-80, W + 80, p), py = 330 + Math.sin(p * 6) * 40;
+    const trail = []; for (let i = 0; i < 24; i++) { const q = p - i * .02; if (q < 0) break; trail.push([mix(-80, W + 80, q), 330 + Math.sin(q * 6) * 40 + 8]); }
+    dashTrail(trail, COL.white); plane(px, py, 46, COL.white);
+    hand('13 DEC', 250, 560, 118, COL.gold, { rot: -.08, outline: true });
+    if (lt > .8) { arrow(260, 760, hx - 50, hy - 40, COL.orange, 11); hand('LIVE', 200, 820, 92, COL.orange, { rot: -.05, outline: true }); }
+    if (lt > .4) scribbleCircle(hx, hy + 30, 85, 120, COL.cyan, 9);
+    star(900, 520, 40, COL.gold); sparkle(150, 300, 28, COL.white);
+  } else if (s.id === 'stairs') {
+    scribbleCircle(hx, hy + 40, 110, 150, COL.orange, 10);
+    crown(hx, hy - 110, 50, COL.gold);
+    hand('ABUJA', CX, 400, 150, COL.white, { rot: -.05, outline: true }); zigzag(260, 470, 820, 18, 12, COL.orange, 10);
+    burst(hx, hy - 20, 160, 210, 9, COL.white, 7);
+    star(160, 1250, 46, COL.cyan); star(940, 1100, 34, COL.pink);
+  } else if (s.id === 'fans') {
+    hand('DECEMBER 13, 2026', CX, 330, 96, COL.gold, { rot: -.04, outline: true }); underline(160, 920, 370, COL.orange);
+    heart(250, 1350, 70, COL.pink, 9); heart(860, 1500, 55, COL.red, 8); burst(760, 900, 70, 130, 8, COL.white, 7);
+    sparkle(180, 820, 34, COL.cyan); star(930, 640, 44, COL.gold); note(330, 620, 70, COL.white);
+  } else if (s.id === 'hangar') {
+    crown(hx, hy - 175, 78, COL.gold);
+    sparkle(hx - 95, hy - 10, 30, COL.white); sparkle(hx + 95, hy - 25, 24, COL.cyan);
+    scribbleCircle(hx, hy + 10, 165, 205, COL.orange, 11);
+    const wy = 1430; drawImg(ctx, IMG.wizkid, CX + jit(3), wy + jit(3), 720); underline(200, 880, wy + 120, COL.orange, 13);
+    arrow(260, wy - 150, hx - 170, hy + 60, COL.cyan, 10, -.3);
+    note(150, 560, 80, COL.white); note(960, 760, 60, COL.gold); star(140, 980, 40, COL.pink);
+  } else if (s.id === 'convoy') {
+    for (let i = 0; i < 9; i++) { const y = 700 + i * 90 + jit(10), x0 = 40 + R() * 160; stroke([[x0, y], [x0 + 220 + R() * 160, y]], i % 2 ? COL.white : COL.cyan, 7, { passes: 1 }); }
+    hand('EAGLE SQUARE,', CX, 380, 112, COL.white, { rot: -.05, outline: true }); hand('ABUJA', CX, 520, 150, COL.orange, { rot: -.05, outline: true });
+    zigzag(300, 580, 780, 16, 10, COL.gold, 9);
+    if (lt > 3) hand('13 DEC', 780, 1500, 110, COL.gold, { rot: .06, outline: true });
+    star(170, 1500, 50, COL.gold); star(920, 1250, 36, COL.white); sparkle(960, 230, 30, COL.gold);
+  } else if (s.id === 'card') {
+    for (let i = 0; i < 3; i++) zigzag(80, 300 + i * 26, 1000, 14, 22, [COL.orange, COL.gold, COL.cyan][i], 8);
+    ctx.save(); ctx.translate(jit(2), jit(2)); lolLogo(ctx, CX, 560, 360); ctx.restore();
+    drawImg(ctx, IMG.wizkid, CX + jit(2), 870 + jit(2), 640);
+    hand('DECEMBER 13, 2026', CX, 1080, 92, COL.white, { rot: -.03, outline: true });
+    hand('EAGLE SQUARE, ABUJA', CX, 1190, 80, COL.gold, { rot: -.02, outline: true }); underline(230, 850, 1215, COL.orange, 10);
+    hand('GET TICKETS AT', CX, 1380, 60, COL.white, { rot: .02, outline: true });
+    hand('WIZKID.TIX.AFRICA', CX, 1480, 88, COL.orange, { rot: .02, outline: true });
+    underline(250, 830, 1515, COL.cyan, 10);
+    star(140, 1650, 48, COL.gold); star(950, 1640, 40, COL.pink); sparkle(120, 820, 30, COL.white); sparkle(960, 760, 30, COL.cyan);
+    for (let i = 0; i < 3; i++) zigzag(80, 1760 + i * 26, 1000, 14, 22, [COL.cyan, COL.gold, COL.orange][i], 8);
+  }
+}
+
+// ---- sponsor close (logos clean; the crayon stays around them) ----
+let SPB = null;
+function comps(n, k, lo, hi) { if (k === 1) return n >= lo && n <= hi ? [[n]] : []; const o = []; for (let a = lo; a <= hi; a++) for (const r of comps(n - a, k - 1, lo, hi)) o.push([a, ...r]); return o; }
+function sponsorLayout() {
+  const x0 = 110, x1 = 970, y0 = 360, y1 = 1540; let best = null, bestA = 0;
+  for (const k of [5, 6, 7]) for (const rows of comps(SPONSORS.length, k, 2, 4)) {
+    let lo = 2000, hi = 150000, ok = null, okA = 0;
+    for (let i = 0; i < 22; i++) { const A = (lo + hi) / 2, r = Math.sqrt(A); const p = packSponsors(rows, x0, x1, y0, r * .48, A, r * 1.3, r * 3.3, r * .45); if (p.bottom <= y1 && !p.shrunk) { ok = p; okA = A; lo = A; } else hi = A; }
+    const sym = rows.every((v, i) => v === rows[rows.length - 1 - i]) ? 1.04 : 1; if (ok && okA * sym > bestA) { best = ok; bestA = okA * sym; }
+  }
+  const off = (y1 - best.bottom) / 2; best.boxes.forEach(b => { b.y += off; b.cy += off; }); SPB = best.boxes;
+}
+function sponsors(t) {
+  const g = ctx.createRadialGradient(CX, H * .5, 0, CX, H * .5, H * .8); g.addColorStop(0, '#24140e'); g.addColorStop(1, '#070505'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const lt = t - SPON;
+  SPB.forEach((b, i) => { const p = E.outBack(clamp((lt - i * .05) / .35), 1.6); if (p <= 0) return;
+    if (b.s === '16-soundcity') { const gl = ctx.createRadialGradient(b.x + b.w / 2, b.cy, 0, b.x + b.w / 2, b.cy, b.h * .85); gl.addColorStop(0, 'rgba(226,186,236,.5)'); gl.addColorStop(1, 'rgba(150,90,170,0)'); ctx.fillStyle = gl; ctx.fillRect(b.x - b.h, b.cy - b.h, b.w + b.h * 2, b.h * 2); }
+    ctx.save(); ctx.globalAlpha = clamp(p); ctx.translate(b.x + b.w / 2, b.cy); ctx.scale(p, p); ctx.drawImage(b.im, -b.w / 2, -b.h / 2, b.w, b.h); ctx.restore(); });
+  for (let i = 0; i < 3; i++) zigzag(80, 210 + i * 26, 1000, 14, 22, [COL.orange, COL.gold, COL.cyan][i], 8);
+  for (let i = 0; i < 3; i++) zigzag(80, 1660 + i * 26, 1000, 14, 22, [COL.cyan, COL.gold, COL.orange][i], 8);
+  star(110, 1590, 36, COL.gold); star(970, 300, 32, COL.pink); sparkle(980, 1590, 28, COL.white); sparkle(100, 300, 26, COL.cyan);
+}
+
+// ---- frame ----
+async function renderAt(fr) {
+  const t = fr / FPS, q = Math.floor(t * STEP), tq = q / STEP;   // everything steps at 6 fps
+  R = rng(q * 7919 + 13); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none';
+  if (tq >= SPON) { sponsors(tq); }
+  else {
+    const s = seg(tq), src = s.s0 + (s.s1 - s.s0) * clamp((tq - s.t0) / (s.t1 - s.t0));
+    const img = await frame(src);
+    ctx.save(); ctx.filter = s.id === 'card' ? 'brightness(.45) saturate(.8) blur(2px)' : 'contrast(1.12) saturate(1.15)';
+    const z = 1.03 + R() * .012; ctx.drawImage(img, CX - W * z / 2 + jit(4), H / 2 - H * z / 2 + jit(4), W * z, H * z); ctx.restore();   // a little gate-weave per frame
+    doodles(s, tq, src);
+  }
+  grain(ctx, { W, H }, q, .06); vignette(ctx, { W, H }, .35, .5);
+}
+window.meta = { FPS, DUR };
+window.grab = async (fr) => { await renderAt(fr); return cv.toDataURL('image/jpeg', .93).slice(23); };
+window.ready = (async () => {
+  await loadFonts();
+  await Promise.all([['Marker', 'permanent-marker-latin-400-normal'], ['Brush', 'caveat-brush-latin-400-normal']].map(async ([f, file]) => document.fonts.add(await new FontFace(f, `url(assets/fonts/${file}.woff2)`).load())));
+  await loadBrand(); makeGrain();
+  IMG['03-coca-cola'] = IMG['03-coca-cola-whiteborder']; SPONSOR_TRIM['03-coca-cola'] = .86;   // dark ground: white-border square, no effects
+  sponsorLayout(); await renderAt(Number(Q.get('frame') || 0));
+})();
+</script></body></html>
