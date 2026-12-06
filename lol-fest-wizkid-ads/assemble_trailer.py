@@ -6,8 +6,10 @@ braam on the logo) is mixed here, then the whole programme is loudness-normalise
 """
 import json, os, subprocess, sys
 import numpy as np
-ROOT = os.path.dirname(os.path.abspath(__file__)); WORK = f'{ROOT}/out/_work/trailer'; SFX = f'{ROOT}/footage/libs/sfx'
-SR, ID, W, H, BAR = 48000, 4.0, 1920, 1080, 138
+ROOT = os.path.dirname(os.path.abspath(__file__)); SFX = f'{ROOT}/footage/libs/sfx'
+REEL = os.environ.get('FMT') == 'reel'   # the vertical cut shares the 16:9 sound mix (identical timeline)
+WORK = f'{ROOT}/out/_work/trailer_reel' if REEL else f'{ROOT}/out/_work/trailer'; MIXW = f'{ROOT}/out/_work/trailer'
+SR, ID = 48000, 4.0; W, H, BAR = (1080, 1920, 0) if REEL else (1920, 1080, 138)
 def run(c): subprocess.run(c, check=True)
 def load(p, af=None):
     c = ['ffmpeg', '-v', 'error', '-i', p] + (['-af', af] if af else []) + ['-ac', '2', '-ar', str(SR), '-f', 'f32le', '-']
@@ -16,7 +18,7 @@ db = lambda g: 10 ** (g / 20)
 
 # ---- opening picture: bars + grain to match the film ----
 run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cards/ident.mp4', '-vf',
-     f'fps=24,noise=alls=5:allf=t,drawbox=x=0:y=0:w={W}:h={BAR}:color=black:t=fill,drawbox=x=0:y={H - BAR}:w={W}:h={BAR}:color=black:t=fill,format=yuv420p',
+     'fps=24,noise=alls=5:allf=t' + (f',drawbox=x=0:y=0:w={W}:h={BAR}:color=black:t=fill,drawbox=x=0:y={H - BAR}:w={W}:h={BAR}:color=black:t=fill' if BAR else '') + ',format=yuv420p',
      '-frames:v', str(int(ID * 24)), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', f'{WORK}/ident_final.mp4'])
 with open(f'{WORK}/final_concat.txt', 'w') as f: f.write(f"file '{WORK}/ident_final.mp4'\nfile '{WORK}/picture.mp4'\n")
 run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{WORK}/final_concat.txt', '-c', 'copy', f'{WORK}/picture_full.mp4'])
@@ -41,7 +43,7 @@ place(load(f'{SFX}/user/u_reverse_tension.wav'), 2.75 - 1.0, -6, length=1.0, fou
 fo = int(.5 * SR); a[-fo:] *= np.linspace(1, 0, fo)[:, None]
 
 # ---- join with the trailer mix and normalise the whole programme ----
-trailer = load(f'{WORK}/mix.wav'); full = np.concatenate([a, trailer]); full /= max(1.0, np.abs(full).max() / .9)
+trailer = load(f'{MIXW}/mix.wav'); full = np.concatenate([a, trailer]); full /= max(1.0, np.abs(full).max() / .9)
 raw = f'{WORK}/mix_full_raw.wav'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_f32le', raw], input=full.tobytes(), check=True)
 m = subprocess.run(['ffmpeg', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=16:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr

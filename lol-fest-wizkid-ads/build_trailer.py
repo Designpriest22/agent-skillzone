@@ -13,9 +13,16 @@ import numpy as np
 
 UP, OUT = sys.argv[1], sys.argv[2]
 ROOT = os.path.dirname(os.path.abspath(__file__))
-W, H, FPS, DUR = 1920, 1080, 24, 50.0   # 45 s trailer + 5 s sponsor close
-BAR = 138                                   # 2.39:1 inside 16:9
-WORK = os.path.join(ROOT, 'out/_work/trailer'); os.makedirs(WORK + '/shots', exist_ok=True)
+REEL = os.environ.get('FMT') == 'reel'     # FMT=reel -> 1080x1920 vertical cut, full-height picture (no letterbox)
+W, H, FPS, DUR = (1080, 1920, 24, 50.0) if REEL else (1920, 1080, 24, 50.0)   # 45 s trailer + 5 s sponsor close
+BAR = 0 if REEL else 138                    # 2.39:1 inside 16:9
+WORK = os.path.join(ROOT, 'out/_work/trailer_reel' if REEL else 'out/_work/trailer'); os.makedirs(WORK + '/shots', exist_ok=True)
+# vertical reframe per shot (source, in-point) -> horizontal position of the 9:16 window; keeps the source watermark out of frame
+FXR = {('wiz', 0.0): .47, ('hbo', 9.66): .5, ('hbo', 43.6): .72, ('img', 10.86): .7, ('hbo', 41.95): .43, ('hbo', 18.0): .55,
+       ('hbo', 19.02): .55, ('hbo', 21.82): .22, ('img', 7.95): .3, ('img', 2.46): .5, ('img', 4.30): .62, ('hbo', 6.27): .5,
+       ('hbo', 7.56): .26, ('img', 0.05): .5, ('wiz', 2.30): .5, ('hbo', 8.86): .43, ('hbo', 26.95): .72, ('hbo', 10.85): .5,
+       ('hbo', 13.1): .36, ('img', 1.1): .5, ('hbo', 27.80): .43, ('hbo', 7.0): .5, ('hbo', 45.7): .43, ('img', 5.8): .62,
+       ('hbo', 14.0): .43, ('wiz', 2.4): .5, ('hbo', 8.0): .39, ('img', 8.0): .3, ('hbo', 25.40): .5}
 SFX = os.path.join(ROOT, 'footage/libs/sfx'); VFX = os.path.join(ROOT, 'footage/libs/vfx')
 SONG = os.path.join(ROOT, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_15s.wav')
 def up(prefix): return os.path.join(UP, next(f for f in os.listdir(UP) if f.startswith(prefix)))
@@ -31,6 +38,7 @@ GRADE = {   # warm intimacy -> cool build -> punchy performance
 # ---------------- the edit (output start, duration, source, in, speed, zoom, focus-y, grade) ----------------
 EDL = []
 def shot(t, d, src, s_in, speed=1.0, zoom=1.12, fy=.5, grade='warm', fx=.5, bw=False):
+    if REEL: fx = FXR[(src, s_in)]
     EDL.append(dict(t=t, d=d, src=src, s_in=s_in, speed=speed, zoom=zoom, fy=fy, fx=fx, grade=grade, bw=bw))
 def card(t, d, name): EDL.append(dict(t=t, d=d, card=name))
 def black(t, d): EDL.append(dict(t=t, d=d, black=True))
@@ -133,7 +141,7 @@ fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',{LOOK
        f"[v0][fb1]blend=all_mode=screen:shortest=0:repeatlast=0:eof_action=pass[v1];"
        f"[v1][fb2]blend=all_mode=screen:eof_action=pass[v2];"
        f"[v2][ll1]blend=all_mode=screen:eof_action=pass[v3];"
-       f"[v3]noise=alls=5:allf=t,drawbox=x=0:y=0:w={W}:h={BAR}:color=black:t=fill,drawbox=x=0:y={H - BAR}:w={W}:h={BAR}:color=black:t=fill,format=yuv420p[v]")
+       f"[v3]noise=alls=5:allf=t" + (f",drawbox=x=0:y=0:w={W}:h={BAR}:color=black:t=fill,drawbox=x=0:y={H - BAR}:w={W}:h={BAR}:color=black:t=fill" if BAR else '') + ",format=yuv420p[v]")
 run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cut.mp4', '-itsoffset', '0', '-i', fb, '-i', ll, '-filter_complex', fin, '-map', '[v]', '-t', str(DUR),
      '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-r', str(FPS), f'{WORK}/picture.mp4'])
 json.dump({'blacks': BLACKS, 'breath': BREATH, 'edl': EDL}, open(f'{WORK}/edl.json', 'w'), indent=1)
