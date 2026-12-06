@@ -49,13 +49,16 @@ function render(t) {
     const hit = Math.exp(-t / .09);
     haze(1);
     const s = 1 + .14 * Math.exp(-t / .12) + .02 * (t / DUR);   // slams in, then keeps a slow push
-    ctx.save(); ctx.translate(CX, CY - 50); ctx.scale(s, s); drawImg(ctx, IMG.wizkid, 0, 0, 980); ctx.restore();
-    flare(CY + 90, .7 * Math.exp(-t / .5) + .15, W * .8);
-    ctx.save(); ctx.globalAlpha = out * E.outCubic(prog(t, 1.3, 2.1)); lolLogo(ctx, CX, CY + 230, 190); ctx.restore();
+    const wOut = 1 - E.inCubic(prog(t, 1.45, 1.7));                     // WIZKID holds, then gives way to the festival
+    ctx.save(); ctx.globalAlpha *= wOut; ctx.translate(CX, CY); ctx.scale(s, s); drawImg(ctx, IMG.wizkid, 0, 0, 1100); ctx.restore();
+    flare(CY + 120, wOut * (.7 * Math.exp(-t / .5) + .15), W * .8);
+    const lp = prog(t, 1.7, 2.0), ls = 1 + .12 * Math.exp(-Math.max(0, t - 1.7) / .12);   // the LOL logo lands big
+    if (lp > 0) { ctx.save(); ctx.globalAlpha = out * E.outCubic(lp); ctx.translate(CX, CY); ctx.scale(ls, ls); ctx.translate(-CX, -CY); lolLogo(ctx, CX, CY, 620); ctx.restore(); }
+    const lh = t >= 1.7 ? Math.exp(-(t - 1.7) / .08) : 0; if (lh > .01) { ctx.fillStyle = `rgba(255,244,230,${.6 * lh})`; ctx.fillRect(0, 0, W, H); }
     if (hit > .01) { ctx.fillStyle = `rgba(255,244,230,${.85 * hit})`; ctx.fillRect(0, 0, W, H); }
   } else if (CARD === 'end') {
     haze(.5);
-    ctx.save(); ctx.globalAlpha = out * E.outCubic(prog(t, 0, .5)); lolLogo(ctx, CX, CY - 200, 250); ctx.restore();
+    ctx.save(); ctx.globalAlpha = out * E.outCubic(prog(t, 0, .5)); lolLogo(ctx, CX, CY - 190, 330); ctx.restore();
     line('DECEMBER 13, 2026', CY + 40, t, .0, { size: 72, w: 600, track: .28 });
     line('EAGLE SQUARE, ABUJA', CY + 118, t, .8, { size: 50, w: 500, track: .3, color: '#F6C26B' });
     line('GET TICKETS AT', CY + 210, t, 1.6, { size: 28, w: 600, track: .4, color: 'rgba(244,238,233,.8)' });
@@ -88,34 +91,45 @@ function duotone(img) {   // printed-page look: high-contrast mono, inked into L
   x.globalCompositeOperation = 'source-over'; return c;
 }
 function ident(t) {
-  const BX = 1000, BY = 430, flipEnd = 2.6, hit = 2.75;
-  // the camera drifts back through the pages as they riffle
-  const cam = mix(1.55, 1.0, E.outCubic(clamp(t / hit))), rot = mix(-.05, 0, E.outCubic(clamp(t / hit)));
-  const fr = Math.floor(t * FPS), shrink = E.inOutCubic(prog(t, 2.1, hit));
-  const cw = mix(W, BX, shrink), ch = mix(H, BY, shrink);   // the pages gather into the logo block
+  const hit = 2.75, fr = Math.floor(t * FPS), n = PAGES.length;
+  const cam = mix(1.5, 1.0, E.outCubic(clamp(t / hit)));               // the camera drifts back through the pages
+  const page = (k) => PAGES[(k % n + n) % n];
+  const flip = (c, k) => {                                               // one riffle step: the next page sweeps over the last
+    c.drawImage(page(k - 1), 0, 0, W, H);
+    const turn = (t * FPS) % 1, edge = W * (1 - E.outCubic(Math.min(1, turn * 3 + .35)));
+    c.save(); c.beginPath(); c.rect(edge, 0, W, H); c.clip(); c.drawImage(page(k), 0, 0, W, H); c.restore();
+    const g = c.createLinearGradient(edge - 60, 0, edge + 30, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(255,220,190,.25)');
+    c.fillStyle = g; c.fillRect(edge - 60, 0, 90, H);
+  };
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  ctx.save(); ctx.beginPath(); ctx.rect(CX - cw / 2, CY - ch / 2, cw, ch); ctx.clip();
-  if (t < hit + .05) {
-    ctx.translate(CX, CY); ctx.rotate(rot); ctx.scale(cam, cam); ctx.translate(-CX, -CY);
-    const n = PAGES.length, cur = PAGES[fr % n], prev = PAGES[(fr + n - 1) % n];
-    ctx.drawImage(prev, 0, 0, W, H);
-    const turn = (t * FPS) % 1, edge = W * (1 - E.outCubic(Math.min(1, turn * 3 + .35)));   // the new page sweeps in like a turned leaf
-    ctx.save(); ctx.beginPath(); ctx.rect(edge, 0, W, H); ctx.clip(); ctx.drawImage(cur, 0, 0, W, H); ctx.restore();
-    const g = ctx.createLinearGradient(edge - 60, 0, edge + 30, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(255,220,190,.25)');
-    ctx.fillStyle = g; ctx.fillRect(edge - 60, 0, 90, H);
-  }
+  // the wordmark: heavy condensed capitals, set wide across the frame
+  const word = 'LIVE OUT LOUD', size = 250, ws = mix(2.6, 1, E.inOutCubic(prog(t, 1.2, hit)));   // the letters arrive from huge
+  const inLetters = prog(t, 1.0, 1.6);                                    // full-frame flipbook first, then only inside the type
+  ctx.save(); ctx.translate(CX, CY); ctx.scale(cam, cam); ctx.translate(-CX, -CY);
+  if (inLetters < 1 && t < hit) { ctx.globalAlpha = 1 - inLetters; flip(ctx, fr); ctx.globalAlpha = 1; }
   ctx.restore();
-  // the block: deep ember red, the LOL logo slams in, a light passes across it
-  const b = E.outCubic(prog(t, hit - .05, hit + .2));
-  if (b > 0) {
-    ctx.save(); ctx.globalAlpha = b; const g = ctx.createLinearGradient(0, CY - BY / 2, 0, CY + BY / 2); g.addColorStop(0, '#8E1408'); g.addColorStop(1, '#3A0703');
-    ctx.fillStyle = g; ctx.fillRect(CX - BX / 2, CY - BY / 2, BX, BY); ctx.restore();
-    const s = 1 + .1 * Math.exp(-(t - hit) / .1);
-    ctx.save(); ctx.globalAlpha = b; ctx.translate(CX, CY); ctx.scale(s, s); ctx.translate(-CX, -CY); lolLogo(ctx, CX, CY, 360); ctx.restore();
-    const sw = prog(t, hit + .25, hit + .95); if (sw > 0 && sw < 1) {
-      ctx.save(); ctx.beginPath(); ctx.rect(CX - BX / 2, CY - BY / 2, BX, BY); ctx.clip(); ctx.globalCompositeOperation = 'screen';
-      const x = CX - BX / 2 - 200 + (BX + 400) * sw, lg = ctx.createLinearGradient(x - 120, 0, x + 120, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,236,210,.45)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = lg; ctx.fillRect(CX - BX / 2, CY - BY / 2, BX, BY); ctx.restore(); }
+  if (t > 1.0) {
+    const o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d');
+    x.translate(CX, CY + 10); x.scale(ws, ws); x.translate(-CX, -CY - 10);
+    setFont(x, 'Anton', size, 400, false, size * .04); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(word, CX, CY + 10);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    if (window.__log) window.__log.texts.push(word);
+    x.globalCompositeOperation = 'source-in';
+    if (t < hit) {   // riffle on its own layer, brightened, then poured into the letterforms in one composite
+      const pl = document.createElement('canvas'); pl.width = W; pl.height = H; const pc = pl.getContext('2d');
+      pc.translate(CX, CY); pc.scale(cam, cam); pc.translate(-CX, -CY); flip(pc, fr);
+      x.save(); x.filter = 'brightness(2.2) contrast(1.15)'; x.drawImage(pl, 0, 0); x.restore(); }
+    const solid = E.outCubic(prog(t, hit - .02, hit + .35));                // on the hit the letters fill solid
+    if (solid > 0) { x.globalAlpha = solid; const g = x.createLinearGradient(0, CY - size / 2, 0, CY + size / 2); g.addColorStop(0, '#FFF3E6'); g.addColorStop(1, '#F2C9A0'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+    const sw = prog(t, hit + .3, hit + 1.0);
+    if (sw > 0 && sw < 1) { x.globalCompositeOperation = 'source-atop'; const lx = -300 + (W + 600) * sw, lg = x.createLinearGradient(lx - 160, 0, lx + 160, 0);
+      lg.addColorStop(0, 'rgba(255,140,60,0)'); lg.addColorStop(.5, 'rgba(255,120,40,.85)'); lg.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = lg; x.fillRect(0, 0, W, H); }
+    ctx.drawImage(o, 0, 0);
+    if (t < hit + .3) {   // a fine white keyline so the word reads while the pages run inside it
+      ctx.save(); ctx.translate(CX, CY + 10); ctx.scale(ws, ws); ctx.translate(-CX, -CY - 10); setFont(ctx, 'Anton', size, 400, false, size * .04);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3 / ws; ctx.strokeStyle = `rgba(255,236,220,${.85 * clamp((t - 1.0) * 3) * (1 - prog(t, hit, hit + .3))})`;
+      ctx.strokeText(word, CX, CY + 10); ctx.restore(); }
+    flare(CY + size * .42, .6 * Math.exp(-Math.max(0, t - hit) / .5) * (t >= hit ? 1 : 0), W * .8);
   }
   const fl = t >= hit ? Math.exp(-(t - hit) / .06) : 0; if (fl > .01) { ctx.fillStyle = `rgba(255,240,225,${.7 * fl})`; ctx.fillRect(0, 0, W, H); }
 }

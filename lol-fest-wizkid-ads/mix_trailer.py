@@ -32,7 +32,10 @@ S = {k: load(f'{SFX}/{k}.mp3') for k in K}
 U = {k: load(f'{SFX}/user/u_{k}.wav') for k in ['braams', 'atmos', 'whoosh_low', 'deep_hit', 'reverse_tension']}   # the client's own cinematic SFX pack
 drone = load(f'{SFX}/drone.mp3'); drone_warm = load(f'{SFX}/drone.mp3', 'lowpass=f=900'); ticks = load(f'{SFX}/ticks.mp3')
 crowd_far = load(f'{SFX}/crowd_stadium.mp3', 'lowpass=f=700,highpass=f=80'); crowd = load(f'{SFX}/crowd_stadium.mp3')
-song = load(SONG)
+JORO = f'{ROOT}/footage/libs/music/joro.wav'                        # main score: Wizkid, "Joro"
+joro = load(JORO); KICK = 1.263                                     # the groove's kick lands every 1.263 s from 21.39 s
+jlp = {f: load(JORO, f'lowpass=f={f}') for f in (500, 900, 1600, 3000)}
+off = 21.39 + 3 * KICK - 4.15                                       # a kick lands on the 4.15 s cut out of the cold open
 UPL = '/root/.claude/uploads/76d7f60d-6310-5973-a302-627cd2010111'
 wiz = next(f for f in os.listdir(UPL) if f.startswith('e837ce4e'))
 # Wizkid's own words, cleaned like a trailer dialogue track: rumble cut, light denoise, presence, gentle compression, a touch of room
@@ -41,9 +44,11 @@ vo = load(f'{UPL}/{wiz}', 'highpass=f=90,afftdn=nf=-28,equalizer=f=3200:t=q:w=1.
 
 # ACT 1 — the cold open: his voice first
 place(crowd_far, 0.0, -25, 3.0, 4.0, fin=.8, fout=1.8)             # a festival somewhere far off
-place(U['atmos'], 0.2, -20, 2.5, 4.0, fin=1.0, fout=.4)            # sci-fi atmosphere, low under his voice
+place(U['atmos'], 0.2, -22, 2.5, 4.0, fin=1.0, fout=.4)            # sci-fi atmosphere, low under his voice
+place(jlp[500], 0.0, -22, off, 4.15, fin=.8, fout=.05)            # Joro, muffled, as if from the next room
+place(jlp[500], 4.15, -13, off + 4.15, 6.3, fin=.02, fout=.04)      # comes forward once he has spoken
 place(vo, 1.0, 0, 0.0, 3.15, fin=.02, fout=.06)                    # WIZKID speaks (in sync with the picture)
-place(U['atmos'], 4.0, -14, 6.5, 6.45, fin=.15, fout=.04)          # the atmosphere opens up once he has spoken
+place(U['atmos'], 4.0, -18, 6.5, 6.45, fin=.15, fout=.04)          # the atmosphere opens up once he has spoken
 place(U['deep_hit'], 4.15 - 7.0, -9, 3.85, fin=.05, fout=1.5, length=6.0)   # rises under his last words, lands on the cut
 place(S['big_hit'], 4.15 - .1, -12)                                # (sweetener under the deep hit)
 place(S['cassa'], 5.95 - .28, -15); place(S['cassa'], 7.6 - .28, -17)
@@ -52,14 +57,15 @@ place(U['reverse_tension'], 10.45 - 1.0, -2, length=1.0, fout=.003)  # sucks int
 place(U['braams'], 11.0, -3, fout=.8)                               # the logo braam
 # ACT 2 — the build
 place(S['braam_metal'], 12.8 - .09, -11)
-place(U['atmos'], 11.3, -16, 8.0, 9.5, fin=.6, fout=.05)          # the atmosphere swells through the build
-place(ticks, 12.8, -22, 0.0, 8.0, fin=.02, fout=.05)
+place(U['atmos'], 11.3, -20, 8.0, 9.5, fin=.6, fout=.05)          # the atmosphere swells through the build
+for (a, b, f, g) in [(11.0, 13.6, 500, -12), (13.3, 16.1, 900, -11), (15.8, 18.6, 1600, -10), (18.3, 20.8, 3000, -9)]:   # Joro opens up in steps
+    place(jlp[f], a, g, off + a, b - a, fin=.3, fout=.3 if b < 20.8 else .03)
 place(S['horns_rise_impact'], 21.2 - 2.2, -8)                      # DECEMBER 13, 2026
 place(U['braams'], 21.2, -5, fout=.8)
 place(S['revcymbal'], 23.0 - 3.01, -10, length=3.01, fout=.01)
 # ACT 3 — the montage on the song
 song_end = BREATH - 23.0
-place(song, 23.0, -2, 0.0, song_end, fin=.003, fout=.012)
+place(joro, 23.0, -1, 58.02, song_end, fin=.003, fout=.012)      # the drop: Joro's loudest section, on its downbeat
 place(S['whoosh_impact'], 23.0 - 1.25, -15)
 place(U['whoosh_low'], 23.0 - 3.1, -6, length=6.0, fout=.6)        # the low pass-by into the drop
 place(crowd, 23.0, -20, 8.0, song_end, fin=.3, fout=.02)
@@ -73,8 +79,8 @@ place(U['reverse_tension'], 31.93 - 1.0, -6, length=1.0, fout=.003)   # into the
 place(U['reverse_tension'], 34.0 - 1.0, 0, length=1.0, fout=.003)      # into the title
 place(U['braams'], 34.0, -1, fout=1.0)
 place(S['orch_braam_huge'], 34.0, -7); place(S['big_hit'], 34.0 - .1, -8)
-resume = 20 * BEAT
-place(song, 34.0, -3, resume, 15.0 - resume, fin=.003, fout=.9)
+place(joro, 34.0, -2, 58.02 + 8 * KICK, 4.2, fin=.003, fout=.5)     # back on the downbeat for the title
+place(jlp[900], 38.15, -10, 58.02 + 8 * KICK + 4.15, 2.1, fin=.06, fout=.3)   # under the button, softer
 # the button
 place(S['crowd_ng'], 37.9, -22, 6.0, 2.2, fin=.3, fout=.15)
 place(drone_warm, 37.6, -30, 50.0, 2.65, fin=.25, fout=.05)
@@ -84,7 +90,7 @@ for k, t in enumerate([40.8, 41.6, 42.4, 43.0]): place(ticks, t - .03, -9 if k <
 place(U['deep_hit'], 43.3 - 7.0, -10, 5.8, fin=.1, fout=1.2, length=2.6)   # the last hit under the end card
 place(S['orch_double'], 45.0 - (6.8 - 5.2), -9, 5.2, fout=1.2)   # the orchestra rises and lands as the sponsors appear
 place(U['whoosh_low'], 45.0 - 3.1, -12, length=5.5, fout=.8)
-place(drone_warm, 45.0, -26, 10.0, 5.0, fin=.4, fout=1.5)
+place(joro, 45.0, -9, 243.0, 5.0, fin=.4, fout=1.6)                # the song's outro under the sponsors
 mix[int(40.3 * SR): int(40.8 * SR)] = 0
 mix[int(10.45 * SR): int(10.95 * SR)] = 0
 fo = int(.6 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]

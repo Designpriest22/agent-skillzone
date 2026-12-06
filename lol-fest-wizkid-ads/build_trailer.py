@@ -20,7 +20,7 @@ SFX = os.path.join(ROOT, 'footage/libs/sfx'); VFX = os.path.join(ROOT, 'footage/
 SONG = os.path.join(ROOT, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_15s.wav')
 def up(prefix): return os.path.join(UP, next(f for f in os.listdir(UP) if f.startswith(prefix)))
 SRC = {'hbo': (up('5db0e112'), 1920, 1080), 'wiz': (up('e837ce4e'), 1920, 1080)}
-BEAT = 60 / 107.5
+BEAT = 0.6315                         # Joro: the kick lands every 1.263 s (two beats at ~95 BPM)
 
 GRADE = {   # warm intimacy -> cool build -> punchy performance
     'warm': 'eq=contrast=1.04:saturation=0.9:gamma=0.97,colorbalance=rm=0.03:bm=-0.02',
@@ -30,22 +30,22 @@ GRADE = {   # warm intimacy -> cool build -> punchy performance
 
 # ---------------- the edit (output start, duration, source, in, speed, zoom, focus-y, grade) ----------------
 EDL = []
-def shot(t, d, src, s_in, speed=1.0, zoom=1.12, fy=.5, grade='warm', fx=.5):
-    EDL.append(dict(t=t, d=d, src=src, s_in=s_in, speed=speed, zoom=zoom, fy=fy, fx=fx, grade=grade))
+def shot(t, d, src, s_in, speed=1.0, zoom=1.12, fy=.5, grade='warm', fx=.5, bw=False):
+    EDL.append(dict(t=t, d=d, src=src, s_in=s_in, speed=speed, zoom=zoom, fy=fy, fx=fx, grade=grade, bw=bw))
 def card(t, d, name): EDL.append(dict(t=t, d=d, card=name))
 def black(t, d): EDL.append(dict(t=t, d=d, black=True))
 
 # ACT 1: cold open, intimate (warm)
 black(0.0, 1.0)
 shot(1.0, 3.15, 'wiz', 0.0, 1.0, zoom=1.06, fy=.42)  # Wizkid speaks: picture and his voice in sync (real speed)
-shot(4.15, 1.8, 'hbo', 9.66, .68, fy=.45)            # he steps out of the dark
-shot(5.95, 1.65, 'hbo', 43.6, 1.0, fy=.5)            # hands together
-shot(7.6, 1.7, 'img', 10.86, .72, zoom=1.0, fy=.55)  # the walk through smoke
-shot(9.3, 1.1, 'hbo', 41.95, 1.0, fy=.55)            # the studio, late
+shot(4.15, 1.8, 'hbo', 9.66, .68, fy=.45, bw=True)            # he steps out of the dark
+shot(5.95, 1.65, 'hbo', 43.6, 1.0, fy=.5, bw=True)            # hands together
+shot(7.6, 1.7, 'img', 10.86, .72, zoom=1.0, fy=.55, bw=True)  # the walk through smoke
+shot(9.3, 1.1, 'hbo', 41.95, 1.0, fy=.55, bw=True)            # the studio, late
 black(10.4, 0.6)
 # ACT 2: logo, the build (cool)
 card(11.0, 1.8, 'logo')
-shot(12.8, 1.1, 'hbo', 18.0, .86, fy=.5, grade='cool')     # Lagos street
+shot(12.8, 1.1, 'hbo', 18.0, .86, fy=.5, grade='cool', bw=True)     # Lagos street
 shot(13.9, 1.1, 'hbo', 19.02, .82, fy=.5, grade='cool')    # the market
 shot(15.0, 1.3, 'hbo', 21.82, .75, fy=.5, grade='cool')    # BMX at dusk (ends before the source's burned-in subtitle)
 shot(16.3, 0.9, 'img', 7.95, 1.0, zoom=1.0, fy=.45, grade='warm')  # profile, lit
@@ -56,21 +56,21 @@ black(20.8, 0.4)
 card(21.2, 1.8, 'date')
 # ACT 3: the montage, cut on the song (punch). Song bar starts at 23.0
 M = 23.0; b = lambda n: M + n * BEAT
-mont = [  # (beats, source, in, speed, zoom, fy)
-    (3, 'hbo', 7.56, .73, 1.12, .42), (2, 'img', 0.05, 1.0, 1.0, .5), (2, 'wiz', 2.30, .76, 1.06, .5),
-    (1, 'hbo', 8.86, 1.0, 1.12, .5), (1, 'hbo', 26.95, 1.37, 1.12, .42), ('B',),
-    (1, 'hbo', 10.9, 1.0, 1.12, .45), (1, 'hbo', 13.1, 1.0, 1.12, .5), (1, 'img', 1.1, 1.0, 1.0, .5), ('B',),
-    (.5, 'hbo', 27.80, 1.0, 1.12, .5), (.5, 'hbo', 7.0, 1.0, 1.12, .42), (.5, 'hbo', 45.7, 1.0, 1.12, .45), (.5, 'img', 5.8, 1.0, 1.0, .5), ('B',),
+mont = [  # (beats, source, in, speed, zoom, fy[, bw]) — beats of Joro (0.6315 s)
+    (2, 'hbo', 7.56, .9, 1.12, .42), (2, 'img', 0.05, 1.0, 1.0, .5), (2, 'wiz', 2.30, .67, 1.06, .5),
+    (1, 'hbo', 8.86, .88, 1.12, .5), (1, 'hbo', 26.95, 1.2, 1.12, .42), ('B',),
+    (1, 'hbo', 10.85, .9, 1.12, .45), (1, 'hbo', 13.1, .88, 1.12, .5, True), (1, 'img', 1.1, .88, 1.0, .5), ('B',),
+    (.5, 'hbo', 27.80, 1.0, 1.12, .5, True), (.5, 'hbo', 7.0, 1.0, 1.12, .42), (.5, 'hbo', 45.7, 1.0, 1.12, .45, True), (.5, 'img', 5.8, 1.0, 1.0, .5), ('B',),
     (.5, 'hbo', 14.0, 1.0, 1.12, .5), (.5, 'wiz', 2.4, 1.0, 1.06, .5), (.5, 'hbo', 8.0, 1.0, 1.12, .42), (.5, 'img', 8.0, 1.0, 1.0, .5), ('B',),
 ]
 BLACKS = []; n = 0.0
 for m in mont:
     if m[0] == 'B':                          # one black frame on the hit, stolen from the next shot
         BLACKS.append(b(n)); continue
-    beats, src, s_in, sp, z, fy = m
-    shot(b(n), beats * BEAT, src, s_in, sp, z, fy, 'punch'); n += beats
+    beats, src, s_in, sp, z, fy = m[:6]
+    shot(b(n), beats * BEAT, src, s_in, sp, z, fy, 'punch', bw=len(m) > 6); n += beats
 BREATH = b(n)                                # ~31.9 s: the song stops on a downbeat
-shot(BREATH, 34.0 - BREATH, 'hbo', 25.40, .72, fy=.42, grade='warm')   # Wizkid, looking straight down the lens
+shot(BREATH, 34.0 - BREATH, 'hbo', 25.40, .72, fy=.42, grade='warm', bw=True)   # Wizkid, looking straight down the lens
 card(34.0, 3.6, 'title')
 shot(37.6, 2.7, 'hbo', 26.95, .295, fy=.4, grade='warm')                # the button: sunglasses, a smile
 black(40.3, 0.5)
@@ -79,6 +79,18 @@ card(45.0, 5.0, 'sponsors')                          # the sponsors close the fi
 
 # ---------------- render each piece ----------------
 def run(cmd): subprocess.run(cmd, check=True)
+def match(src, s_in, need, bw):
+    # colour-correct each shot toward one baseline: partial grey-world white balance + exposure to a common mid-grey
+    inp, sw, sh = src_input(src, s_in, need)
+    raw = subprocess.run(['ffmpeg', '-v', 'error', *inp, '-vf', f'fps=4,scale=96:54', '-frames:v', '6', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+    px = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(float) / 255
+    px = px[(px.max(1) > .04) & (px.max(1) < .97)]           # ignore crushed blacks and clipped highlights
+    if len(px) < 50: return 'null'
+    m = px.mean(0); y = m.mean(); g = (y / np.maximum(m, 1e-3)) ** .65; g /= g.max() / min(1.0, g.max())
+    luma = float((px @ [.2126, .7152, .0722]).mean()); target = .26 if not bw else .27
+    gamma = float(np.clip(np.log(target) / np.log(max(luma, .02)), .8, 1.35))
+    f = f'colorchannelmixer=rr={g[0]:.3f}:gg={g[1]:.3f}:bb={g[2]:.3f},eq=gamma={gamma:.3f}'
+    return f + (',hue=s=0,eq=contrast=1.12' if bw else '')
 def src_input(src, s_in, need):
     if src in SRC: return ['-ss', f'{s_in:.3f}', '-t', f'{need + .3:.3f}', '-i', SRC[src][0]], SRC[src][1], SRC[src][2]
     if src == 'img':  # prepared 1440x1440 frames of IMG_1189 at 25 fps
@@ -99,7 +111,7 @@ for i, e in enumerate(sorted(EDL, key=lambda e: e['t'])):
         speed = f'setpts=PTS/{e["speed"]:.4f}'
         smooth = f',minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1' if e['speed'] < .8 else f',fps={FPS}'
         drift = f',crop={W}:{H}:{x}:{y}'
-        vf = f'trim=duration={need + .2:.3f},{speed}{smooth},scale={vw}:{vh}:flags=lanczos{drift},{GRADE[e["grade"]]},tpad=stop_mode=clone:stop_duration=0.5,setsar=1'   # never run short at a clip's tail
+        vf = f'trim=duration={need + .2:.3f},{speed}{smooth},scale={vw}:{vh}:flags=lanczos{drift},{match(e["src"], e["s_in"], need, e["bw"])},tpad=stop_mode=clone:stop_duration=0.5,setsar=1'   # never run short at a clip's tail
         run(['ffmpeg', '-v', 'error', '-y', *inp, '-an', '-vf', vf, '-frames:v', str(nfr), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', '-r', str(FPS), fn])
     got = int(subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', fn], capture_output=True, text=True).stdout.strip())
     if got != nfr: raise SystemExit(f'piece {i} has {got} frames, expected {nfr} ({e})')
@@ -111,8 +123,8 @@ run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{WORK}
 fb = f'{WORK}/cards/burn.mp4'; ll = f'{WORK}/cards/leak.mp4'   # own light passes on black: no stock footage of people
 bl = '+'.join(f'between(t,{t:.3f},{t + 1 / FPS - .001:.3f})' for t in BLACKS)
 LOOK = ("curves=all='0/0.022 0.18/0.14 0.5/0.5 0.78/0.81 1/0.955',"            # filmic toe and shoulder
-        "colorbalance=rs=-0.05:gs=-0.01:bs=0.07:rm=0.015:bm=-0.02:rh=0.07:gh=0.02:bh=-0.07,"   # teal shadows, amber highlights
-        "eq=saturation=1.04,vignette=angle=PI/5.5")
+        "colorbalance=rs=-0.035:bs=0.045:rh=0.045:bh=-0.045,"   # one shared split-tone: cool shadows, warm highlights
+        "eq=saturation=0.88,vignette=angle=PI/5.5")
 fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',{LOOK},format=gbrp,split[g1][g2];"
        f"[g2]curves=all='0/0 0.72/0 1/1',gblur=sigma=28[bloom];[g1][bloom]blend=all_mode=screen:all_opacity=0.28[v0];"
        f"[1:v]trim=0:0.8,setpts=PTS-STARTPTS+22.75/TB,fps={FPS},format=gbrp,colorlevels=romax=0.85:gomax=0.85:bomax=0.85[fb1];"
