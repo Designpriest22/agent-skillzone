@@ -84,11 +84,11 @@ def match(src, s_in, need, bw):
     inp, sw, sh = src_input(src, s_in, need)
     raw = subprocess.run(['ffmpeg', '-v', 'error', *inp, '-vf', f'fps=4,scale=96:54', '-frames:v', '6', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
     px = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(float) / 255
-    px = px[(px.max(1) > .04) & (px.max(1) < .97)]           # ignore crushed blacks and clipped highlights
+    allpx = px; px = px[(px.max(1) > .04) & (px.max(1) < .97)]   # white balance from the mid-tones only
     if len(px) < 50: return 'null'
     m = px.mean(0); y = m.mean(); g = (y / np.maximum(m, 1e-3)) ** .65; g /= g.max() / min(1.0, g.max())
-    luma = float((px @ [.2126, .7152, .0722]).mean()); target = .26 if not bw else .27
-    gamma = float(np.clip(np.log(target) / np.log(max(luma, .02)), .8, 1.35))
+    luma = float((allpx @ [.2126, .7152, .0722]).mean()); target = .24 if not bw else .25   # exposure from the whole frame
+    gamma = float(np.clip(np.log(max(luma, .02)) / np.log(target), .8, 1.9))   # ffmpeg eq: gamma > 1 lifts the picture
     f = f'colorchannelmixer=rr={g[0]:.3f}:gg={g[1]:.3f}:bb={g[2]:.3f},eq=gamma={gamma:.3f}'
     return f + (',hue=s=0,eq=contrast=1.12' if bw else '')
 def src_input(src, s_in, need):
