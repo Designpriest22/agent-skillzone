@@ -1,0 +1,123 @@
+"""45 s LIVE OUT LOUD x WIZKID trailer: edit, finish and sound mix.
+
+    python3 build_trailer.py <uploads dir> <out.mp4>
+
+Structure follows the blockbuster-trailer study in TRAILER_STYLE_ANALYSIS.md:
+cold open -> logo sting -> build + date card -> beat-cut montage with black-frame hits -> the breath ->
+title slam -> human button -> dead silence -> end card on clock ticks.
+Picture: 24 fps, 1920x1080 with 2.39 bars (the source watermark sits under the top bar after the push-in).
+Sound: licensed library effects (Epidemic Sound) + the supplied song edit. No dialogue, no added words.
+"""
+import json, os, subprocess, sys
+import numpy as np
+
+UP, OUT = sys.argv[1], sys.argv[2]
+ROOT = os.path.dirname(os.path.abspath(__file__))
+W, H, FPS, DUR = 1920, 1080, 24, 45.0
+BAR = 138                                   # 2.39:1 inside 16:9
+WORK = os.path.join(ROOT, 'out/_work/trailer'); os.makedirs(WORK + '/shots', exist_ok=True)
+SFX = os.path.join(ROOT, 'footage/libs/sfx'); VFX = os.path.join(ROOT, 'footage/libs/vfx')
+SONG = os.path.join(ROOT, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_15s.wav')
+def up(prefix): return os.path.join(UP, next(f for f in os.listdir(UP) if f.startswith(prefix)))
+SRC = {'hbo': (up('5db0e112'), 1920, 1080), 'wiz': (up('e837ce4e'), 1920, 1080)}
+BEAT = 60 / 107.5
+
+GRADE = {   # warm intimacy -> cool build -> punchy performance
+    'warm': 'eq=contrast=1.08:saturation=0.86:gamma=0.96,colorbalance=rs=0.035:bs=-0.03:rh=0.05:bh=-0.04',
+    'cool': 'eq=contrast=1.1:saturation=0.82:gamma=0.97,colorbalance=rs=-0.04:bs=0.05:rm=-0.02:bm=0.03',
+    'punch': 'eq=contrast=1.14:saturation=1.08,colorbalance=rh=0.04:bh=-0.02',
+}
+
+# ---------------- the edit (output start, duration, source, in, speed, zoom, focus-y, grade) ----------------
+EDL = []
+def shot(t, d, src, s_in, speed=1.0, zoom=1.12, fy=.5, grade='warm', fx=.5):
+    EDL.append(dict(t=t, d=d, src=src, s_in=s_in, speed=speed, zoom=zoom, fy=fy, fx=fx, grade=grade))
+def card(t, d, name): EDL.append(dict(t=t, d=d, card=name))
+def black(t, d): EDL.append(dict(t=t, d=d, black=True))
+
+# ACT 1: cold open, intimate (warm)
+black(0.0, 1.0)
+shot(1.0, 2.6, 'hbo', 9.66, .68, fy=.45)             # Wizkid steps out of the dark
+shot(3.6, 2.0, 'wiz', 0.05, .95, zoom=1.06, fy=.42)  # shades, still
+shot(5.6, 1.8, 'hbo', 43.6, 1.0, fy=.5)              # hands together
+shot(7.4, 1.8, 'img', 10.86, .72, zoom=1.0, fy=.55)  # the walk through smoke
+shot(9.2, 1.2, 'hbo', 41.95, 1.0, fy=.55)            # the studio, late
+black(10.4, 0.6)
+# ACT 2: logo, the build (cool)
+card(11.0, 1.8, 'logo')
+shot(12.8, 1.1, 'hbo', 18.0, .86, fy=.5, grade='cool')     # Lagos street
+shot(13.9, 1.1, 'hbo', 19.02, .82, fy=.5, grade='cool')    # the market
+shot(15.0, 1.3, 'hbo', 21.82, 1.1, fy=.5, grade='cool')    # BMX at dusk
+shot(16.3, 0.9, 'hbo', 24.45, 1.0, fy=.55, grade='cool')   # the wheel
+shot(17.2, 1.4, 'img', 2.46, 1.0, zoom=1.0, fy=.5, grade='cool')   # the festival grounds from the air
+shot(18.6, 1.0, 'img', 4.30, 1.0, zoom=1.0, fy=.5, grade='cool')   # the car arrives
+shot(19.6, 1.2, 'hbo', 6.27, 1.0, fy=.45, grade='cool')    # walking up to the stage
+black(20.8, 0.4)
+card(21.2, 1.8, 'date')
+# ACT 3: the montage, cut on the song (punch). Song bar starts at 23.0
+M = 23.0; b = lambda n: M + n * BEAT
+mont = [  # (beats, source, in, speed, zoom, fy)
+    (3, 'hbo', 7.56, .73, 1.12, .42), (2, 'img', 0.05, 1.0, 1.0, .5), (2, 'wiz', 2.30, .76, 1.06, .5),
+    (1, 'hbo', 8.86, 1.0, 1.12, .5), (1, 'hbo', 26.95, 1.37, 1.12, .42), ('B',),
+    (1, 'arr', 16.9, 1.0, 1.0, .43), (1, 'hbo', 13.1, 1.0, 1.12, .5), (1, 'img', 1.1, 1.0, 1.0, .5), ('B',),
+    (.5, 'hbo', 27.80, 1.0, 1.12, .5), (.5, 'arr', 2.0, 1.0, 1.0, .62), (.5, 'hbo', 45.7, 1.0, 1.12, .45), (.5, 'img', 5.8, 1.0, 1.0, .5), ('B',),
+    (.5, 'hbo', 14.0, 1.0, 1.12, .5), (.5, 'wiz', 2.4, 1.0, 1.06, .5), (.5, 'hbo', 8.0, 1.0, 1.12, .42), (.5, 'img', 8.0, 1.0, 1.0, .5), ('B',),
+]
+BLACKS = []; n = 0.0
+for m in mont:
+    if m[0] == 'B':                          # one black frame on the hit, stolen from the next shot
+        BLACKS.append(b(n)); continue
+    beats, src, s_in, sp, z, fy = m
+    shot(b(n), beats * BEAT, src, s_in, sp, z, fy, 'punch'); n += beats
+BREATH = b(n)                                # ~31.9 s: the song stops on a downbeat
+shot(BREATH, 34.0 - BREATH, 'hbo', 25.40, .72, fy=.42, grade='warm')   # Wizkid, looking straight down the lens
+card(34.0, 3.6, 'title')
+shot(37.6, 2.7, 'hbo', 26.95, .295, fy=.4, grade='warm')                # the button: sunglasses, a smile
+black(40.3, 0.5)
+card(40.8, 4.2, 'end')
+
+# ---------------- render each piece ----------------
+def run(cmd): subprocess.run(cmd, check=True)
+def src_input(src, s_in, need):
+    if src in SRC: return ['-ss', f'{s_in:.3f}', '-t', f'{need + .3:.3f}', '-i', SRC[src][0]], SRC[src][1], SRC[src][2]
+    if src == 'img':  # prepared 1440x1440 frames of IMG_1189 at 25 fps
+        st = int(round(s_in * 25)); return ['-framerate', '25', '-start_number', str(st), '-i', os.path.join(ROOT, 'footage/rt/%04d.jpg')], 1440, 1440
+    if src == 'arr':  # cleaned arrival frames (captions removed) at 30 fps
+        st = int(round(s_in * 30)) + 1; return ['-framerate', '30', '-start_number', str(st), '-i', os.path.join(ROOT, 'footage/arrival/%05d.jpg')], 720, 1280
+pieces = []
+for i, e in enumerate(sorted(EDL, key=lambda e: e['t'])):
+    fn = f'{WORK}/shots/{i:03d}.mp4'; nfr = round(e['d'] * FPS)
+    if e.get('black'):
+        run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'color=black:s={W}x{H}:r={FPS}', '-frames:v', str(nfr), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', fn])
+    elif e.get('card'):
+        run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cards/{e["card"]}.mp4', '-vf', f'fps={FPS}', '-frames:v', str(nfr), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', fn])
+    else:
+        need = e['d'] * e['speed']; inp, sw, sh = src_input(e['src'], e['s_in'], need)
+        s = max(W / sw, H / sh) * e['zoom']; vw, vh = int(np.ceil(sw * s / 2) * 2), int(np.ceil(sh * s / 2) * 2)
+        x, y = int((vw - W) * e['fx']), int((vh - H) * e['fy'])
+        speed = f'setpts=PTS/{e["speed"]:.4f}'
+        smooth = f',minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1' if e['speed'] < .8 else f',fps={FPS}'
+        drift = f',crop={W}:{H}:{x}:{y}'
+        vf = f'trim=duration={need + .2:.3f},{speed}{smooth},scale={vw}:{vh}:flags=lanczos{drift},{GRADE[e["grade"]]},tpad=stop_mode=clone:stop_duration=0.5,setsar=1'   # never run short at a clip's tail
+        run(['ffmpeg', '-v', 'error', '-y', *inp, '-an', '-vf', vf, '-frames:v', str(nfr), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', '-r', str(FPS), fn])
+    got = int(subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', fn], capture_output=True, text=True).stdout.strip())
+    if got != nfr: raise SystemExit(f'piece {i} has {got} frames, expected {nfr} ({e})')
+    pieces.append(fn)
+with open(f'{WORK}/concat.txt', 'w') as f: f.write(''.join(f"file '{p}'\n" for p in pieces))
+run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{WORK}/concat.txt', '-c', 'copy', f'{WORK}/cut.mp4'])
+
+# ---------------- finishing: film overlays, black-frame hits, letterbox, grain ----------------
+fb = f'{WORK}/cards/burn.mp4'; ll = f'{WORK}/cards/leak.mp4'   # own light passes on black: no stock footage of people
+bl = '+'.join(f'between(t,{t:.3f},{t + 1 / FPS - .001:.3f})' for t in BLACKS)
+fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',format=gbrp[v0];"
+       f"[1:v]trim=0:0.8,setpts=PTS-STARTPTS+22.75/TB,fps={FPS},format=gbrp,colorlevels=romax=0.85:gomax=0.85:bomax=0.85[fb1];"
+       f"[1:v]trim=0:0.8,setpts=PTS-STARTPTS+33.6/TB,fps={FPS},format=gbrp,colorlevels=romax=0.85:gomax=0.85:bomax=0.85[fb2];"
+       f"[2:v]trim=0:2.2,setpts=PTS-STARTPTS+10.9/TB,fps={FPS},format=gbrp,colorlevels=romax=0.6:gomax=0.6:bomax=0.6[ll1];"
+       f"[v0][fb1]blend=all_mode=screen:shortest=0:repeatlast=0:eof_action=pass[v1];"
+       f"[v1][fb2]blend=all_mode=screen:eof_action=pass[v2];"
+       f"[v2][ll1]blend=all_mode=screen:eof_action=pass[v3];"
+       f"[v3]noise=alls=5:allf=t,drawbox=x=0:y=0:w={W}:h={BAR}:color=black:t=fill,drawbox=x=0:y={H - BAR}:w={W}:h={BAR}:color=black:t=fill,format=yuv420p[v]")
+run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cut.mp4', '-itsoffset', '0', '-i', fb, '-i', ll, '-filter_complex', fin, '-map', '[v]', '-t', str(DUR),
+     '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-r', str(FPS), f'{WORK}/picture.mp4'])
+json.dump({'blacks': BLACKS, 'breath': BREATH, 'edl': EDL}, open(f'{WORK}/edl.json', 'w'), indent=1)
+print('picture done; breath at', round(BREATH, 3), 'blacks', [round(x, 3) for x in BLACKS])
