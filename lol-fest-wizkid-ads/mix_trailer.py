@@ -29,6 +29,7 @@ def place(x, at, gain_db=0.0, src_in=0.0, length=None, fin=.004, fout=.004):
 K = ['boom', 'lowhit', 'cassa', 'whoosh_impact', 'revcymbal', 'crowd_ng', 'choir_rise_hit', 'choir_riser_impact', 'horns_rise_impact',
      'metal_boom', 'metal_snap', 'big_hit', 'subdrop', 'braam_metal', 'heartbeat', 'orch_double', 'orch_braam_huge', 'shutter']
 S = {k: load(f'{SFX}/{k}.mp3') for k in K}
+U = {k: load(f'{SFX}/user/u_{k}.wav') for k in ['braams', 'atmos', 'whoosh_low', 'deep_hit', 'reverse_tension']}   # the client's own cinematic SFX pack
 drone = load(f'{SFX}/drone.mp3'); drone_warm = load(f'{SFX}/drone.mp3', 'lowpass=f=900'); ticks = load(f'{SFX}/ticks.mp3')
 crowd_far = load(f'{SFX}/crowd_stadium.mp3', 'lowpass=f=700,highpass=f=80'); crowd = load(f'{SFX}/crowd_stadium.mp3')
 song = load(SONG)
@@ -40,30 +41,38 @@ vo = load(f'{UPL}/{wiz}', 'highpass=f=90,afftdn=nf=-28,equalizer=f=3200:t=q:w=1.
 
 # ACT 1 — the cold open: his voice first
 place(crowd_far, 0.0, -25, 3.0, 4.0, fin=.8, fout=1.8)             # a festival somewhere far off
-place(drone_warm, 0.25, -26, 0.0, 3.95, fin=1.2, fout=.4)          # low and quiet under his voice
+place(U['atmos'], 0.2, -20, 2.5, 4.0, fin=1.0, fout=.4)            # sci-fi atmosphere, low under his voice
 place(vo, 1.0, 0, 0.0, 3.15, fin=.02, fout=.06)                    # WIZKID speaks (in sync with the picture)
-place(drone_warm, 4.0, -20, 4.0, 6.45, fin=.15, fout=.04)          # the drone opens up once he has spoken
-place(S['big_hit'], 4.15 - .1, -7)                                 # he steps out of the dark
+place(U['atmos'], 4.0, -14, 6.5, 6.45, fin=.15, fout=.04)          # the atmosphere opens up once he has spoken
+place(U['deep_hit'], 4.15 - 7.0, -9, 3.85, fin=.05, fout=1.5, length=6.0)   # rises under his last words, lands on the cut
+place(S['big_hit'], 4.15 - .1, -12)                                # (sweetener under the deep hit)
 place(S['cassa'], 5.95 - .28, -15); place(S['cassa'], 7.6 - .28, -17)
-place(S['choir_riser_impact'], 11.0 - 4.05, -12, fout=.02)         # the choir climbs ... (cut by the silence) ... lands on the logo
+place(S['choir_riser_impact'], 11.0 - 4.05, -14, fout=.02)         # the choir climbs ... (cut by the silence) ... lands on the logo
+place(U['reverse_tension'], 10.45 - 1.0, -2, length=1.0, fout=.003)  # sucks into the silence
+place(U['braams'], 11.0, -3, fout=.8)                               # the logo braam
 # ACT 2 — the build
 place(S['braam_metal'], 12.8 - .09, -11)
-place(drone, 11.3, -21, 20.0, 9.5, fin=.6, fout=.05)
+place(U['atmos'], 11.3, -16, 8.0, 9.5, fin=.6, fout=.05)          # the atmosphere swells through the build
 place(ticks, 12.8, -22, 0.0, 8.0, fin=.02, fout=.05)
-place(S['horns_rise_impact'], 21.2 - 2.2, -6)                      # DECEMBER 13, 2026
+place(S['horns_rise_impact'], 21.2 - 2.2, -8)                      # DECEMBER 13, 2026
+place(U['braams'], 21.2, -5, fout=.8)
 place(S['revcymbal'], 23.0 - 3.01, -10, length=3.01, fout=.01)
 # ACT 3 — the montage on the song
 song_end = BREATH - 23.0
 place(song, 23.0, -2, 0.0, song_end, fin=.003, fout=.012)
-place(S['whoosh_impact'], 23.0 - 1.25, -12)
+place(S['whoosh_impact'], 23.0 - 1.25, -15)
+place(U['whoosh_low'], 23.0 - 3.1, -6, length=6.0, fout=.6)        # the low pass-by into the drop
 place(crowd, 23.0, -20, 8.0, song_end, fin=.3, fout=.02)
 place(S['crowd_ng'], 26.4, -16, 0.0, 5.4, fin=.2, fout=.02)
 for k, t in enumerate(BLACKS): place(S['metal_boom'] if k % 2 == 0 else S['metal_snap'], t - (.39 if k % 2 == 0 else 0), -5)
 # the breath and the title
 place(S['choir_rise_hit'], 34.0 - 5.8, -9, length=10.0, fout=1.5)  # choir rises out of the montage into the title
 place(S['heartbeat'], BREATH + .1, -9, 0.0, 34.0 - BREATH - .1, fin=.02, fout=.05)
-place(S['subdrop'], 34.0 - 1.7, -8)
-place(S['orch_braam_huge'], 34.0, -4); place(S['big_hit'], 34.0 - .1, -6)
+place(S['subdrop'], 34.0 - 1.7, -10)
+place(U['reverse_tension'], 31.93 - 1.0, -6, length=1.0, fout=.003)   # into the breath
+place(U['reverse_tension'], 34.0 - 1.0, 0, length=1.0, fout=.003)      # into the title
+place(U['braams'], 34.0, -1, fout=1.0)
+place(S['orch_braam_huge'], 34.0, -7); place(S['big_hit'], 34.0 - .1, -8)
 resume = 20 * BEAT
 place(song, 34.0, -3, resume, 15.0 - resume, fin=.003, fout=.9)
 # the button
@@ -72,8 +81,9 @@ place(drone_warm, 37.6, -30, 50.0, 2.65, fin=.25, fout=.05)
 for t, g in [(38.25, -11), (39.38, -13)]: place(S['shutter'], t, g)
 # end card and the sponsor close
 for k, t in enumerate([40.8, 41.6, 42.4, 43.0]): place(ticks, t - .03, -9 if k < 3 else -7, 0.0, .5, fout=.05)
-place(S['lowhit'], 43.2 + .14, -8, fout=.8)
-place(S['orch_double'], 45.0 - (6.8 - 5.2), -7, 5.2, fout=1.2)   # the orchestra rises and lands as the sponsors appear
+place(U['deep_hit'], 43.3 - 7.0, -10, 5.8, fin=.1, fout=1.2, length=2.6)   # the last hit under the end card
+place(S['orch_double'], 45.0 - (6.8 - 5.2), -9, 5.2, fout=1.2)   # the orchestra rises and lands as the sponsors appear
+place(U['whoosh_low'], 45.0 - 3.1, -12, length=5.5, fout=.8)
 place(drone_warm, 45.0, -26, 10.0, 5.0, fin=.4, fout=1.5)
 mix[int(40.3 * SR): int(40.8 * SR)] = 0
 mix[int(10.45 * SR): int(10.95 * SR)] = 0

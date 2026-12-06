@@ -36,6 +36,8 @@ while t < 2.6:                                   # the pages riffle faster as th
 place(load(f'{SFX}/orch_riser_climax.mp3'), 2.72 - 4.4, -6, fout=.02, length=4.4)      # strings and brass climb to the logo
 place(load(f'{SFX}/orch_braam_huge.mp3'), 2.75, -2, fout=.6, length=1.25)             # the logo lands
 place(load(f'{SFX}/big_hit.mp3'), 2.75 - .1, -6, fout=.6, length=1.35)
+place(load(f'{SFX}/user/u_braams.wav'), 2.75, -4, fout=.6, length=1.25)        # the client's braam on the logo
+place(load(f'{SFX}/user/u_reverse_tension.wav'), 2.75 - 1.0, -6, length=1.0, fout=.003)
 fo = int(.5 * SR); a[-fo:] *= np.linspace(1, 0, fo)[:, None]
 
 # ---- join with the trailer mix and normalise the whole programme ----
