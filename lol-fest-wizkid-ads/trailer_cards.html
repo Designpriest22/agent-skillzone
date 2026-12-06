@@ -9,7 +9,7 @@
 'use strict';
 const Q = new URLSearchParams(location.search);
 const CARD = Q.get('f') || 'logo';
-const DURS = { logo: 1.8, date: 1.8, title: 3.6, end: 4.2, leak: 2.2, burn: 0.8 };
+const DURS = { logo: 1.8, date: 1.8, title: 3.6, end: 4.2, leak: 2.2, burn: 0.8, sponsors: 5.0, ident: 4.0 };
 const FPS = 24, DUR = DURS[CARD], W = 1920, H = 1080, CX = W / 2, CY = H / 2;
 const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
 
@@ -60,6 +60,13 @@ function render(t) {
     line('EAGLE SQUARE, ABUJA', CY + 118, t, .8, { size: 50, w: 500, track: .3, color: '#F6C26B' });
     line('GET TICKETS AT', CY + 210, t, 1.6, { size: 28, w: 600, track: .4, color: 'rgba(244,238,233,.8)' });
     line('WIZKID.TIX.AFRICA', CY + 282, t, 2.2, { size: 60, w: 700, track: .1, color: '#F6C26B' });
+  } else if (CARD === 'ident') {   // studio-style opening: a lightning flipbook of Wizkid frames resolving into the LOL logo block
+    ident(t);
+  } else if (CARD === 'sponsors') {   // all 16, client order (Hennessy leads), flat logos, inside the 2.39 picture
+    haze(.35);
+    SPB.forEach((b, i) => { const p = E.outCubic(prog(t, .1 + i * .05, .7 + i * .05)); if (p <= 0) return;
+      if (b.s === '16-soundcity') { const gl = ctx.createRadialGradient(b.x + b.w / 2, b.cy, 0, b.x + b.w / 2, b.cy, b.h * .85); gl.addColorStop(0, `rgba(226,186,236,${.45 * p})`); gl.addColorStop(1, 'rgba(150,90,170,0)'); ctx.fillStyle = gl; ctx.fillRect(b.x - b.h, b.cy - b.h, b.w + b.h * 2, b.h * 2); }
+      ctx.save(); ctx.globalAlpha = out * p; ctx.drawImage(b.im, b.x, b.y + (1 - p) * 14, b.w, b.h); ctx.restore(); });
   } else if (CARD === 'leak' || CARD === 'burn') {   // light passes on pure black (screen-blended in the edit)
     ctx.globalAlpha = 1; const r = rng(CARD === 'leak' ? 7 : 11), k = t / DUR, env = Math.sin(Math.PI * clamp(k));
     ctx.globalCompositeOperation = 'screen'; ctx.filter = 'blur(60px)';
@@ -72,5 +79,59 @@ function render(t) {
 }
 window.meta = { FPS, DUR };
 window.grab = async (fr) => { render(fr / FPS); return cv.toDataURL('image/jpeg', .95).slice(23); };
-window.ready = (async () => { await loadFonts(); await loadBrand(); render(Number(Q.get('t') || 1)); })();
+let SPB = [], PAGES = [];
+function duotone(img) {   // printed-page look: high-contrast mono, inked into LOL red-orange
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
+  x.filter = 'grayscale(1) contrast(1.45) brightness(1.05)'; x.drawImage(img, 0, 0, 1280, 720); x.filter = 'none';
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = '#E8471C'; x.fillRect(0, 0, 1280, 720);
+  x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(40,6,2,1)'; x.fillRect(0, 0, 1280, 720);
+  x.globalCompositeOperation = 'source-over'; return c;
+}
+function ident(t) {
+  const BX = 1000, BY = 430, flipEnd = 2.6, hit = 2.75;
+  // the camera drifts back through the pages as they riffle
+  const cam = mix(1.55, 1.0, E.outCubic(clamp(t / hit))), rot = mix(-.05, 0, E.outCubic(clamp(t / hit)));
+  const fr = Math.floor(t * FPS), shrink = E.inOutCubic(prog(t, 2.1, hit));
+  const cw = mix(W, BX, shrink), ch = mix(H, BY, shrink);   // the pages gather into the logo block
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.beginPath(); ctx.rect(CX - cw / 2, CY - ch / 2, cw, ch); ctx.clip();
+  if (t < hit + .05) {
+    ctx.translate(CX, CY); ctx.rotate(rot); ctx.scale(cam, cam); ctx.translate(-CX, -CY);
+    const n = PAGES.length, cur = PAGES[fr % n], prev = PAGES[(fr + n - 1) % n];
+    ctx.drawImage(prev, 0, 0, W, H);
+    const turn = (t * FPS) % 1, edge = W * (1 - E.outCubic(Math.min(1, turn * 3 + .35)));   // the new page sweeps in like a turned leaf
+    ctx.save(); ctx.beginPath(); ctx.rect(edge, 0, W, H); ctx.clip(); ctx.drawImage(cur, 0, 0, W, H); ctx.restore();
+    const g = ctx.createLinearGradient(edge - 60, 0, edge + 30, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(255,220,190,.25)');
+    ctx.fillStyle = g; ctx.fillRect(edge - 60, 0, 90, H);
+  }
+  ctx.restore();
+  // the block: deep ember red, the LOL logo slams in, a light passes across it
+  const b = E.outCubic(prog(t, hit - .05, hit + .2));
+  if (b > 0) {
+    ctx.save(); ctx.globalAlpha = b; const g = ctx.createLinearGradient(0, CY - BY / 2, 0, CY + BY / 2); g.addColorStop(0, '#8E1408'); g.addColorStop(1, '#3A0703');
+    ctx.fillStyle = g; ctx.fillRect(CX - BX / 2, CY - BY / 2, BX, BY); ctx.restore();
+    const s = 1 + .1 * Math.exp(-(t - hit) / .1);
+    ctx.save(); ctx.globalAlpha = b; ctx.translate(CX, CY); ctx.scale(s, s); ctx.translate(-CX, -CY); lolLogo(ctx, CX, CY, 360); ctx.restore();
+    const sw = prog(t, hit + .25, hit + .95); if (sw > 0 && sw < 1) {
+      ctx.save(); ctx.beginPath(); ctx.rect(CX - BX / 2, CY - BY / 2, BX, BY); ctx.clip(); ctx.globalCompositeOperation = 'screen';
+      const x = CX - BX / 2 - 200 + (BX + 400) * sw, lg = ctx.createLinearGradient(x - 120, 0, x + 120, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,236,210,.45)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = lg; ctx.fillRect(CX - BX / 2, CY - BY / 2, BX, BY); ctx.restore(); }
+  }
+  const fl = t >= hit ? Math.exp(-(t - hit) / .06) : 0; if (fl > .01) { ctx.fillStyle = `rgba(255,240,225,${.7 * fl})`; ctx.fillRect(0, 0, W, H); }
+}
+function comps(n, k, lo, hi) { if (k === 1) return n >= lo && n <= hi ? [[n]] : []; const o = []; for (let a = lo; a <= hi; a++) for (const r of comps(n - a, k - 1, lo, hi)) o.push([a, ...r]); return o; }
+function sponsorLayout() {
+  const x0 = 250, x1 = 1670, y0 = 200, y1 = 880; let best = null, bestA = 0;
+  for (const k of [3, 4]) for (const rows of comps(SPONSORS.length, k, 3, 6)) {
+    let lo = 2000, hi = 200000, ok = null, okA = 0;
+    for (let i = 0; i < 22; i++) { const A = (lo + hi) / 2, r = Math.sqrt(A); const p = packSponsors(rows, x0, x1, y0, r * .55, A, r * 1.3, r * 3.3, r * .6); if (p.bottom <= y1 && !p.shrunk) { ok = p; okA = A; lo = A; } else hi = A; }
+    const sym = rows.every((v, i) => v === rows[rows.length - 1 - i]) ? 1.04 : 1; if (ok && okA * sym > bestA) { best = ok; bestA = okA * sym; }
+  }
+  const off = (y1 - best.bottom) / 2; best.boxes.forEach(b => { b.y += off; b.cy += off; }); SPB = best.boxes;
+}
+window.ready = (async () => { await loadFonts(); await loadBrand();
+  IMG['03-coca-cola'] = IMG['03-coca-cola-whiteborder']; SPONSOR_TRIM['03-coca-cola'] = .86;   // dark ground: white-border square, no effects
+  sponsorLayout();
+  if (CARD === 'ident') { const list = await (await fetch('out/_work/trailer/ident/list.json')).json(); PAGES = await Promise.all(list.map(async f => duotone(await loadImg('out/_work/trailer/ident/' + f)))); }
+  render(Number(Q.get('t') || 1)); })();
 </script></body></html>

@@ -7,7 +7,7 @@ exact digital silence; loudness is normalised to -14 LUFS / -1 dBTP afterwards w
 import json, os, subprocess, sys
 import numpy as np
 
-ROOT = os.path.dirname(os.path.abspath(__file__)); SR = 48000; DUR = 45.0; N = int(SR * DUR)
+ROOT = os.path.dirname(os.path.abspath(__file__)); SR = 48000; DUR = 50.0; N = int(SR * DUR)
 SFX = os.path.join(ROOT, 'footage/libs/sfx'); WORK = os.path.join(ROOT, 'out/_work/trailer')
 SONG = os.path.join(ROOT, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_15s.wav')
 edl = json.load(open(f'{WORK}/edl.json')); BLACKS = edl['blacks']; BREATH = edl['breath']; BEAT = 60 / 107.5
@@ -26,51 +26,58 @@ def place(x, at, gain_db=0.0, src_in=0.0, length=None, fin=.004, fout=.004):
     if i < 0: x = x[-i:]; i = 0
     j = min(N, i + len(x)); mix[i:j] += x[: j - i]
 
-S = {k: load(f'{SFX}/{k}.mp3') for k in ['boom', 'lowhit', 'taiko', 'cassa', 'whoosh_impact', 'riser', 'revcymbal', 'braam', 'swell', 'crowd_ng']}
+K = ['boom', 'lowhit', 'cassa', 'whoosh_impact', 'revcymbal', 'crowd_ng', 'choir_rise_hit', 'choir_riser_impact', 'horns_rise_impact',
+     'metal_boom', 'metal_snap', 'big_hit', 'subdrop', 'braam_metal', 'heartbeat', 'orch_double', 'orch_braam_huge', 'shutter']
+S = {k: load(f'{SFX}/{k}.mp3') for k in K}
 drone = load(f'{SFX}/drone.mp3'); drone_warm = load(f'{SFX}/drone.mp3', 'lowpass=f=900'); ticks = load(f'{SFX}/ticks.mp3')
 crowd_far = load(f'{SFX}/crowd_stadium.mp3', 'lowpass=f=700,highpass=f=80'); crowd = load(f'{SFX}/crowd_stadium.mp3')
 song = load(SONG)
+UPL = '/root/.claude/uploads/76d7f60d-6310-5973-a302-627cd2010111'
+wiz = next(f for f in os.listdir(UPL) if f.startswith('e837ce4e'))
+# Wizkid's own words, cleaned like a trailer dialogue track: rumble cut, light denoise, presence, gentle compression, a touch of room
+vo = load(f'{UPL}/{wiz}', 'highpass=f=90,afftdn=nf=-28,equalizer=f=3200:t=q:w=1.2:g=3,equalizer=f=250:t=q:w=1:g=-2,'
+          'acompressor=threshold=-22dB:ratio=3:attack=8:release=120:makeup=4,aecho=0.8:0.5:45:0.12')
 
-# ACT 1 — the cold open
-place(crowd_far, 0.0, -24, 3.0, 3.4, fin=.8, fout=1.6)            # a festival somewhere far off, before we see anything
-place(drone_warm, 0.25, -21, 0.0, 10.2, fin=1.6, fout=.06)        # low room drone, cut clean into the silence
-place(S['boom'], 1.0 - .01, -7)                                   # first image lands
-place(S['cassa'], 5.6 - .28, -15)                                 # hands together
-place(S['cassa'], 7.4 - .28, -17)                                 # the smoke walk
-# 10.45-11.00: nothing at all
-# ACT 2 — logo and the build
-place(S['swell'], 11.0 - 1.29, -12, fin=.02, fout=1.2, length=4.0)
-place(S['boom'], 11.0 - .01, -9)
-place(drone, 11.3, -20, 20.0, 9.5, fin=.6, fout=.05)              # the cooler drone under the build, cut at the black
-place(ticks, 12.8, -21, 0.0, 8.0, fin=.02, fout=.05)              # a clock under it all
-place(S['riser'], 21.2 - 9.44, -13, fout=.03, length=9.44)       # tension into the date card
-place(S['braam'], 21.2 - .02, -5)                                 # DECEMBER 13, 2026
-place(S['revcymbal'], 23.0 - 3.01, -9, length=3.01, fout=.01)     # sucks into the drop
+# ACT 1 — the cold open: his voice first
+place(crowd_far, 0.0, -25, 3.0, 4.0, fin=.8, fout=1.8)             # a festival somewhere far off
+place(drone_warm, 0.25, -26, 0.0, 3.95, fin=1.2, fout=.4)          # low and quiet under his voice
+place(vo, 1.0, 0, 0.0, 3.15, fin=.02, fout=.06)                    # WIZKID speaks (in sync with the picture)
+place(drone_warm, 4.0, -20, 4.0, 6.45, fin=.15, fout=.04)          # the drone opens up once he has spoken
+place(S['big_hit'], 4.15 - .1, -7)                                 # he steps out of the dark
+place(S['cassa'], 5.95 - .28, -15); place(S['cassa'], 7.6 - .28, -17)
+place(S['choir_riser_impact'], 11.0 - 4.05, -12, fout=.02)         # the choir climbs ... (cut by the silence) ... lands on the logo
+# ACT 2 — the build
+place(S['braam_metal'], 12.8 - .09, -11)
+place(drone, 11.3, -21, 20.0, 9.5, fin=.6, fout=.05)
+place(ticks, 12.8, -22, 0.0, 8.0, fin=.02, fout=.05)
+place(S['horns_rise_impact'], 21.2 - 2.2, -6)                      # DECEMBER 13, 2026
+place(S['revcymbal'], 23.0 - 3.01, -10, length=3.01, fout=.01)
 # ACT 3 — the montage on the song
-song_end = BREATH - 23.0                                          # stop the song exactly on the downbeat
+song_end = BREATH - 23.0
 place(song, 23.0, -2, 0.0, song_end, fin=.003, fout=.012)
-place(S['whoosh_impact'], 23.0 - 1.25, -11)
-place(crowd, 23.0, -19, 8.0, song_end, fin=.3, fout=.02)          # a real crowd under the montage
-place(S['crowd_ng'], 26.4, -15, 0.0, 5.4, fin=.2, fout=.02)       # a Nigerian crowd: cheers and shouts
-for t in BLACKS: place(S['taiko'], t, -6)                         # a hit on every black frame
-# the breath: everything out, one long reverse into the title
-place(drone_warm, BREATH + .05, -27, 40.0, 34.0 - BREATH - .05, fin=.4, fout=.02)
-place(S['revcymbal'], 34.0 - 3.01, -6, length=3.01, fout=.01)
-# TITLE — the song comes back for the last bars
-place(S['boom'], 34.0 - .01, -4); place(S['braam'], 34.0 - .02, -9)
-resume = 20 * BEAT                                                # bar 6 of the edit
-place(song, 34.0, -2, resume, 15.0 - resume, fin=.003, fout=.9)
-# the button and the end
-place(S['crowd_ng'], 37.9, -21, 6.0, 2.2, fin=.3, fout=.15)       # far-off cheer over the smile
-place(drone_warm, 37.6, -30, 50.0, 2.65, fin=.25, fout=.05)        # a little room under the button so it never feels like a dropout
-shutter = load(f'{SFX}/shutter.mp3')
-for t, g in [(38.25, -11), (39.38, -13)]: place(shutter, t, g)     # the photographer's camera, as she shoots
-# 40.30-40.80: dead silence
+place(S['whoosh_impact'], 23.0 - 1.25, -12)
+place(crowd, 23.0, -20, 8.0, song_end, fin=.3, fout=.02)
+place(S['crowd_ng'], 26.4, -16, 0.0, 5.4, fin=.2, fout=.02)
+for k, t in enumerate(BLACKS): place(S['metal_boom'] if k % 2 == 0 else S['metal_snap'], t - (.39 if k % 2 == 0 else 0), -5)
+# the breath and the title
+place(S['choir_rise_hit'], 34.0 - 5.8, -9, length=10.0, fout=1.5)  # choir rises out of the montage into the title
+place(S['heartbeat'], BREATH + .1, -9, 0.0, 34.0 - BREATH - .1, fin=.02, fout=.05)
+place(S['subdrop'], 34.0 - 1.7, -8)
+place(S['orch_braam_huge'], 34.0, -4); place(S['big_hit'], 34.0 - .1, -6)
+resume = 20 * BEAT
+place(song, 34.0, -3, resume, 15.0 - resume, fin=.003, fout=.9)
+# the button
+place(S['crowd_ng'], 37.9, -22, 6.0, 2.2, fin=.3, fout=.15)
+place(drone_warm, 37.6, -30, 50.0, 2.65, fin=.25, fout=.05)
+for t, g in [(38.25, -11), (39.38, -13)]: place(S['shutter'], t, g)
+# end card and the sponsor close
 for k, t in enumerate([40.8, 41.6, 42.4, 43.0]): place(ticks, t - .03, -9 if k < 3 else -7, 0.0, .5, fout=.05)
-place(S['lowhit'], 43.6 - .4 + .14, -6, fout=1.0)
-mix[int(40.3 * SR): int(40.8 * SR)] = 0; mix[int(10.45 * SR): int(11.0 * SR) - int(1.29 * SR) + int(1.29 * SR) - 1] *= 1   # silences are kept as placed
+place(S['lowhit'], 43.2 + .14, -8, fout=.8)
+place(S['orch_double'], 45.0 - (6.8 - 5.2), -7, 5.2, fout=1.2)   # the orchestra rises and lands as the sponsors appear
+place(drone_warm, 45.0, -26, 10.0, 5.0, fin=.4, fout=1.5)
+mix[int(40.3 * SR): int(40.8 * SR)] = 0
 mix[int(10.45 * SR): int(10.95 * SR)] = 0
-fo = int(.35 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
+fo = int(.6 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
 raw = f'{WORK}/mix_raw.wav'
 peak = np.abs(mix).max(); mix /= max(1.0, peak / .9)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_f32le', raw], input=mix.tobytes(), check=True)

@@ -13,7 +13,7 @@ import numpy as np
 
 UP, OUT = sys.argv[1], sys.argv[2]
 ROOT = os.path.dirname(os.path.abspath(__file__))
-W, H, FPS, DUR = 1920, 1080, 24, 45.0
+W, H, FPS, DUR = 1920, 1080, 24, 50.0   # 45 s trailer + 5 s sponsor close
 BAR = 138                                   # 2.39:1 inside 16:9
 WORK = os.path.join(ROOT, 'out/_work/trailer'); os.makedirs(WORK + '/shots', exist_ok=True)
 SFX = os.path.join(ROOT, 'footage/libs/sfx'); VFX = os.path.join(ROOT, 'footage/libs/vfx')
@@ -23,9 +23,9 @@ SRC = {'hbo': (up('5db0e112'), 1920, 1080), 'wiz': (up('e837ce4e'), 1920, 1080)}
 BEAT = 60 / 107.5
 
 GRADE = {   # warm intimacy -> cool build -> punchy performance
-    'warm': 'eq=contrast=1.08:saturation=0.86:gamma=0.96,colorbalance=rs=0.035:bs=-0.03:rh=0.05:bh=-0.04',
-    'cool': 'eq=contrast=1.1:saturation=0.82:gamma=0.97,colorbalance=rs=-0.04:bs=0.05:rm=-0.02:bm=0.03',
-    'punch': 'eq=contrast=1.14:saturation=1.08,colorbalance=rh=0.04:bh=-0.02',
+    'warm': 'eq=contrast=1.04:saturation=0.9:gamma=0.97,colorbalance=rm=0.03:bm=-0.02',
+    'cool': 'eq=contrast=1.05:saturation=0.85:gamma=0.97,colorbalance=rs=-0.02:bs=0.04:rm=-0.02:bm=0.03',
+    'punch': 'eq=contrast=1.06:saturation=1.04',
 }
 
 # ---------------- the edit (output start, duration, source, in, speed, zoom, focus-y, grade) ----------------
@@ -37,18 +37,18 @@ def black(t, d): EDL.append(dict(t=t, d=d, black=True))
 
 # ACT 1: cold open, intimate (warm)
 black(0.0, 1.0)
-shot(1.0, 2.6, 'hbo', 9.66, .68, fy=.45)             # Wizkid steps out of the dark
-shot(3.6, 2.0, 'wiz', 0.05, .95, zoom=1.06, fy=.42)  # shades, still
-shot(5.6, 1.8, 'hbo', 43.6, 1.0, fy=.5)              # hands together
-shot(7.4, 1.8, 'img', 10.86, .72, zoom=1.0, fy=.55)  # the walk through smoke
-shot(9.2, 1.2, 'hbo', 41.95, 1.0, fy=.55)            # the studio, late
+shot(1.0, 3.15, 'wiz', 0.0, 1.0, zoom=1.06, fy=.42)  # Wizkid speaks: picture and his voice in sync (real speed)
+shot(4.15, 1.8, 'hbo', 9.66, .68, fy=.45)            # he steps out of the dark
+shot(5.95, 1.65, 'hbo', 43.6, 1.0, fy=.5)            # hands together
+shot(7.6, 1.7, 'img', 10.86, .72, zoom=1.0, fy=.55)  # the walk through smoke
+shot(9.3, 1.1, 'hbo', 41.95, 1.0, fy=.55)            # the studio, late
 black(10.4, 0.6)
 # ACT 2: logo, the build (cool)
 card(11.0, 1.8, 'logo')
 shot(12.8, 1.1, 'hbo', 18.0, .86, fy=.5, grade='cool')     # Lagos street
 shot(13.9, 1.1, 'hbo', 19.02, .82, fy=.5, grade='cool')    # the market
-shot(15.0, 1.3, 'hbo', 21.82, 1.1, fy=.5, grade='cool')    # BMX at dusk
-shot(16.3, 0.9, 'hbo', 24.45, 1.0, fy=.55, grade='cool')   # the wheel
+shot(15.0, 1.3, 'hbo', 21.82, .75, fy=.5, grade='cool')    # BMX at dusk (ends before the source's burned-in subtitle)
+shot(16.3, 0.9, 'img', 7.95, 1.0, zoom=1.0, fy=.45, grade='warm')  # profile, lit
 shot(17.2, 1.4, 'img', 2.46, 1.0, zoom=1.0, fy=.5, grade='cool')   # the festival grounds from the air
 shot(18.6, 1.0, 'img', 4.30, 1.0, zoom=1.0, fy=.5, grade='cool')   # the car arrives
 shot(19.6, 1.2, 'hbo', 6.27, 1.0, fy=.45, grade='cool')    # walking up to the stage
@@ -59,8 +59,8 @@ M = 23.0; b = lambda n: M + n * BEAT
 mont = [  # (beats, source, in, speed, zoom, fy)
     (3, 'hbo', 7.56, .73, 1.12, .42), (2, 'img', 0.05, 1.0, 1.0, .5), (2, 'wiz', 2.30, .76, 1.06, .5),
     (1, 'hbo', 8.86, 1.0, 1.12, .5), (1, 'hbo', 26.95, 1.37, 1.12, .42), ('B',),
-    (1, 'arr', 16.9, 1.0, 1.0, .43), (1, 'hbo', 13.1, 1.0, 1.12, .5), (1, 'img', 1.1, 1.0, 1.0, .5), ('B',),
-    (.5, 'hbo', 27.80, 1.0, 1.12, .5), (.5, 'arr', 2.0, 1.0, 1.0, .62), (.5, 'hbo', 45.7, 1.0, 1.12, .45), (.5, 'img', 5.8, 1.0, 1.0, .5), ('B',),
+    (1, 'hbo', 10.9, 1.0, 1.12, .45), (1, 'hbo', 13.1, 1.0, 1.12, .5), (1, 'img', 1.1, 1.0, 1.0, .5), ('B',),
+    (.5, 'hbo', 27.80, 1.0, 1.12, .5), (.5, 'hbo', 7.0, 1.0, 1.12, .42), (.5, 'hbo', 45.7, 1.0, 1.12, .45), (.5, 'img', 5.8, 1.0, 1.0, .5), ('B',),
     (.5, 'hbo', 14.0, 1.0, 1.12, .5), (.5, 'wiz', 2.4, 1.0, 1.06, .5), (.5, 'hbo', 8.0, 1.0, 1.12, .42), (.5, 'img', 8.0, 1.0, 1.0, .5), ('B',),
 ]
 BLACKS = []; n = 0.0
@@ -75,6 +75,7 @@ card(34.0, 3.6, 'title')
 shot(37.6, 2.7, 'hbo', 26.95, .295, fy=.4, grade='warm')                # the button: sunglasses, a smile
 black(40.3, 0.5)
 card(40.8, 4.2, 'end')
+card(45.0, 5.0, 'sponsors')                          # the sponsors close the film
 
 # ---------------- render each piece ----------------
 def run(cmd): subprocess.run(cmd, check=True)
@@ -109,7 +110,11 @@ run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{WORK}
 # ---------------- finishing: film overlays, black-frame hits, letterbox, grain ----------------
 fb = f'{WORK}/cards/burn.mp4'; ll = f'{WORK}/cards/leak.mp4'   # own light passes on black: no stock footage of people
 bl = '+'.join(f'between(t,{t:.3f},{t + 1 / FPS - .001:.3f})' for t in BLACKS)
-fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',format=gbrp[v0];"
+LOOK = ("curves=all='0/0.022 0.18/0.14 0.5/0.5 0.78/0.81 1/0.955',"            # filmic toe and shoulder
+        "colorbalance=rs=-0.05:gs=-0.01:bs=0.07:rm=0.015:bm=-0.02:rh=0.07:gh=0.02:bh=-0.07,"   # teal shadows, amber highlights
+        "eq=saturation=1.04,vignette=angle=PI/5.5")
+fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',{LOOK},format=gbrp,split[g1][g2];"
+       f"[g2]curves=all='0/0 0.72/0 1/1',gblur=sigma=28[bloom];[g1][bloom]blend=all_mode=screen:all_opacity=0.28[v0];"
        f"[1:v]trim=0:0.8,setpts=PTS-STARTPTS+22.75/TB,fps={FPS},format=gbrp,colorlevels=romax=0.85:gomax=0.85:bomax=0.85[fb1];"
        f"[1:v]trim=0:0.8,setpts=PTS-STARTPTS+33.6/TB,fps={FPS},format=gbrp,colorlevels=romax=0.85:gomax=0.85:bomax=0.85[fb2];"
        f"[2:v]trim=0:2.2,setpts=PTS-STARTPTS+10.9/TB,fps={FPS},format=gbrp,colorlevels=romax=0.6:gomax=0.6:bomax=0.6[ll1];"
