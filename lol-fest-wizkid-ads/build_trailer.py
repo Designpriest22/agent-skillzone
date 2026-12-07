@@ -18,15 +18,15 @@ W, H, FPS, DUR = (1080, 1920, 24, 50.0) if REEL else (1920, 1080, 24, 50.0)   # 
 BAR = 0 if REEL else 138                    # 2.39:1 inside 16:9
 WORK = os.path.join(ROOT, 'out/_work/trailer_reel' if REEL else 'out/_work/trailer'); os.makedirs(WORK + '/shots', exist_ok=True)
 # vertical reframe per shot (source, in-point) -> horizontal position of the 9:16 window; keeps the source watermark out of frame
-FXR = {('wiz', 0.0): .47, ('hbo', 9.66): .5, ('hbo', 43.6): .72, ('img', 10.86): .7, ('hbo', 41.95): .43, ('hbo', 18.0): .55,
-       ('hbo', 19.02): .55, ('hbo', 21.82): .22, ('img', 7.95): .3, ('img', 2.46): .5, ('img', 4.30): .62, ('hbo', 6.27): .5,
-       ('hbo', 7.56): .26, ('img', 0.05): .5, ('wiz', 2.30): .5, ('hbo', 8.86): .43, ('hbo', 26.95): .72, ('hbo', 10.85): .5,
-       ('hbo', 13.1): .36, ('img', 1.1): .5, ('hbo', 27.80): .43, ('hbo', 7.0): .5, ('hbo', 45.7): .43, ('img', 5.8): .62,
-       ('hbo', 14.0): .43, ('wiz', 2.4): .5, ('hbo', 8.0): .39, ('img', 8.0): .3, ('hbo', 25.40): .5}
+FXR = {('wiz', 0.0): .47, ('hbo', 9.66): .5, ('hbo', 43.6): .72, ('img', 10.86): .7, ('hbo', 41.95): .43,
+       ('abj', 1.4): .5, ('abj', 22.5): .5, ('hbo', 21.82): .22, ('img', 8.2): .3, ('img', 2.46): .5, ('hbo', 8.86): .43,
+       ('hbo', 6.27): .5, ('hbo', 7.56): .26, ('hbo', 2.95): (.37, 1.35, 0.0), ('img', 0.05): .5, ('hbo', 4.3): (.5, 1.38, 0.0),
+       ('hbo', 13.1): .36, ('hbo', 27.80): .43, ('hbo', 14.0): .43, ('hbo', 45.7): .43, ('hbo', 39.8): (.47, 1.47, 0.0),
+       ('img', 5.8): .62}   # value: fx, or (fx, zoom, fy) where a subtitle has to be pushed out of the taller frame
 SFX = os.path.join(ROOT, 'footage/libs/sfx'); VFX = os.path.join(ROOT, 'footage/libs/vfx')
 SONG = os.path.join(ROOT, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_15s.wav')
 def up(prefix): return os.path.join(UP, next(f for f in os.listdir(UP) if f.startswith(prefix)))
-SRC = {'hbo': (up('5db0e112'), 1920, 1080), 'wiz': (up('e837ce4e'), 1920, 1080)}
+SRC = {'hbo': (up('5db0e112'), 1920, 1080), 'wiz': (up('e837ce4e'), 1920, 1080), 'abj': (up('7e1c91ab'), 1080, 1920)}   # abj: Abuja City Gate after dark
 BEAT = 0.6315                         # Joro: the kick lands every 1.263 s (two beats at ~95 BPM)
 
 GRADE = {   # warm intimacy -> cool build -> punchy performance
@@ -38,49 +38,53 @@ GRADE = {   # warm intimacy -> cool build -> punchy performance
 # ---------------- the edit (output start, duration, source, in, speed, zoom, focus-y, grade) ----------------
 EDL = []
 def shot(t, d, src, s_in, speed=1.0, zoom=1.12, fy=.5, grade='warm', fx=.5, bw=False):
-    if REEL: fx = FXR[(src, s_in)]
+    if REEL:
+        v = FXR[(src, s_in)]
+        if isinstance(v, tuple): fx, zoom, fy = v
+        else: fx = v
     EDL.append(dict(t=t, d=d, src=src, s_in=s_in, speed=speed, zoom=zoom, fy=fy, fx=fx, grade=grade, bw=bw))
 def card(t, d, name): EDL.append(dict(t=t, d=d, card=name))
 def black(t, d): EDL.append(dict(t=t, d=d, black=True))
 
-# ACT 1: cold open, intimate (warm)
+# Every scene is used once. Wizkid's own words: "I make all types of music" (his clip, in sync), then from the HBO interview
+# "You have a different connection to music. It's just a powerful tool, man, to survive." and
+# "There was no blueprint for me. I had to build a structure for myself." (placed in mix_trailer.py)
+# ACT 1: cold open, intimate
 black(0.0, 1.0)
-shot(1.0, 3.15, 'wiz', 0.0, 1.0, zoom=1.06, fy=.42)  # Wizkid speaks: picture and his voice in sync (real speed)
+shot(1.0, 3.15, 'wiz', 0.0, 1.0, zoom=1.06, fy=.42)            # Wizkid speaks: picture and his voice in sync (close-up, then the stage)
 shot(4.15, 1.8, 'hbo', 9.66, .68, fy=.45, bw=True)            # he steps out of the dark
 shot(5.95, 1.65, 'hbo', 43.6, 1.0, fy=.5, bw=True)            # hands together
 shot(7.6, 1.7, 'img', 10.86, .72, zoom=1.0, fy=.55, bw=True)  # the walk through smoke
 shot(9.3, 1.1, 'hbo', 41.95, 1.0, fy=.55, bw=True)            # the studio, late
 black(10.4, 0.6)
-# ACT 2: logo, the build (cool)
-card(11.0, 1.8, 'logo')
-shot(12.8, 1.1, 'hbo', 18.0, .86, fy=.5, grade='cool', bw=True)     # Lagos street
-shot(13.9, 1.1, 'hbo', 19.02, .82, fy=.5, grade='cool')    # the market
-shot(15.0, 1.3, 'hbo', 21.82, .75, fy=.5, grade='cool')    # BMX at dusk (ends before the source's burned-in subtitle)
-shot(16.3, 0.9, 'img', 7.95, 1.0, zoom=1.0, fy=.45, grade='warm')  # profile, lit
-shot(17.2, 1.4, 'img', 2.46, 1.0, zoom=1.0, fy=.5, grade='cool')   # the festival grounds from the air
-shot(18.6, 1.0, 'img', 4.30, 1.0, zoom=1.0, fy=.5, grade='cool')   # the car arrives
+# ACT 2: Abuja, the build
+shot(11.0, 2.3, 'abj', 1.4, 1.0, zoom=1.0, fy=.42, grade='cool')   # Abuja City Gate at night: the destination, on the braam
+shot(13.3, 1.3, 'abj', 22.5, 1.0, zoom=1.0, fy=.45, grade='cool')  # the gate from above
+shot(14.6, 1.3, 'hbo', 21.82, .75, fy=.5, grade='cool')     # BMX at dusk (ends before the source's burned-in subtitle)
+shot(15.9, 1.0, 'img', 8.2, 1.0, zoom=1.0, fy=.45, grade='warm')   # profile, lit
+shot(16.9, 1.4, 'img', 2.46, 1.0, zoom=1.0, fy=.5, grade='cool')   # the festival grounds from the air
+shot(18.3, 1.3, 'hbo', 8.86, .55, fy=.5, grade='cool')     # the crowd, phone lights
 shot(19.6, 1.2, 'hbo', 6.27, 1.0, fy=.45, grade='cool')    # walking up to the stage
 black(20.8, 0.4)
 card(21.2, 1.8, 'date')
 # ACT 3: the montage, cut on the song (punch). Song bar starts at 23.0
 M = 23.0; b = lambda n: M + n * BEAT
-mont = [  # (beats, source, in, speed, zoom, fy[, bw]) — beats of Joro (0.6315 s)
-    (2, 'hbo', 7.56, .9, 1.12, .42), (2, 'img', 0.05, 1.0, 1.0, .5), (2, 'wiz', 2.30, .67, 1.06, .5),
-    (1, 'hbo', 8.86, .88, 1.12, .5), (1, 'hbo', 26.95, 1.2, 1.12, .42), ('B',),
-    (1, 'hbo', 10.85, .9, 1.12, .45), (1, 'hbo', 13.1, .88, 1.12, .5, True), (1, 'img', 1.1, .88, 1.0, .5), ('B',),
-    (.5, 'hbo', 27.80, 1.0, 1.12, .5, True), (.5, 'hbo', 7.0, 1.0, 1.12, .42), (.5, 'hbo', 45.7, 1.0, 1.12, .45, True), (.5, 'img', 5.8, 1.0, 1.0, .5), ('B',),
-    (.5, 'hbo', 14.0, 1.0, 1.12, .5), (.5, 'wiz', 2.4, 1.0, 1.06, .5), (.5, 'hbo', 8.0, 1.0, 1.12, .42), (.5, 'img', 8.0, 1.0, 1.0, .5), ('B',),
+mont = [  # (beats, source, in, speed, zoom, fy, bw, fx) — beats of Joro (0.6315 s); zoom/fy keep burned-in subtitles out of frame
+    (2, 'hbo', 7.56, .9, 1.12, .42, False, .5), (2, 'hbo', 2.95, .9, 1.2, 0.0, False, .15), (2, 'img', 0.05, 1.0, 1.0, .5, False, .5),
+    (1, 'hbo', 4.3, 1.0, 1.22, 0.0, False, .2), ('B',),
+    (1, 'hbo', 13.1, .88, 1.12, .5, True, .5), (1, 'hbo', 27.80, 1.0, 1.12, .5, True, .5), ('B',),
+    (1, 'hbo', 14.0, 1.0, 1.12, .5, False, .5), (1, 'hbo', 45.7, 1.0, 1.12, .45, True, .5), ('B',),
 ]
 BLACKS = []; n = 0.0
 for m in mont:
     if m[0] == 'B':                          # one black frame on the hit, stolen from the next shot
         BLACKS.append(b(n)); continue
-    beats, src, s_in, sp, z, fy = m[:6]
-    shot(b(n), beats * BEAT, src, s_in, sp, z, fy, 'punch', bw=len(m) > 6); n += beats
-BREATH = b(n)                                # ~31.9 s: the song stops on a downbeat
-shot(BREATH, 34.0 - BREATH, 'hbo', 25.40, .72, fy=.42, grade='warm', bw=True)   # Wizkid, looking straight down the lens
+    beats, src, s_in, sp, z, fy, bw, fx = m
+    shot(b(n), beats * BEAT, src, s_in, sp, z, fy, 'punch', fx=fx, bw=bw); n += beats
+BREATH = b(n)                                # the song stops on a downbeat
+shot(BREATH, 34.0 - BREATH, 'hbo', 39.8, .45, zoom=1.3, fy=0.0, fx=0.0, grade='warm', bw=True)   # Wizkid in the stadium, hands together, looking up
 card(34.0, 3.6, 'title')
-shot(37.6, 2.7, 'hbo', 26.95, .295, fy=.4, grade='warm')                # the button: sunglasses, a smile
+shot(37.6, 2.7, 'img', 5.8, .7, zoom=1.0, fy=.4, grade='warm')                # the button: he walks out to the show
 black(40.3, 0.5)
 card(40.8, 4.2, 'end')
 card(45.0, 5.0, 'sponsors')                          # the sponsors close the film
