@@ -35,7 +35,7 @@ function line(str, y, t, t0, o) {
 }
 function render(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const out = 1 - E.inCubic(prog(t, DUR - .25, DUR));   // every card lets go cleanly into the next cut
+  const out = CARD === 'end' ? 1 : 1 - E.inCubic(prog(t, DUR - .25, DUR));   // every card lets go cleanly into the next cut (the end card holds: the sponsors cut in on it)
   ctx.globalAlpha = out;
   if (CARD === 'logo') {
     haze(E.outCubic(prog(t, 0, 1)));
@@ -69,8 +69,8 @@ function render(t) {
   } else if (CARD === 'end') {
     haze(.5);
     const k = REEL ? 1 : 0;   // vertical: bigger logo, type stacked a little taller, sized to the 1080 width
-    ctx.save(); ctx.globalAlpha = out * E.outCubic(prog(t, 0, .5)); lolLogo(ctx, CX, CY - (k ? 330 : 190), k ? 520 : 330); ctx.restore();
-    line('DECEMBER 13, 2026', CY + (k ? 60 : 40), t, .0, { size: k ? 64 : 72, w: 600, track: k ? .18 : .28 });
+    ctx.save(); ctx.globalAlpha = out * E.outCubic(prog(t, -.2, .35)); lolLogo(ctx, CX, CY - (k ? 330 : 190), k ? 520 : 330); ctx.restore();
+    line('DECEMBER 13, 2026', CY + (k ? 60 : 40), t, -.2, { size: k ? 64 : 72, w: 600, track: k ? .18 : .28 });
     line('EAGLE SQUARE, ABUJA', CY + (k ? 150 : 118), t, .8, { size: k ? 46 : 50, w: 500, track: k ? .2 : .3, color: '#F6C26B' });
     line('GET TICKETS AT', CY + (k ? 270 : 210), t, 1.6, { size: k ? 30 : 28, w: 600, track: .4, color: 'rgba(244,238,233,.8)' });
     line('WIZKID.TIX.AFRICA', CY + (k ? 350 : 282), t, 2.2, { size: k ? 64 : 60, w: 700, track: .1, color: '#F6C26B' });
@@ -78,7 +78,7 @@ function render(t) {
     ident(t);
   } else if (CARD === 'sponsors') {   // all 16, client order (Hennessy leads), flat logos, inside the 2.39 picture
     haze(.35);
-    SPB.forEach((b, i) => { const p = E.outCubic(prog(t, .1 + i * .05, .7 + i * .05)); if (p <= 0) return;
+    SPB.forEach((b, i) => { const p = E.outCubic(prog(t, i * .035, .45 + i * .035)); if (p <= 0) return;
       if (b.s === '16-soundcity') { const gl = ctx.createRadialGradient(b.x + b.w / 2, b.cy, 0, b.x + b.w / 2, b.cy, b.h * .85); gl.addColorStop(0, `rgba(226,186,236,${.45 * p})`); gl.addColorStop(1, 'rgba(150,90,170,0)'); ctx.fillStyle = gl; ctx.fillRect(b.x - b.h, b.cy - b.h, b.w + b.h * 2, b.h * 2); }
       ctx.save(); ctx.globalAlpha = out * p; ctx.drawImage(b.im, b.x, b.y + (1 - p) * 14, b.w, b.h); ctx.restore(); });
   } else if (CARD === 'leak' || CARD === 'burn') {   // light passes on pure black (screen-blended in the edit)
@@ -148,9 +148,9 @@ function drawWords(c, t, fill) {
 const lay = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
 
 // ---- glitch morph: the wordmark never moves; a digital glitch swaps it for the logo in place ----
-const GL = Q.get('g'), G0 = 3.05, GEND = 3.96;
+const GL = Q.get('g') || 'b', G0 = 3.05, GEND = 3.96;
 const BURSTS = [[3.05, 3.14, .2], [3.32, 3.45, .45], [3.58, GEND, 1]];   // [start, end, how much logo shows through]
-function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function grng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let TXL = null, LGL = null;
 function textLayer() {   // the solid wordmark exactly as it sits at the end of the ident
   if (TXL) return TXL; const [c, x] = lay(), size = IDSIZE;
@@ -176,7 +176,7 @@ function staticNoise(R, a) { const w = 240, h = Math.round(240 * H / W), s = doc
   ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, 0, 0, W, H); ctx.restore(); }
 function glitch(t) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const TX = textLayer(), LG = logoLayer(), f = Math.round(t * FPS), R = rng(f * 7919 + 17), B = burstAt(t);
+  const TX = textLayer(), LG = logoLayer(), f = Math.round(t * FPS), R = grng(f * 7919 + 17), B = burstAt(t);
   if (!B) { ctx.drawImage(t < G0 ? TX : (t >= GEND ? LG : TX), 0, 0); return; }   // between bursts the type sits still
   const I = B.m < 1 ? Math.sin(Math.PI * B.k) * .8 + .2 : .55 + .45 * Math.sin(Math.PI * Math.min(1, B.k * 1.2));   // intensity
   const pL = B.m < 1 ? B.m : Math.min(1, .25 + B.k * 1.05);                                   // share of the frame that is already the logo

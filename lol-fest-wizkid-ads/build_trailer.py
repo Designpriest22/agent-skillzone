@@ -22,7 +22,7 @@ FXR = {('wiz', 0.0): .47, ('hbo', 9.66): .5, ('hbo', 43.6): .72, ('img', 10.86):
        ('abj', 1.4): .5, ('abj', 22.5): .5, ('hbo', 21.82): .22, ('img', 8.2): .3, ('img', 2.46): .5, ('hbo', 8.86): .43,
        ('hbo', 6.27): .5, ('hbo', 7.56): .26, ('hbo', 2.95): (.37, 1.35, 0.0), ('img', 0.05): .5, ('hbo', 4.3): (.5, 1.38, 0.0),
        ('hbo', 13.1): .36, ('hbo', 27.80): .43, ('hbo', 14.0): .43, ('hbo', 45.7): .43, ('hbo', 39.8): (.47, 1.47, 0.0),
-       ('img', 5.8): .62}   # value: fx, or (fx, zoom, fy) where a subtitle has to be pushed out of the taller frame
+       ('img', 5.8): .62, ('abj', 15.8): .5}   # value: fx, or (fx, zoom, fy) where a subtitle has to be pushed out of the taller frame
 SFX = os.path.join(ROOT, 'footage/libs/sfx'); VFX = os.path.join(ROOT, 'footage/libs/vfx')
 SONG = os.path.join(ROOT, 'out/DELIVERY/LOLFEST_WIZKID_CAMPAIGN/07-PROJECT-FILES-ASSETS/music/Final-Baba-Nla_edit_15s.wav')
 def up(prefix): return os.path.join(UP, next(f for f in os.listdir(UP) if f.startswith(prefix)))
@@ -55,8 +55,7 @@ shot(1.0, 3.15, 'wiz', 0.0, 1.0, zoom=1.06, fy=.42)            # Wizkid speaks: 
 shot(4.15, 1.8, 'hbo', 9.66, .68, fy=.45, bw=True)            # he steps out of the dark
 shot(5.95, 1.65, 'hbo', 43.6, 1.0, fy=.5, bw=True)            # hands together
 shot(7.6, 1.7, 'img', 10.86, .72, zoom=1.0, fy=.55, bw=True)  # the walk through smoke
-shot(9.3, 1.1, 'hbo', 41.95, 1.0, fy=.55, bw=True)            # the studio, late
-black(10.4, 0.6)
+shot(9.3, 1.7, 'hbo', 41.95, .65, fy=.55, bw=True)            # the studio, late: runs straight into Abuja (no black)
 # ACT 2: Abuja, the build
 shot(11.0, 2.3, 'abj', 1.4, 1.0, zoom=1.0, fy=.42, grade='cool')   # Abuja City Gate at night: the destination, on the braam
 shot(13.3, 1.3, 'abj', 22.5, 1.0, zoom=1.0, fy=.45, grade='cool')  # the gate from above
@@ -64,9 +63,8 @@ shot(14.6, 1.3, 'hbo', 21.82, .75, fy=.5, grade='cool')     # BMX at dusk (ends 
 shot(15.9, 1.0, 'img', 8.2, 1.0, zoom=1.0, fy=.45, grade='warm')   # profile, lit
 shot(16.9, 1.4, 'img', 2.46, 1.0, zoom=1.0, fy=.5, grade='cool')   # the festival grounds from the air
 shot(18.3, 1.3, 'hbo', 8.86, .55, fy=.5, grade='cool')     # the crowd, phone lights
-shot(19.6, 1.2, 'hbo', 6.27, 1.0, fy=.45, grade='cool')    # walking up to the stage
-black(20.8, 0.4)
-card(21.2, 1.8, 'date')
+shot(19.6, 1.6, 'hbo', 6.27, .75, fy=.45, grade='cool')    # walking up to the stage
+shot(21.2, 1.8, 'abj', 15.8, 1.0, zoom=1.0, fy=.45, grade='cool')  # the gate again, far, traffic streaming: #FillUpEaglesquare / the date over it
 # ACT 3: the montage, cut on the song (punch). Song bar starts at 23.0
 M = 23.0; b = lambda n: M + n * BEAT
 mont = [  # (beats, source, in, speed, zoom, fy, bw, fx) — beats of Joro (0.6315 s); zoom/fy keep burned-in subtitles out of frame
@@ -77,15 +75,14 @@ mont = [  # (beats, source, in, speed, zoom, fy, bw, fx) — beats of Joro (0.63
 ]
 BLACKS = []; n = 0.0
 for m in mont:
-    if m[0] == 'B':                          # one black frame on the hit, stolen from the next shot
+    if m[0] == 'B':                          # a hit: a short exposure punch on the cut (no black frame)
         BLACKS.append(b(n)); continue
     beats, src, s_in, sp, z, fy, bw, fx = m
     shot(b(n), beats * BEAT, src, s_in, sp, z, fy, 'punch', fx=fx, bw=bw); n += beats
 BREATH = b(n)                                # the song stops on a downbeat
 shot(BREATH, 34.0 - BREATH, 'hbo', 39.8, .45, zoom=1.3, fy=0.0, fx=0.0, grade='warm', bw=True)   # Wizkid in the stadium, hands together, looking up
 card(34.0, 3.6, 'title')
-shot(37.6, 2.7, 'img', 5.8, .7, zoom=1.0, fy=.4, grade='warm')                # the button: he walks out to the show
-black(40.3, 0.5)
+shot(37.6, 3.2, 'img', 5.8, .58, zoom=1.0, fy=.4, grade='warm')               # the button: he walks out to the show, straight into the end card
 card(40.8, 4.2, 'end')
 card(45.0, 5.0, 'sponsors')                          # the sponsors close the film
 
@@ -133,12 +130,12 @@ with open(f'{WORK}/concat.txt', 'w') as f: f.write(''.join(f"file '{p}'\n" for p
 run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{WORK}/concat.txt', '-c', 'copy', f'{WORK}/cut.mp4'])
 
 # ---------------- finishing: film overlays, black-frame hits, letterbox, grain ----------------
-fb = f'{WORK}/cards/burn.mp4'; ll = f'{WORK}/cards/leak.mp4'; ab = f'{WORK}/cards/abj.mp4'   # ab: ABJ CITY / STAND UP over the gate   # own light passes on black: no stock footage of people
-bl = '+'.join(f'between(t,{t:.3f},{t + 1 / FPS - .001:.3f})' for t in BLACKS)
+fb = f'{WORK}/cards/burn.mp4'; ll = f'{WORK}/cards/leak.mp4'; ab = f'{WORK}/cards/abj.mp4'; dt = f'{WORK}/cards/date.mp4'   # ab: ABJ CITY / STAND UP over the gate   # own light passes on black: no stock footage of people
+pk = '+'.join(f'.22*exp(-(t-{t:.3f})/.05)*gte(t,{t:.3f})' for t in BLACKS)   # the hits flash the picture hot for a couple of frames
 LOOK = ("curves=all='0/0.022 0.18/0.14 0.5/0.5 0.78/0.81 1/0.955',"            # filmic toe and shoulder
         "colorbalance=rs=-0.035:bs=0.045:rh=0.045:bh=-0.045,"   # one shared split-tone: cool shadows, warm highlights
         "eq=saturation=0.88,vignette=angle=PI/5.5")
-fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',{LOOK},format=gbrp,split[g1][g2];"
+fin = (f"[0:v]eq=brightness='{pk}':eval=frame,{LOOK},format=gbrp,split[g1][g2];"
        f"[g2]curves=all='0/0 0.72/0 1/1',gblur=sigma=28[bloom];[g1][bloom]blend=all_mode=screen:all_opacity=0.28[v0];"
        f"[1:v]trim=0:0.8,setpts=PTS-STARTPTS+22.75/TB,fps={FPS},format=gbrp,colorlevels=romax=0.85:gomax=0.85:bomax=0.85[fb1];"
        f"[1:v]trim=0:0.8,setpts=PTS-STARTPTS+33.6/TB,fps={FPS},format=gbrp,colorlevels=romax=0.85:gomax=0.85:bomax=0.85[fb2];"
@@ -148,9 +145,12 @@ fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',{LOOK
        f"[v2][ll1]blend=all_mode=screen:eof_action=pass[v3a];"
        f"[3:v]trim=0:3.6,setpts=PTS-STARTPTS+11.0/TB,fps={FPS},format=gbrp,split[ab1][ab2];"   # soft shadow pressed into the picture, then the type
        f"[ab2]gblur=sigma=24,negate,colorlevels=romin=0.38:gomin=0.38:bomin=0.38[abs];"
-       f"[v3a][abs]blend=all_mode=multiply:eof_action=pass[v3b];[v3b][ab1]blend=all_mode=screen:eof_action=pass[v3];"
+       f"[v3a][abs]blend=all_mode=multiply:eof_action=pass[v3b];[v3b][ab1]blend=all_mode=screen:eof_action=pass[v3c];"
+       f"[4:v]trim=0:1.8,setpts=PTS-STARTPTS+21.2/TB,fps={FPS},format=gbrp,split[dt1][dt2];"   # the hashtag and date over the gate, same treatment
+       f"[dt2]gblur=sigma=18,negate,colorlevels=romin=0.3:gomin=0.3:bomin=0.3[dts];"
+       f"[v3c][dts]blend=all_mode=multiply:eof_action=pass[v3d];[v3d][dt1]blend=all_mode=screen:eof_action=pass[v3];"
        f"[v3]noise=alls=5:allf=t" + (f",drawbox=x=0:y=0:w={W}:h={BAR}:color=black:t=fill,drawbox=x=0:y={H - BAR}:w={W}:h={BAR}:color=black:t=fill" if BAR else '') + ",format=yuv420p[v]")
-run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cut.mp4', '-itsoffset', '0', '-i', fb, '-i', ll, '-i', ab, '-filter_complex', fin, '-map', '[v]', '-t', str(DUR),
+run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cut.mp4', '-itsoffset', '0', '-i', fb, '-i', ll, '-i', ab, '-i', dt, '-filter_complex', fin, '-map', '[v]', '-t', str(DUR),
      '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-r', str(FPS), f'{WORK}/picture.mp4'])
 json.dump({'blacks': BLACKS, 'breath': BREATH, 'edl': EDL}, open(f'{WORK}/edl.json', 'w'), indent=1)
 print('picture done; breath at', round(BREATH, 3), 'blacks', [round(x, 3) for x in BLACKS])

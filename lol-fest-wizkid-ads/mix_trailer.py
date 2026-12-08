@@ -60,15 +60,15 @@ DH = 7.9                                                            # the deep h
 place(U['deep_hit'], 4.15 - (DH - 6.05), -10, 6.05, fin=.5, fout=1.5, length=4.0)   # swells in after "all types", lands on the cut
 place(S['big_hit'], 4.15 - .1, -12)                                # (sweetener under the deep hit)
 place(S['cassa'], 5.95 - .28, -18); place(S['cassa'], 7.6 - .28, -20)   # softer: they sit under his line
-place(S['choir_riser_impact'], 11.0 - 4.05, -14, fout=.02)         # the choir climbs ... (cut by the silence) ... lands on the logo
-place(U['reverse_tension'], 10.45 - 1.0, -2, length=1.0, fout=.003)  # sucks into the silence
+place(S['choir_riser_impact'], 11.0 - 4.05, -14, fout=.02)         # the choir climbs and lands on Abuja
+place(U['reverse_tension'], 11.0 - 1.0, -3, length=1.0, fout=.003)   # sucks straight into the braam (no silence)
 place(U['braams'], 11.0, -3, fout=.8)                               # the braam: Abuja City Gate, ABJ CITY
 place(S['lowhit'], 11.05 + 0.6315 - .02, -9)                         # STAND UP slams in one Joro beat later
 # ACT 2 — the build
 place(S['braam_metal'], 12.8 - .09, -11)
 place(U['atmos'], 11.3, -20, 8.0, 9.5, fin=.6, fout=.05, bus=mus)          # the atmosphere swells through the build
-for (a, b, f, g) in [(11.0, 13.6, 500, -12), (13.3, 16.1, 900, -11), (15.8, 18.6, 1600, -10), (18.3, 20.8, 3000, -9)]:   # Joro opens up in steps
-    place(jlp[f], a, g, off + a, b - a, fin=.3, fout=.3 if b < 20.8 else .03, bus=mus)
+for (a, b, f, g) in [(11.0, 13.6, 500, -12), (13.3, 16.1, 900, -11), (15.8, 18.6, 1600, -10), (18.3, 21.45, 3000, -9)]:   # Joro opens up in steps
+    place(jlp[f], a, g, off + a, b - a, fin=.3, fout=.3, bus=mus)
 place(S['horns_rise_impact'], 21.2 - 2.2, -8)                      # DECEMBER 13, 2026
 place(U['braams'], 21.2, -5, fout=.8)
 place(S['revcymbal'], 23.0 - 3.01, -10, length=3.01, fout=.01)
@@ -89,11 +89,13 @@ place(U['reverse_tension'], 34.0 - 1.0, 0, length=1.0, fout=.003)      # into th
 place(U['braams'], 34.0, -1, fout=1.0)
 place(S['orch_braam_huge'], 34.0, -7); place(S['big_hit'], 34.0 - .1, -8)
 place(joro, 34.0, -2, 58.02 + 8 * KICK, 4.2, fin=.003, fout=.5, bus=mus)     # back on the downbeat for the title
-place(jlp[900], 38.15, -10, 58.02 + 8 * KICK + 4.15, 2.1, fin=.06, fout=.3, bus=mus)   # under the button, softer
+place(jlp[900], 38.15, -10, 58.02 + 8 * KICK + 4.15, 2.95, fin=.06, fout=.4, bus=mus)   # under the button, softer
 # the button
-place(S['crowd_ng'], 37.7, -19, 6.0, 2.55, fin=1.2, fout=.12)    # he walks out: the crowd swells beyond the wall
-place(drone_warm, 37.6, -30, 50.0, 2.65, fin=.25, fout=.05)
-# end card and the sponsor close
+place(S['crowd_ng'], 37.7, -19, 6.0, 3.3, fin=1.2, fout=.5)    # he walks out: the crowd swells beyond the wall
+place(drone_warm, 37.6, -30, 50.0, 3.6, fin=.25, fout=.5)
+# end card and the sponsor close: a low bed keeps the clock ticks from sitting in silence
+place(jlp[500], 40.5, -17, 58.02 + 8 * KICK + 6.5, 5.0, fin=.4, fout=.6, bus=mus)
+place(drone_warm, 40.5, -27, 53.0, 5.0, fin=.4, fout=.6)
 for k, t in enumerate([40.8, 41.6, 42.4, 43.0]): place(ticks, t - .03, -9 if k < 3 else -7, 0.0, .5, fout=.05)
 place(U['deep_hit'], 43.3 - (DH - 6.4), -10, 6.4, fin=.1, fout=1.2, length=3.6)   # the last hit under the end card
 place(S['orch_double'], 45.0 - (6.8 - 5.2), -9, 5.2, fout=1.2)   # the orchestra rises and lands as the sponsors appear
@@ -105,8 +107,6 @@ on = (fr > db(-34)).astype(float); env = np.zeros_like(on); v = 0.0
 for k, o in enumerate(on): v = v + (o - v) * (.5 if o > v else .035); env[k] = v
 gain = db(-10) ** np.repeat(env, hop)[:N]
 mix += mus * gain[:, None] + vox_bus
-mix[int(40.3 * SR): int(40.8 * SR)] = 0
-mix[int(10.45 * SR): int(10.95 * SR)] = 0
 fo = int(.6 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
 raw = f'{WORK}/mix_raw.wav'
 peak = np.abs(mix).max(); mix /= max(1.0, peak / .9)
