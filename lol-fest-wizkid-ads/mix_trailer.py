@@ -62,7 +62,8 @@ place(S['big_hit'], 4.15 - .1, -12)                                # (sweetener 
 place(S['cassa'], 5.95 - .28, -18); place(S['cassa'], 7.6 - .28, -20)   # softer: they sit under his line
 place(S['choir_riser_impact'], 11.0 - 4.05, -14, fout=.02)         # the choir climbs ... (cut by the silence) ... lands on the logo
 place(U['reverse_tension'], 10.45 - 1.0, -2, length=1.0, fout=.003)  # sucks into the silence
-place(U['braams'], 11.0, -3, fout=.8)                               # the logo braam
+place(U['braams'], 11.0, -3, fout=.8)                               # the braam: Abuja City Gate, ABJ CITY
+place(S['lowhit'], 11.05 + 0.6315 - .02, -9)                         # STAND UP slams in one Joro beat later
 # ACT 2 — the build
 place(S['braam_metal'], 12.8 - .09, -11)
 place(U['atmos'], 11.3, -20, 8.0, 9.5, fin=.6, fout=.05, bus=mus)          # the atmosphere swells through the build

@@ -9,7 +9,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.abspath(__file__)); SFX = f'{ROOT}/footage/libs/sfx'
 REEL = os.environ.get('FMT') == 'reel'   # the vertical cut shares the 16:9 sound mix (identical timeline)
 WORK = f'{ROOT}/out/_work/trailer_reel' if REEL else f'{ROOT}/out/_work/trailer'; MIXW = f'{ROOT}/out/_work/trailer'
-SR, ID = 48000, 4.0; W, H, BAR = (1080, 1920, 0) if REEL else (1920, 1080, 138)
+SR, ID = 48000, 5.0; W, H, BAR = (1080, 1920, 0) if REEL else (1920, 1080, 138)
 def run(c): subprocess.run(c, check=True)
 def load(p, af=None):
     c = ['ffmpeg', '-v', 'error', '-i', p] + (['-af', af] if af else []) + ['-ac', '2', '-ar', str(SR), '-f', 'f32le', '-']
@@ -40,6 +40,9 @@ place(load(f'{SFX}/orch_braam_huge.mp3'), 2.75, -2, fout=.6, length=1.25)       
 place(load(f'{SFX}/big_hit.mp3'), 2.75 - .1, -6, fout=.6, length=1.35)
 place(load(f'{SFX}/user/u_braams.wav'), 2.75, -4, fout=.6, length=1.25)        # the client's braam on the logo
 place(load(f'{SFX}/user/u_reverse_tension.wav'), 2.75 - 1.0, -6, length=1.0, fout=.003)
+place(load(f'{SFX}/user/u_whoosh_low.wav'), 3.05, -10, 2.85, length=1.2, fin=.2, fout=.4)   # the words fly apart and restack (peaks ~3.6 s)
+place(load(f'{SFX}/user/u_reverse_tension.wav'), 4.4 - 1.0, -9, length=1.0, fout=.003)      # the hot edge sweeps across, sucking into the lock
+place(load(f'{SFX}/lowhit.mp3'), 4.38, -8, fout=.35, length=.9)                              # the logo locks in
 fo = int(.5 * SR); a[-fo:] *= np.linspace(1, 0, fo)[:, None]
 
 # ---- join with the trailer mix and normalise the whole programme ----
@@ -52,5 +55,5 @@ af = (f"loudnorm=I=-14:TP=-1.5:LRA=16:measured_I={j['input_i']}:measured_TP={j['
       f"measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true,aresample={SR}")
 run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', af, '-ar', str(SR), '-c:a', 'pcm_s24le', f'{WORK}/mix_full.wav'])
 run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/picture_full.mp4', '-i', f'{WORK}/mix_full.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
-     '-c:a', 'aac', '-b:a', '320k', '-ar', str(SR), '-movflags', '+faststart', '-t', str(ID + 50), sys.argv[1]])
+     '-c:a', 'aac', '-b:a', '320k', '-ar', str(SR), '-movflags', '+faststart', '-t', str(ID + 50), sys.argv[1]])   # 55 s: 5 s opening + 50 s film
 print('final', sys.argv[1])

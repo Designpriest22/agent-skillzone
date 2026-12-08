@@ -112,7 +112,8 @@ def src_input(src, s_in, need):
 pieces = []
 for i, e in enumerate(sorted(EDL, key=lambda e: e['t'])):
     fn = f'{WORK}/shots/{i:03d}.mp4'; nfr = round(e['d'] * FPS)
-    if e.get('black'):
+    if os.environ.get('REUSE') and 'src' in e and os.path.exists(fn): pass   # REUSE=1: keep already-rendered source shots (edit unchanged)
+    elif e.get('black'):
         run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'color=black:s={W}x{H}:r={FPS}', '-frames:v', str(nfr), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', fn])
     elif e.get('card'):
         run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cards/{e["card"]}.mp4', '-vf', f'fps={FPS}', '-frames:v', str(nfr), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', fn])
@@ -132,7 +133,7 @@ with open(f'{WORK}/concat.txt', 'w') as f: f.write(''.join(f"file '{p}'\n" for p
 run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{WORK}/concat.txt', '-c', 'copy', f'{WORK}/cut.mp4'])
 
 # ---------------- finishing: film overlays, black-frame hits, letterbox, grain ----------------
-fb = f'{WORK}/cards/burn.mp4'; ll = f'{WORK}/cards/leak.mp4'   # own light passes on black: no stock footage of people
+fb = f'{WORK}/cards/burn.mp4'; ll = f'{WORK}/cards/leak.mp4'; ab = f'{WORK}/cards/abj.mp4'   # ab: ABJ CITY / STAND UP over the gate   # own light passes on black: no stock footage of people
 bl = '+'.join(f'between(t,{t:.3f},{t + 1 / FPS - .001:.3f})' for t in BLACKS)
 LOOK = ("curves=all='0/0.022 0.18/0.14 0.5/0.5 0.78/0.81 1/0.955',"            # filmic toe and shoulder
         "colorbalance=rs=-0.035:bs=0.045:rh=0.045:bh=-0.045,"   # one shared split-tone: cool shadows, warm highlights
@@ -144,9 +145,12 @@ fin = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black:t=fill:enable='{bl}',{LOOK
        f"[2:v]trim=0:2.2,setpts=PTS-STARTPTS+10.9/TB,fps={FPS},format=gbrp,colorlevels=romax=0.6:gomax=0.6:bomax=0.6[ll1];"
        f"[v0][fb1]blend=all_mode=screen:shortest=0:repeatlast=0:eof_action=pass[v1];"
        f"[v1][fb2]blend=all_mode=screen:eof_action=pass[v2];"
-       f"[v2][ll1]blend=all_mode=screen:eof_action=pass[v3];"
+       f"[v2][ll1]blend=all_mode=screen:eof_action=pass[v3a];"
+       f"[3:v]trim=0:3.6,setpts=PTS-STARTPTS+11.0/TB,fps={FPS},format=gbrp,split[ab1][ab2];"   # soft shadow pressed into the picture, then the type
+       f"[ab2]gblur=sigma=24,negate,colorlevels=romin=0.38:gomin=0.38:bomin=0.38[abs];"
+       f"[v3a][abs]blend=all_mode=multiply:eof_action=pass[v3b];[v3b][ab1]blend=all_mode=screen:eof_action=pass[v3];"
        f"[v3]noise=alls=5:allf=t" + (f",drawbox=x=0:y=0:w={W}:h={BAR}:color=black:t=fill,drawbox=x=0:y={H - BAR}:w={W}:h={BAR}:color=black:t=fill" if BAR else '') + ",format=yuv420p[v]")
-run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cut.mp4', '-itsoffset', '0', '-i', fb, '-i', ll, '-filter_complex', fin, '-map', '[v]', '-t', str(DUR),
+run(['ffmpeg', '-v', 'error', '-y', '-i', f'{WORK}/cut.mp4', '-itsoffset', '0', '-i', fb, '-i', ll, '-i', ab, '-filter_complex', fin, '-map', '[v]', '-t', str(DUR),
      '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-r', str(FPS), f'{WORK}/picture.mp4'])
 json.dump({'blacks': BLACKS, 'breath': BREATH, 'edl': EDL}, open(f'{WORK}/edl.json', 'w'), indent=1)
 print('picture done; breath at', round(BREATH, 3), 'blacks', [round(x, 3) for x in BLACKS])

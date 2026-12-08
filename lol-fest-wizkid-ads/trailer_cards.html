@@ -9,7 +9,7 @@
 'use strict';
 const Q = new URLSearchParams(location.search);
 const FQ = (Q.get('f') || 'logo').split(':'), REEL = FQ[0] === 'reel', CARD = REEL ? FQ[1] : FQ[0];   // ?f=reel:title -> 9:16 version
-const DURS = { logo: 1.8, date: 1.8, title: 3.6, end: 4.2, leak: 2.2, burn: 0.8, sponsors: 5.0, ident: 4.0 };
+const DURS = { logo: 1.8, date: 1.8, title: 3.6, end: 4.2, leak: 2.2, burn: 0.8, sponsors: 5.0, ident: 5.0, abj: 3.6 };
 const FPS = 24, DUR = DURS[CARD], W = REEL ? 1080 : 1920, H = REEL ? 1920 : 1080, CX = W / 2, CY = H / 2;
 const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
 
@@ -43,8 +43,18 @@ function render(t) {
     flare(CY + 4, .55 * Math.sin(Math.PI * clamp(prog(t, .1, 1.1))));
   } else if (CARD === 'date') {
     haze(.6);
+    line('#FillUpEaglesquare', CY - (REEL ? 62 : 64), t, .35, { size: REEL ? 46 : 42, w: 700, track: .06, color: '#F6C26B' });   // the campaign hashtag sits above the date
     line('DECEMBER 13, 2026', CY + 22, t, .1, { size: REEL ? 60 : 66, w: 600, track: REEL ? .2 : .34 });
     flare(CY + 44, .45 * Math.sin(Math.PI * clamp(prog(t, .2, 1.3))), W * .5);
+  } else if (CARD === 'abj') {   // ABJ CITY / STAND UP slams over the Abuja City Gate (screen-blended, with a soft shadow, in the edit)
+    ctx.globalAlpha = 1; const sz = REEL ? 210 : 175, gap = sz * .56;
+    [['ABJ CITY', CY - gap, .05], ['STAND UP', CY + gap, .05 + 0.6315]].forEach(([w, y, t0]) => {   // second line lands one Joro beat later
+      const p = prog(t, t0, t0 + .16); if (p <= 0) return;
+      const sc = mix(1.35, 1, E.outCubic(p)) * (1 + .035 * clamp((t - t0) / 3)), a = E.outCubic(p) * (1 - E.inCubic(prog(t, 3.2, 3.55)));
+      if (window.__log) window.__log.texts.push(w);
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(CX, y); ctx.scale(sc, sc); setFont(ctx, 'Anton', sz, 400, false, sz * .03);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FFF6EC'; ctx.fillText(w, 0, 0); ctx.restore();
+      const fl = Math.exp(-Math.max(0, t - t0) / .05) * (t >= t0 ? 1 : 0); if (fl > .02) { ctx.fillStyle = `rgba(255,236,215,${.22 * fl})`; ctx.fillRect(0, 0, W, H); } });
   } else if (CARD === 'title') {
     const hit = Math.exp(-t / .09);
     haze(1);
@@ -95,9 +105,63 @@ function cover(c, im) {   // fill the frame without stretching (pages are 16:9; 
   const s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s; c.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
 }
 const WORDS = REEL ? ['LIVE', 'OUT', 'LOUD'] : ['LIVE OUT LOUD'];   // vertical: the three words stacked, set big
-function wordmark(x, size, how) {
-  const lh = size * 1.0, y0 = CY + 10 - lh * (WORDS.length - 1) / 2;
-  WORDS.forEach((w, i) => how === 'fill' ? x.fillText(w, CX, y0 + i * lh) : x.strokeText(w, CX, y0 + i * lh));
+const IDSIZE = REEL ? 360 : 250;
+let LAY = null;
+function layout() {   // where each word's ink box sits in the opening wordmark (one line on 16:9, stacked on 9:16)
+  if (LAY) return LAY;
+  const c = document.createElement('canvas').getContext('2d'); setFont(c, 'Anton', IDSIZE, 400, false, IDSIZE * .04); c.textBaseline = 'middle';
+  const m = (w) => { const k = c.measureText(w); return { adv: k.width, w: k.actualBoundingBoxLeft + k.actualBoundingBoxRight, h: k.actualBoundingBoxAscent + k.actualBoundingBoxDescent,
+    ox: (k.actualBoundingBoxRight - k.actualBoundingBoxLeft) / 2, oy: (k.actualBoundingBoxDescent - k.actualBoundingBoxAscent) / 2 }; };
+  const words = ['LIVE', 'OUT', 'LOUD'];
+  if (REEL) { const lh = IDSIZE, y0 = CY + 10 - lh;
+    LAY = words.map((w, i) => { const k = m(w), x0 = CX - k.adv / 2; return { word: w, ...k, x0, y: y0 + i * lh, cx: x0 + k.ox, cy: y0 + i * lh + k.oy }; });
+  } else { const full = m('LIVE OUT LOUD').adv, left = CX - full / 2, pre = ['', 'LIVE ', 'LIVE OUT '];
+    LAY = words.map((w, i) => { const k = m(w), x0 = left + (i ? m(pre[i]).adv : 0); return { word: w, ...k, x0, y: CY + 10, cx: x0 + k.ox, cy: CY + 10 + k.oy }; }); }
+  return LAY;
+}
+function wordmark(x, size, how) {   // drawn word by word so the morph starts from exactly these positions
+  x.textAlign = 'left';
+  layout().forEach(L => how === 'fill' ? x.fillText(L.word, L.x0, L.y) : x.strokeText(L.word, L.x0, L.y));
+}
+// ---- the morph: the flat words fly into the logo's own LIVE / OUT / LOUD, grow depth, then a hot edge converts them into the 3D logo
+const M0 = 3.15, SW0 = 3.95, SW1 = 4.4, LW = REEL ? 720 : 560;
+const BOX = { LIVE: [-.01, -.305, .78, .21], OUT: [-.03, -.095, .56, .23], LOUD: [-.005, .145, .87, .23] };   // word boxes inside the logo (units of logo width)
+function edgeX(sv, y) { return CX + LW * (sv - .5 * (y - CY) / LW); }   // the conversion edge: u + 0.5 v = sv
+function flatWords(t, c) {
+  layout().forEach((L, i) => {
+    const e = E.inOutCubic(prog(t, M0 + i * .07, M0 + .55 + i * .07)), b = BOX[L.word], arc = Math.sin(Math.PI * e);
+    const px = mix(L.cx, CX + b[0] * LW, e), py = mix(L.cy, CY + b[1] * LW, e) - arc * H * .035;
+    const sx = mix(1, b[2] * LW / L.w, e) * (1 + .1 * arc), sy = mix(1, b[3] * LW / L.h, e) * (1 - .08 * arc);
+    const depth = b[3] * LW * .16 * E.outCubic(prog(t, M0 + .4, M0 + .8)), n = 10;
+    c.save(); c.translate(px, py); c.scale(sx, sy); setFont(c, 'Anton', IDSIZE, 400, false, IDSIZE * .04); c.textAlign = 'left'; c.textBaseline = 'middle';
+    for (let k = n; k >= 1 && depth > .5; k--) {   // extrusion: the flat letters gain the logo's orange depth
+      const f = k / n; c.fillStyle = `rgb(${Math.round(mix(235, 150, f))},${Math.round(mix(110, 45, f))},${Math.round(mix(40, 15, f))})`;
+      c.fillText(L.word, -L.ox - depth * .45 * f / sx, -L.oy + depth * f / sy); }
+    const g = c.createLinearGradient(0, -L.h / 2, 0, L.h / 2); g.addColorStop(0, '#FFF6E8'); g.addColorStop(1, '#F6C98C'); c.fillStyle = g;
+    c.fillText(L.word, -L.ox, -L.oy); c.restore();
+    if (window.__log) window.__log.texts.push(L.word);
+  });
+}
+function morph(t) {
+  ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const push = 1 + .025 * clamp((t - SW1) / (DUR - SW1)), land = t > SW1 ? .035 * Math.exp(-(t - SW1) / .1) : 0, ls = push + land;
+  ctx.save(); ctx.translate(CX, CY); ctx.scale(ls, ls); ctx.translate(-CX, -CY);
+  const sv = mix(-.8, .8, E.inOutQuad(prog(t, SW0, SW1))), yT = CY - 2 * LW, yB = CY + 2 * LW;
+  const side = (logoSide) => { ctx.beginPath(); const xa = edgeX(sv, yT), xb = edgeX(sv, yB), far = logoSide ? -4 * W : 5 * W;
+    ctx.moveTo(far, yT); ctx.lineTo(xa, yT); ctx.lineTo(xb, yB); ctx.lineTo(far, yB); ctx.closePath(); };
+  if (t < SW1) { ctx.save(); if (t > SW0) { side(false); ctx.clip(); } flatWords(t, ctx); ctx.restore(); }          // flat type ahead of the edge
+  if (t > SW0) { ctx.save(); if (t < SW1) { side(true); ctx.clip(); } lolLogo(ctx, CX, CY, LW); ctx.restore(); }   // the 3D logo behind it
+  if (t > SW0 && t < SW1) {   // the hot edge itself, with sparks thrown off it
+    const y1 = CY - .5 * LW, y2 = CY + .5 * LW; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.filter = 'blur(14px)'; ctx.strokeStyle = 'rgba(255,120,40,.9)'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(edgeX(sv, y1), y1); ctx.lineTo(edgeX(sv, y2), y2); ctx.stroke();
+    ctx.filter = 'blur(2px)'; ctx.strokeStyle = 'rgba(255,248,235,.95)'; ctx.lineWidth = 5; ctx.stroke(); ctx.filter = 'none';
+    const r = rng(Math.floor(t * FPS) + 5);
+    for (let k = 0; k < 26; k++) { const v = r(), y = mix(y1, y2, v), x = edgeX(sv, y), d = r() * 60 + 10, a = r() * Math.PI * 2;
+      ctx.fillStyle = `rgba(255,${180 + Math.floor(r() * 70)},${90 + Math.floor(r() * 90)},${.5 + r() * .5})`; ctx.fillRect(x + Math.cos(a) * d - 2, y + Math.sin(a) * d - 2, 4, 4); }
+    ctx.restore(); }
+  ctx.restore();
+  flare(CY + LW * .3, t > SW1 ? .55 * Math.exp(-(t - SW1) / .45) : 0, W * .7);   // a light streak as the logo locks in
+  const fl = t > SW1 ? Math.exp(-(t - SW1) / .05) : 0; if (fl > .02) { ctx.fillStyle = `rgba(255,240,225,${.2 * fl})`; ctx.fillRect(0, 0, W, H); }
 }
 function ident(t) {
   const hit = 2.75, fr = Math.floor(t * FPS), n = PAGES.length;
@@ -110,9 +174,10 @@ function ident(t) {
     const g = c.createLinearGradient(edge - 60, 0, edge + 30, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(255,220,190,.25)');
     c.fillStyle = g; c.fillRect(edge - 60, 0, 90, H);
   };
+  if (t >= M0) { morph(t); return; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   // the wordmark: heavy condensed capitals, set wide across the frame
-  const word = 'LIVE OUT LOUD', size = REEL ? 360 : 250, ws = mix(2.6, 1, E.inOutCubic(prog(t, 1.2, hit)));   // the letters arrive from huge
+  const word = 'LIVE OUT LOUD', size = IDSIZE, ws = mix(2.6, 1, E.inOutCubic(prog(t, 1.2, hit)));   // the letters arrive from huge
   const inLetters = prog(t, 1.0, 1.6);                                    // full-frame flipbook first, then only inside the type
   ctx.save(); ctx.translate(CX, CY); ctx.scale(cam, cam); ctx.translate(-CX, -CY);
   if (inLetters < 1 && t < hit) { ctx.globalAlpha = 1 - inLetters; flip(ctx, fr); ctx.globalAlpha = 1; }
@@ -130,7 +195,7 @@ function ident(t) {
       x.save(); x.filter = 'brightness(2.2) contrast(1.15)'; x.drawImage(pl, 0, 0); x.restore(); }
     const solid = E.outCubic(prog(t, hit - .02, hit + .35));                // on the hit the letters fill solid
     if (solid > 0) { x.globalAlpha = solid; const g = x.createLinearGradient(0, CY - size * WORDS.length / 2, 0, CY + size * WORDS.length / 2); g.addColorStop(0, '#FFF3E6'); g.addColorStop(1, '#F2C9A0'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
-    const sw = prog(t, hit + .3, hit + 1.0);
+    const sw = prog(t, hit + .05, hit + .4);
     if (sw > 0 && sw < 1) { x.globalCompositeOperation = 'source-atop'; const lx = -300 + (W + 600) * sw, lg = x.createLinearGradient(lx - 160, 0, lx + 160, 0);
       lg.addColorStop(0, 'rgba(255,140,60,0)'); lg.addColorStop(.5, 'rgba(255,120,40,.85)'); lg.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = lg; x.fillRect(0, 0, W, H); }
     ctx.drawImage(o, 0, 0);
