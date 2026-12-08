@@ -78,7 +78,7 @@ function render(t) {
     ident(t);
   } else if (CARD === 'sponsors') {   // all 16, client order (Hennessy leads), flat logos, inside the 2.39 picture
     haze(.35);
-    SPB.forEach((b, i) => { const p = E.outCubic(prog(t, i * .035, .45 + i * .035)); if (p <= 0) return;
+    SPB.forEach((b, i) => { const p = E.outCubic(prog(t, -.18 + i * .035, .32 + i * .035)); if (p <= 0) return;
       if (b.s === '16-soundcity') { const gl = ctx.createRadialGradient(b.x + b.w / 2, b.cy, 0, b.x + b.w / 2, b.cy, b.h * .85); gl.addColorStop(0, `rgba(226,186,236,${.45 * p})`); gl.addColorStop(1, 'rgba(150,90,170,0)'); ctx.fillStyle = gl; ctx.fillRect(b.x - b.h, b.cy - b.h, b.w + b.h * 2, b.h * 2); }
       ctx.save(); ctx.globalAlpha = out * p; ctx.drawImage(b.im, b.x, b.y + (1 - p) * 14, b.w, b.h); ctx.restore(); });
   } else if (CARD === 'leak' || CARD === 'burn') {   // light passes on pure black (screen-blended in the edit)
