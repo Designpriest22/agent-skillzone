@@ -9,7 +9,7 @@
 'use strict';
 const Q = new URLSearchParams(location.search);
 const FQ = (Q.get('f') || 'logo').split(':'), REEL = FQ[0] === 'reel', CARD = REEL ? FQ[1] : FQ[0];   // ?f=reel:title -> 9:16 version
-const DURS = { logo: 1.8, date: 1.8, title: 3.6, end: 4.2, leak: 2.2, burn: 0.8, sponsors: 5.0, ident: 5.0, abj: 3.6 };
+const DURS = { logo: 1.8, date: 1.8, title: 3.6, end: 4.2, leak: 2.2, burn: 0.8, sponsors: 5.0, ident: 6.0, abj: 3.6 };
 const FPS = 24, DUR = DURS[CARD], W = REEL ? 1080 : 1920, H = REEL ? 1920 : 1080, CX = W / 2, CY = H / 2;
 const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
 
@@ -123,45 +123,135 @@ function wordmark(x, size, how) {   // drawn word by word so the morph starts fr
   x.textAlign = 'left';
   layout().forEach(L => how === 'fill' ? x.fillText(L.word, L.x0, L.y) : x.strokeText(L.word, L.x0, L.y));
 }
-// ---- the morph: the flat words fly into the logo's own LIVE / OUT / LOUD, grow depth, then a hot edge converts them into the 3D logo
-const M0 = 3.15, SW0 = 3.95, SW1 = 4.4, LW = REEL ? 720 : 560;
+// ---- the morph: the words restack into the logo's own LIVE / OUT / LOUD, then their outlines reflow into the logo's letterforms
+// (a level-set blend of the two shapes, not a dissolve) while a band of light turns the cream type into the logo's material.
+const M0 = 3.0, P0 = 3.6, P1 = 4.25, LW = REEL ? 720 : 560;
 const BOX = { LIVE: [-.01, -.305, .78, .21], OUT: [-.03, -.095, .56, .23], LOUD: [-.005, .145, .87, .23] };   // word boxes inside the logo (units of logo width)
-function edgeX(sv, y) { return CX + LW * (sv - .5 * (y - CY) / LW); }   // the conversion edge: u + 0.5 v = sv
-function flatWords(t, c) {
-  layout().forEach((L, i) => {
-    const e = E.inOutCubic(prog(t, M0 + i * .07, M0 + .55 + i * .07)), b = BOX[L.word], arc = Math.sin(Math.PI * e);
-    const px = mix(L.cx, CX + b[0] * LW, e), py = mix(L.cy, CY + b[1] * LW, e) - arc * H * .035;
-    const sx = mix(1, b[2] * LW / L.w, e) * (1 + .1 * arc), sy = mix(1, b[3] * LW / L.h, e) * (1 - .08 * arc);
-    const depth = b[3] * LW * .16 * E.outCubic(prog(t, M0 + .4, M0 + .8)), n = 10;
-    c.save(); c.translate(px, py); c.scale(sx, sy); setFont(c, 'Anton', IDSIZE, 400, false, IDSIZE * .04); c.textAlign = 'left'; c.textBaseline = 'middle';
-    for (let k = n; k >= 1 && depth > .5; k--) {   // extrusion: the flat letters gain the logo's orange depth
-      const f = k / n; c.fillStyle = `rgb(${Math.round(mix(235, 150, f))},${Math.round(mix(110, 45, f))},${Math.round(mix(40, 15, f))})`;
-      c.fillText(L.word, -L.ox - depth * .45 * f / sx, -L.oy + depth * f / sy); }
-    const g = c.createLinearGradient(0, -L.h / 2, 0, L.h / 2); g.addColorStop(0, '#FFF6E8'); g.addColorStop(1, '#F6C98C'); c.fillStyle = g;
-    c.fillText(L.word, -L.ox, -L.oy); c.restore();
-    if (window.__log) window.__log.texts.push(L.word);
-  });
+let SIL = null;
+function silhouette() {   // the wordmark layer as a solid white shape (alpha thresholded), for the shape blend
+  if (SIL) return SIL; const h = LW * IMG.lol.height / IMG.lol.width, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.drawImage(IMG.lolWord, CX - LW / 2, CY - h / 2, LW, h); const d = x.getImageData(0, 0, W, H), q = d.data;
+  for (let i = 0; i < q.length; i += 4) { const on = q[i + 3] > 150; q[i] = q[i + 1] = q[i + 2] = 255; q[i + 3] = on ? 255 : 0; }
+  x.putImageData(d, 0, 0); return (SIL = c);
+}
+function wordPose(L, i, t) {
+  const e = E.inOutCubic(prog(t, M0 + i * .06, M0 + .5 + i * .06)), b = BOX[L.word], arc = Math.sin(Math.PI * e);
+  return { px: mix(L.cx, CX + b[0] * LW, e), py: mix(L.cy, CY + b[1] * LW, e) - arc * H * .03,
+           sx: mix(1, b[2] * LW / L.w, e) * (1 + .08 * arc), sy: mix(1, b[3] * LW / L.h, e) * (1 - .06 * arc) };
+}
+function drawWords(c, t, fill) {
+  layout().forEach((L, i) => { const P = wordPose(L, i, t); c.save(); c.translate(P.px, P.py); c.scale(P.sx, P.sy);
+    setFont(c, 'Anton', IDSIZE, 400, false, IDSIZE * .04); c.textAlign = 'left'; c.textBaseline = 'middle';
+    if (fill === 'cream') { const g = c.createLinearGradient(0, -L.h / 2, 0, L.h / 2); g.addColorStop(0, '#FFF6E8'); g.addColorStop(1, '#F6C98C'); c.fillStyle = g; } else c.fillStyle = fill;
+    c.fillText(L.word, -L.ox, -L.oy); c.restore(); if (window.__log) window.__log.texts.push(L.word); });
+}
+const lay = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+
+// ---- glitch morph: the wordmark never moves; a digital glitch swaps it for the logo in place ----
+const GL = Q.get('g'), G0 = 3.05, GEND = 3.96;
+const BURSTS = [[3.05, 3.14, .2], [3.32, 3.45, .45], [3.58, GEND, 1]];   // [start, end, how much logo shows through]
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let TXL = null, LGL = null;
+function textLayer() {   // the solid wordmark exactly as it sits at the end of the ident
+  if (TXL) return TXL; const [c, x] = lay(), size = IDSIZE;
+  setFont(x, 'Anton', size, 400, false, size * .04); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; wordmark(x, size, 'fill');
+  x.globalCompositeOperation = 'source-in'; const g = x.createLinearGradient(0, CY - size * WORDS.length / 2, 0, CY + size * WORDS.length / 2);
+  g.addColorStop(0, '#FFF3E6'); g.addColorStop(1, '#F2C9A0'); x.fillStyle = g; x.fillRect(0, 0, W, H); return (TXL = c);
+}
+function logoLayer() {   // the 3D wordmark and its chevrons; the title and zigzag draw on after the lock
+  if (LGL) return LGL; const [c, x] = lay(), h = LW * IMG.lol.height / IMG.lol.width;
+  x.drawImage(IMG.chevL, CX - LW / 2, CY - h / 2, LW, h); x.drawImage(IMG.chevR, CX - LW / 2, CY - h / 2, LW, h); x.drawImage(IMG.lolWord, CX - LW / 2, CY - h / 2, LW, h); return (LGL = c);
+}
+function burstAt(t) { for (const [a, b, m] of BURSTS) if (t >= a && t < b) return { k: prog(t, a, b), m }; return null; }
+function rgbSplit(src, dx, dy) {   // red one way, cyan the other
+  const [r, rx] = lay(), [cy, cx] = lay();
+  rx.drawImage(src, 0, 0); rx.globalCompositeOperation = 'multiply'; rx.fillStyle = '#f00'; rx.fillRect(0, 0, W, H); rx.globalCompositeOperation = 'destination-in'; rx.drawImage(src, 0, 0);
+  cx.drawImage(src, 0, 0); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = '#0ff'; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = 'destination-in'; cx.drawImage(src, 0, 0);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(r, dx, dy); ctx.drawImage(cy, -dx, -dy); ctx.restore();
+}
+function pixelate(src, bs) { const w = Math.max(2, Math.round(W / bs)), h = Math.max(2, Math.round(H / bs)), s = document.createElement('canvas'); s.width = w; s.height = h;
+  const sx = s.getContext('2d'); sx.drawImage(src, 0, 0, w, h); const [o, ox] = lay(); ox.imageSmoothingEnabled = false; ox.drawImage(s, 0, 0, W, H); return o; }
+function staticNoise(R, a) { const w = 240, h = Math.round(240 * H / W), s = document.createElement('canvas'); s.width = w; s.height = h; const sx = s.getContext('2d'), d = sx.createImageData(w, h);
+  for (let i = 0; i < d.data.length; i += 4) { const v = R() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } sx.putImageData(d, 0, 0);
+  ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, 0, 0, W, H); ctx.restore(); }
+function glitch(t) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const TX = textLayer(), LG = logoLayer(), f = Math.round(t * FPS), R = rng(f * 7919 + 17), B = burstAt(t);
+  if (!B) { ctx.drawImage(t < G0 ? TX : (t >= GEND ? LG : TX), 0, 0); return; }   // between bursts the type sits still
+  const I = B.m < 1 ? Math.sin(Math.PI * B.k) * .8 + .2 : .55 + .45 * Math.sin(Math.PI * Math.min(1, B.k * 1.2));   // intensity
+  const pL = B.m < 1 ? B.m : Math.min(1, .25 + B.k * 1.05);                                   // share of the frame that is already the logo
+  const pick = () => (R() < pL ? LG : TX);
+  const [c, x] = lay();
+  if (GL === 'a') {   // A: SLICE: the frame tears into horizontal bands; each band is either the type or the logo, shoved sideways
+    let y = 0; while (y < H) { const hh = 4 + Math.floor(R() * R() * 90), big = R() < .15 ? 3 : 1, dx = (R() - .5) * 2 * W * .05 * I * big;
+      x.drawImage(pick(), 0, y, W, hh, dx, y, W, hh); y += hh; }
+    if (R() < .5 * I) { const y0 = R() * H, hh = 2 + R() * 6; x.fillStyle = 'rgba(255,244,232,.9)'; x.fillRect(0, y0, W, hh); }   // a hot scan line
+    rgbSplit(c, W * .009 * I * (R() < .5 ? -1 : 1), 0);
+  } else if (GL === 'b') {   // B: BLOCK: the image breaks into compression blocks: pixelation, swapped macroblocks, pixel-stretch smears
+    const base = pick(), bs = Math.round(mix(1, 26, I * I));
+    x.drawImage(bs > 2 ? pixelate(base, bs) : base, 0, 0);
+    const g = Math.round(W / 24), n = Math.round(30 + 120 * I);
+    for (let i = 0; i < n; i++) { const bx = Math.floor(R() * W / g) * g, by = Math.floor(R() * H / g) * g, bw = g * (1 + Math.floor(R() * 4)), bh = g * (1 + Math.floor(R() * 2)), mode = R();
+      if (mode < .45) x.drawImage(pick(), bx, by, bw, bh, bx, by, bw, bh);                                 // a block of the other image
+      else if (mode < .75) x.drawImage(pick(), bx + (R() < .5 ? 0 : bw - 1), by, 1, bh, bx, by, bw, bh);   // one column smeared across the block
+      else x.drawImage(pick(), bx, by, bw, bh, bx + (R() - .5) * g * 3, by, bw, bh); }                   // a block knocked out of place
+    ctx.drawImage(c, 0, 0); if (I > .5 && R() < .4) rgbSplit(c, W * .006 * I, 0); else ctx.drawImage(c, 0, 0);
+  } else {   // C: SIGNAL: a broadcast losing lock: interlaced fields of the two images, a wave through the rows, a vertical roll, static
+    const roll = R() < .3 * I ? Math.round((R() - .5) * H * .25) : 0, ph = R() * 10;
+    for (let y = 0; y < H; y += 3) { const fld = (y / 3) % 2 ? (R() < pL ? LG : TX) : (R() < pL * .9 ? LG : TX), dx = Math.sin(y * .018 + ph) * W * .025 * I + (R() < .04 ? (R() - .5) * W * .12 * I : 0);
+      const sy = ((y + roll) % H + H) % H; x.drawImage(fld, 0, sy, W, 3, dx, y, W, 3); }
+    rgbSplit(c, W * .007 * I, 0);
+    for (let y = 0; y < H; y += 4) { ctx.fillStyle = `rgba(0,0,0,${.35 * I})`; ctx.fillRect(0, y, W, 2); }   // scan lines
+    staticNoise(R, (R() < .2 ? .4 : .1) * I);
+  }
+}
+function glitchLogo(t) {   // after the lock: the logo holds and breathes in; the title wipes up and the zigzag draws on
+  const h = LW * IMG.lol.height / IMG.lol.width, hold = 1 + .03 * clamp((t - 4.5) / 1.05), push = 1 + .9 * E.inCubic(prog(t, 5.5, 6.0)), ls = hold * push;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(CX, CY); ctx.scale(ls, ls); ctx.translate(-CX, -CY);
+  ctx.drawImage(logoLayer(), 0, 0);
+  const mf = E.outCubic(prog(t, GEND + .1, GEND + .45)), zz = E.inOutCubic(prog(t, GEND + .2, GEND + .65));
+  if (mf > 0) { ctx.save(); const top = CY + .28 * LW; ctx.beginPath(); ctx.rect(0, top + (1 - mf) * .07 * LW, W, .07 * LW); ctx.clip(); ctx.drawImage(IMG.lolMF, CX - LW / 2, CY - h / 2 + (1 - mf) * .05 * LW, LW, h); ctx.restore(); }
+  if (zz > 0) { ctx.save(); ctx.beginPath(); ctx.rect(CX - LW / 2, 0, LW * zz, H); ctx.clip(); ctx.drawImage(IMG.lolZig, CX - LW / 2, CY - h / 2, LW, h); ctx.restore(); }
+  ctx.restore();
+  const fl = Math.exp(-(t - GEND) / .07); if (fl > .01) { ctx.fillStyle = `rgba(255,240,225,${.3 * fl})`; ctx.fillRect(0, 0, W, H); }
+  flare(CY + LW * .3 * ls, .5 * Math.exp(-(t - GEND) / .5), W * .7);
+  const burn = E.inCubic(prog(t, 5.62, 6.0));
+  if (burn > 0) { const gg = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.max(W, H) * .75); gg.addColorStop(0, `rgba(255,246,236,${burn})`); gg.addColorStop(1, `rgba(255,200,150,${.85 * burn})`); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); }
 }
 function morph(t) {
-  ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const push = 1 + .025 * clamp((t - SW1) / (DUR - SW1)), land = t > SW1 ? .035 * Math.exp(-(t - SW1) / .1) : 0, ls = push + land;
+  if (GL) { ctx.globalAlpha = 1; ctx.filter = 'none'; if (t < GEND) glitch(t); else glitchLogo(t); return; }
+  ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const hold = 1 + .03 * clamp((t - 4.5) / 1.05), push = 1 + .9 * E.inCubic(prog(t, 5.5, 6.0)), ls = hold * push;
   ctx.save(); ctx.translate(CX, CY); ctx.scale(ls, ls); ctx.translate(-CX, -CY);
-  const sv = mix(-.8, .8, E.inOutQuad(prog(t, SW0, SW1))), yT = CY - 2 * LW, yB = CY + 2 * LW;
-  const side = (logoSide) => { ctx.beginPath(); const xa = edgeX(sv, yT), xb = edgeX(sv, yB), far = logoSide ? -4 * W : 5 * W;
-    ctx.moveTo(far, yT); ctx.lineTo(xa, yT); ctx.lineTo(xb, yB); ctx.lineTo(far, yB); ctx.closePath(); };
-  if (t < SW1) { ctx.save(); if (t > SW0) { side(false); ctx.clip(); } flatWords(t, ctx); ctx.restore(); }          // flat type ahead of the edge
-  if (t > SW0) { ctx.save(); if (t < SW1) { side(true); ctx.clip(); } lolLogo(ctx, CX, CY, LW); ctx.restore(); }   // the 3D logo behind it
-  if (t > SW0 && t < SW1) {   // the hot edge itself, with sparks thrown off it
-    const y1 = CY - .5 * LW, y2 = CY + .5 * LW; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    ctx.filter = 'blur(14px)'; ctx.strokeStyle = 'rgba(255,120,40,.9)'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(edgeX(sv, y1), y1); ctx.lineTo(edgeX(sv, y2), y2); ctx.stroke();
-    ctx.filter = 'blur(2px)'; ctx.strokeStyle = 'rgba(255,248,235,.95)'; ctx.lineWidth = 5; ctx.stroke(); ctx.filter = 'none';
-    const r = rng(Math.floor(t * FPS) + 5);
-    for (let k = 0; k < 26; k++) { const v = r(), y = mix(y1, y2, v), x = edgeX(sv, y), d = r() * 60 + 10, a = r() * Math.PI * 2;
-      ctx.fillStyle = `rgba(255,${180 + Math.floor(r() * 70)},${90 + Math.floor(r() * 90)},${.5 + r() * .5})`; ctx.fillRect(x + Math.cos(a) * d - 2, y + Math.sin(a) * d - 2, 4, 4); }
-    ctx.restore(); }
+  const h = LW * IMG.lol.height / IMG.lol.width, o = (img, an) => lolLogo.call(null, ctx, CX, CY, LW, an);
+  if (t >= P1) {   // the finished logo, its ornaments arriving: chevrons slide out from behind the type, the title wipes up, the zigzag draws on
+    const ch = E.outBack ? E.outBack(prog(t, 4.15, 4.6)) : E.outCubic(prog(t, 4.15, 4.6)), mf = E.outCubic(prog(t, 4.3, 4.65)), zz = E.inOutCubic(prog(t, 4.4, 4.85));
+    ctx.save(); ctx.translate(CX, CY); ctx.drawImage(IMG.chevL, -LW / 2 + (1 - ch) * LW * .3, -h / 2, LW, h); ctx.drawImage(IMG.chevR, -LW / 2 - (1 - ch) * LW * .3, -h / 2, LW, h); ctx.restore();
+    ctx.drawImage(IMG.lolWord, CX - LW / 2, CY - h / 2, LW, h);
+    if (mf > 0) { ctx.save(); const top = CY + .28 * LW; ctx.beginPath(); ctx.rect(0, top + (1 - mf) * .07 * LW, W, .07 * LW); ctx.clip(); ctx.drawImage(IMG.lolMF, CX - LW / 2, CY - h / 2 + (1 - mf) * .05 * LW, LW, h); ctx.restore(); }
+    if (zz > 0) { ctx.save(); ctx.beginPath(); ctx.rect(CX - LW / 2, 0, LW * zz, H); ctx.clip(); ctx.drawImage(IMG.lolZig, CX - LW / 2, CY - h / 2, LW, h); ctx.restore(); }
+  } else if (t < P0) {   // the words fly into place
+    drawWords(ctx, t, 'cream');
+  } else {   // shape blend: blur the weighted sum of both outlines and threshold it, so one shape reflows into the other
+    const p = E.inOutCubic(prog(t, P0, P1)), r = LW * .013 * Math.sin(Math.PI * p);
+    const [m, mx] = lay(); mx.fillStyle = '#000'; mx.fillRect(0, 0, W, H);
+    mx.globalAlpha = 1 - p; drawWords(mx, P0, '#fff'); mx.globalAlpha = p; mx.drawImage(silhouette(), 0, 0); mx.globalAlpha = 1;
+    const [m2, mx2] = lay(); mx2.filter = `blur(${r.toFixed(1)}px) contrast(${r > .5 ? 18 : 4})`; mx2.drawImage(m, 0, 0); mx2.filter = 'none';
+    const [c, cx2] = lay(); const g = cx2.createLinearGradient(0, CY - .4 * LW, 0, CY + .3 * LW); g.addColorStop(0, '#FFF6E8'); g.addColorStop(1, '#F6C98C');
+    cx2.fillStyle = g; cx2.fillRect(0, 0, W, H); cx2.globalAlpha = .85 * E.inCubic(p); cx2.drawImage(IMG.lolWord, CX - LW / 2, CY - h / 2, LW, h); cx2.globalAlpha = 1;
+    const sv = mix(-.85, .85, E.inOutCubic(prog(t, P0 + .05, P1 - .05))), ex = (y) => CX + LW * (sv - .5 * (y - CY) / LW);   // the light band
+    cx2.save(); cx2.beginPath(); cx2.moveTo(-4 * W, CY - 2 * LW); cx2.lineTo(ex(CY - 2 * LW), CY - 2 * LW); cx2.lineTo(ex(CY + 2 * LW), CY + 2 * LW); cx2.lineTo(-4 * W, CY + 2 * LW); cx2.closePath(); cx2.clip();
+    cx2.fillStyle = '#B8461A'; cx2.fillRect(0, 0, W, H); cx2.drawImage(IMG.lolWord, CX - LW / 2, CY - h / 2, LW, h); cx2.restore();
+    const bx = ex(CY), bg = cx2.createLinearGradient(bx - LW * .12, 0, bx + LW * .12, 0);
+    bg.addColorStop(0, 'rgba(255,240,220,0)'); bg.addColorStop(.5, 'rgba(255,250,240,.95)'); bg.addColorStop(1, 'rgba(255,240,220,0)');
+    cx2.save(); cx2.translate(bx, CY); cx2.transform(1, 0, -.5, 1, 0, 0); cx2.translate(-bx, -CY); cx2.fillStyle = bg; cx2.fillRect(bx - LW * .12, 0, LW * .24, H); cx2.restore();
+    cx2.globalCompositeOperation = 'multiply'; cx2.drawImage(m2, 0, 0); cx2.globalCompositeOperation = 'source-over';
+    ctx.drawImage(c, 0, 0);
+  }
   ctx.restore();
-  flare(CY + LW * .3, t > SW1 ? .55 * Math.exp(-(t - SW1) / .45) : 0, W * .7);   // a light streak as the logo locks in
-  const fl = t > SW1 ? Math.exp(-(t - SW1) / .05) : 0; if (fl > .02) { ctx.fillStyle = `rgba(255,240,225,${.2 * fl})`; ctx.fillRect(0, 0, W, H); }
+  flare(CY + LW * .3 * ls, t > P1 ? .5 * Math.exp(-(t - P1) / .5) : 0, W * .7);   // a light streak as the logo locks in
+  const burn = E.inCubic(prog(t, 5.62, 6.0));   // the push ends in a warm light burn that cuts straight into the film
+  if (burn > 0) { const gg = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.max(W, H) * .75); gg.addColorStop(0, `rgba(255,246,236,${burn})`); gg.addColorStop(1, `rgba(255,200,150,${.85 * burn})`); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); }
 }
 function ident(t) {
   const hit = 2.75, fr = Math.floor(t * FPS), n = PAGES.length;
@@ -174,7 +264,7 @@ function ident(t) {
     const g = c.createLinearGradient(edge - 60, 0, edge + 30, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(255,220,190,.25)');
     c.fillStyle = g; c.fillRect(edge - 60, 0, 90, H);
   };
-  if (t >= M0) { morph(t); return; }
+  if (t >= M0) { morph(t); return; }   // (the old crossfade is gone: see morph)
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   // the wordmark: heavy condensed capitals, set wide across the frame
   const word = 'LIVE OUT LOUD', size = IDSIZE, ws = mix(2.6, 1, E.inOutCubic(prog(t, 1.2, hit)));   // the letters arrive from huge
@@ -195,7 +285,7 @@ function ident(t) {
       x.save(); x.filter = 'brightness(2.2) contrast(1.15)'; x.drawImage(pl, 0, 0); x.restore(); }
     const solid = E.outCubic(prog(t, hit - .02, hit + .35));                // on the hit the letters fill solid
     if (solid > 0) { x.globalAlpha = solid; const g = x.createLinearGradient(0, CY - size * WORDS.length / 2, 0, CY + size * WORDS.length / 2); g.addColorStop(0, '#FFF3E6'); g.addColorStop(1, '#F2C9A0'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
-    const sw = prog(t, hit + .05, hit + .4);
+    const sw = prog(t, hit - .02, hit + .24);
     if (sw > 0 && sw < 1) { x.globalCompositeOperation = 'source-atop'; const lx = -300 + (W + 600) * sw, lg = x.createLinearGradient(lx - 160, 0, lx + 160, 0);
       lg.addColorStop(0, 'rgba(255,140,60,0)'); lg.addColorStop(.5, 'rgba(255,120,40,.85)'); lg.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = lg; x.fillRect(0, 0, W, H); }
     ctx.drawImage(o, 0, 0);
