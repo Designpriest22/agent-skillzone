@@ -18,7 +18,9 @@ html, body { margin: 0; background: #000; }
 #name { font-family: Anton; text-transform: uppercase; line-height: .92; letter-spacing: 2px; color: transparent;
   background: linear-gradient(170deg, #FAFAFA 0%, #E2E2E2 38%, #F6F6F6 52%, #D4D4D4 70%, #EFEFEF 100%);
   -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 6px 16px rgba(0,0,0,.45)); }
-#live, #abuja, .date { z-index: 3; text-shadow: 0 4px 24px rgba(0,0,0,.55), 0 0 2px rgba(0,0,0,.4); }
+svg.side { position: absolute; left: 0; top: 0; width: 1600px; height: 2000px; overflow: visible; }
+#sideL { z-index: 0; }   /* LIVE / ABUJA sit behind the talent */
+#sideR { z-index: 3; filter: drop-shadow(0 4px 18px rgba(0,0,0,.55)); }   /* 13 DEC stays in front */
 #photo { z-index: 1; } #floor { z-index: 2; } #logo, #tix, #venue, .row { z-index: 4; }
 #live { font-family: Oswald; font-weight: 200; font-size: 290px; line-height: .78; color: #F2E4D8; letter-spacing: 6px; }
 #abuja { font-family: Oswald; font-weight: 500; font-size: 140px; line-height: .8; color: #E8561B; letter-spacing: 1px; }
@@ -38,10 +40,8 @@ html, body { margin: 0; background: #000; }
   <div id="haze"></div>
   <div id="lights"></div>
   <div class="a c" id="nameWrap" style="top:80px"><span id="name"></span></div>
-  <div class="a" id="live" style="left:138px;top:478px">LIVE</div>
-  <div class="a" id="abuja" style="left:126px;top:730px">ABUJA</div>
-  <div class="a date" style="right:148px;top:480px;font-size:250px">13</div>
-  <div class="a date" style="right:148px;top:680px;font-size:250px">DEC</div>
+  <svg class="side" id="sideL"></svg>
+  <svg class="side" id="sideR"></svg>
   <div id="photo"><img id="pimg"></div>
   <div id="floor"></div>
   <img class="a" id="logo" src="assets/lol-logo@3x.png" style="left:605px;top:1192px;width:390px">
@@ -71,6 +71,23 @@ document.getElementById('r1').innerHTML = SP.map(([s]) => `<img src="assets/spon
 document.getElementById('r2').innerHTML = SP2.map(s => `<img src="assets/sponsors/${s}.png" style="max-width:${H2[s][0]}px;max-height:${H2[s][1]}px">`).join('');
 
 const cv = document.createElement('canvas').getContext('2d');
+// LIVE / ABUJA and 13 / DEC set by their ink (not their text boxes): equal side margins,
+// LIVE's top on 13's top, ABUJA's baseline on DEC's baseline, flush left and flush right
+function ink(text, font, ls = 0) { cv.font = font; cv.letterSpacing = ls + 'px'; const m = cv.measureText(text);
+  return { left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent }; }
+function setSide() {
+  const M = 140, TOP = 482, GAP_R = 26;
+  const F = { live: ['200 290px Oswald', 4, '#F2E4D8'], abuja: ['500 140px Oswald', 2, '#E8561B'], d: ['250px Bebas', 0, '#F2ECE6'] };
+  const i13 = ink('13', F.d[0]), iDec = ink('DEC', F.d[0]), iLive = ink('LIVE', F.live[0], F.live[1]), iAb = ink('ABUJA', F.abuja[0], F.abuja[1]);
+  const b13 = TOP + i13.asc, bDec = b13 + i13.desc + GAP_R + iDec.asc, bLive = TOP + iLive.asc, bAb = bDec;
+  const t = (x, y, str, [font, ls, fill], anchorRight) => { const m = font.match(/^(?:(\d+) )?(\d+)px (.+)$/);
+    return `<text x="${x}" y="${y}" font-family="${m[3]}" font-weight="${m[1] || 400}" font-size="${m[2]}" letter-spacing="${ls}" fill="${fill}" ${anchorRight ? 'text-anchor="end"' : ''}>${str}</text>`; };
+  document.getElementById('sideL').innerHTML = t(M + iLive.left, bLive, 'LIVE', F.live) + t(M + iAb.left, bAb, 'ABUJA', F.abuja);
+  // text-anchor end measures the advance, so pull each line right by its trailing side bearing
+  const adv = (s, f) => { cv.font = f[0]; cv.letterSpacing = f[1] + 'px'; return cv.measureText(s).width; };
+  const xr = (s, i, f) => 1600 - M + (adv(s, f) - i.right);
+  document.getElementById('sideR').innerHTML = t(xr('13', i13, F.d), b13, '13', F.d, 1) + t(xr('DEC', iDec, F.d), bDec, 'DEC', F.d, 1);
+}
 const widthAt = (t, px) => { cv.font = `${px}px Anton`; return cv.measureText(t).width + 2 * (t.length - 1); };
 function setName(t) {
   const n = document.getElementById('name'), maxW = 1330;
@@ -88,6 +105,7 @@ function setName(t) {
 window.ready = document.fonts.load('100px Anton').then(() => Promise.all(['200 40px Oswald', '500 40px Oswald', '40px Bebas', '500 40px Mont', '700 40px Mont'].map(f => document.fonts.load(f))))
   .then(() => {
     const nb = setName(T.name), nameH = nb.bottom - nb.top;
+    setSide();
     const img = document.getElementById('pimg');
     return new Promise(r => { img.onload = r; img.src = `assets/cut/${T.img}.png`; }).then(() => {
       // frame the person: head just under the name, upper body down behind the logo, fading into the floor
