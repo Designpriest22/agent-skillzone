@@ -1,0 +1,13 @@
+/* ZANKUVERSE type kit — local fontsource binaries */
+@font-face{font-family:'Anton';src:url('node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'Archivo Black';src:url('node_modules/@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'Bebas Neue';src:url('node_modules/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'Permanent Marker';src:url('node_modules/@fontsource/permanent-marker/files/permanent-marker-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'Bungee';src:url('node_modules/@fontsource/bungee/files/bungee-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'Bungee Inline';src:url('node_modules/@fontsource/bungee-inline/files/bungee-inline-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'Oswald';src:url('node_modules/@fontsource/oswald/files/oswald-latin-700-normal.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'Oswald';src:url('node_modules/@fontsource/oswald/files/oswald-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:block}
+@font-face{font-family:'Barlow Condensed';src:url('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2') format('woff2');font-weight:800;font-display:block}
+@font-face{font-family:'Barlow Condensed';src:url('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:block}
+@font-face{font-family:'Space Grotesk';src:url('node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'Space Grotesk';src:url('node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:block}

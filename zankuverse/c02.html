@@ -1,0 +1,104 @@
+<!doctype html><html><head><meta charset="utf8"><title>ZANKUVERSE 02</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#05103f}
+  #poster{position:relative;width:1080px;height:1350px;overflow:hidden;color:#eaf0ff;
+    background:#0a1a6e;font-family:'Space Grotesk',sans-serif}
+  .fill{position:absolute;inset:0}
+  .vign{background:radial-gradient(130% 100% at 50% 38%,#1430b4 0%,#0a1a6e 46%,#040f3e 100%)}
+  .grain{background:url('assets/tex/grain.jpg');background-size:360px;mix-blend-mode:overlay;opacity:.5}
+  .dots{background:url('assets/tex/dots.png');background-size:240px;mix-blend-mode:screen;opacity:.12}
+  .stars i{position:absolute;background:#dfe8ff;border-radius:50%}
+  /* celestial bodies */
+  .planet{position:absolute;border-radius:50%;overflow:hidden;filter:contrast(1.15) brightness(1.05)}
+  .planet.dome{width:412px;height:412px;right:-96px;top:46px;
+    box-shadow:0 0 0 3px #7ea0ff, 0 0 60px 8px rgba(90,140,255,.55), inset -30px -20px 60px rgba(3,10,50,.7)}
+  .planet.dome img{width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;opacity:.95}
+  .moon{width:150px;height:150px;left:52px;top:96px;
+    box-shadow:0 0 0 2px #9fb6ff,0 0 34px rgba(120,160,255,.5), inset -14px -10px 30px rgba(3,10,50,.7)}
+  .moon img{width:100%;height:100%;object-fit:cover;mix-blend-mode:screen}
+  .ring{position:absolute;border-radius:50%;border:2px solid rgba(150,180,255,.55)}
+  .halo{width:560px;height:560px;left:260px;top:150px;border-width:3px;
+    border-color:rgba(180,205,255,.75)}
+  .halo2{width:650px;height:650px;left:215px;top:105px;border-style:dashed;border-color:rgba(120,155,255,.4)}
+  .orbit{width:1180px;height:1180px;left:-60px;top:360px;border-style:dashed;border-color:rgba(120,150,255,.3);transform:rotate(-16deg)}
+  .tick{position:absolute;width:2px;height:16px;background:rgba(190,210,255,.7);left:539px;transform-origin:1px 282px}
+  /* hero + echo */
+  .echo{position:absolute;left:62px;bottom:-30px;height:1120px;opacity:.22;
+    filter:blur(1px) hue-rotate(18deg);transform:scale(1.03) rotate(3deg);z-index:3}
+  .hero{position:absolute;left:70px;bottom:-24px;height:1096px;z-index:6;
+    filter:drop-shadow(0 20px 46px rgba(2,8,40,.6)) contrast(1.06)}
+  /* title */
+  .ttl{position:absolute;z-index:7;font-family:'Archivo Black';letter-spacing:.01em;line-height:.86}
+  .zanku{top:58px;left:42px;font-size:138px}
+  .verse{top:1118px;right:40px;font-size:124px;text-align:right}
+  .glitch{color:#fff;text-shadow:-6px 3px 0 rgba(23,224,255,.9), 6px -3px 0 rgba(255,43,214,.72)}
+  .side{position:absolute;z-index:7;font-family:'Space Grotesk';font-weight:700;letter-spacing:.42em;
+    font-size:17px;writing-mode:vertical-rl;text-transform:uppercase;color:#bcd0ff}
+  .big-u{position:absolute;z-index:4;font-family:'Bungee Inline';color:transparent;
+    -webkit-text-stroke:2px rgba(150,180,255,.5);font-size:150px;left:50%;top:620px;transform:translateX(-50%)}
+  /* diagram labels */
+  .lab{position:absolute;z-index:8;font-family:'Space Grotesk';font-weight:700;font-size:16px;
+    letter-spacing:.18em;text-transform:uppercase;color:#cfe0ff}
+  .lab small{font-weight:400;letter-spacing:.14em;color:#8fa8ee;display:block;font-size:12px;margin-top:3px}
+  .dash{position:absolute;z-index:8;border-top:2px dashed rgba(170,195,255,.6)}
+  .star{position:absolute;z-index:8;color:#bcd0ff;font-size:26px}
+  .plus{position:absolute;z-index:8;color:rgba(180,200,255,.8);font-family:'Space Grotesk';font-weight:700;font-size:30px}
+  .mast{position:absolute;top:30px;left:40px;right:40px;display:flex;justify-content:space-between;
+    font-size:13px;letter-spacing:.34em;font-weight:700;text-transform:uppercase;color:#cdddff;z-index:9}
+  .foot{position:absolute;bottom:34px;left:40px;right:40px;display:flex;justify-content:space-between;
+    align-items:center;font-size:13px;letter-spacing:.26em;font-weight:700;text-transform:uppercase;color:#bcd0ff;z-index:9}
+</style></head>
+<body>
+<div id="poster">
+  <div class="fill vign"></div>
+  <div class="fill stars" id="stars"></div>
+
+  <div class="ring orbit"></div>
+  <div class="ring halo2"></div>
+  <div class="ring halo"></div>
+  <div id="ticks"></div>
+
+  <div class="planet dome"><img src="assets/proc/the-duo-blue.jpg"></div>
+  <div class="planet moon"><img src="assets/proc/can-punchy.jpg"></div>
+
+  <div class="big-u">UNIVERSE</div>
+  <img class="echo" src="assets/proc/crm-duo-blue.png">
+  <img class="hero" src="assets/proc/crm-duo-blue.png">
+
+  <div class="mast"><span>Transmission ·· 02</span><span>The ZANKUVERSE</span></div>
+
+  <div class="ttl zanku glitch" data-t="ZANKU">ZANKU</div>
+  <div class="ttl verse glitch" data-t="VERSE">VERSE</div>
+  <div class="side" style="left:30px;top:470px">ENTER&nbsp;·&nbsp;THE&nbsp;·&nbsp;ALTERNATE&nbsp;·&nbsp;CITY</div>
+
+  <!-- diagram -->
+  <div class="lab" style="right:40px;top:300px;text-align:right">PLANET&nbsp;LAGOS<small>dome · orbit 01</small></div>
+  <div class="dash" style="right:150px;top:276px;width:120px;transform:rotate(18deg)"></div>
+  <div class="lab" style="left:40px;top:260px">MOON&nbsp;/&nbsp;CANOES<small>waterline sector</small></div>
+  <div class="dash" style="left:150px;top:214px;width:90px;transform:rotate(-24deg)"></div>
+  <div class="lab" style="left:40px;bottom:250px">SUBJECT<small>Zlatan Ibile — origin point</small></div>
+  <div class="dash" style="left:210px;bottom:300px;width:130px;transform:rotate(-20deg)"></div>
+  <div class="star" style="left:860px;top:560px">✦</div>
+  <div class="star" style="left:150px;top:720px;font-size:18px">✦</div>
+  <div class="star" style="right:120px;bottom:360px;font-size:20px">✧</div>
+  <div class="plus" style="left:500px;top:150px">+</div>
+  <div class="plus" style="right:230px;top:640px">+</div>
+  <div class="plus" style="left:120px;bottom:360px">+</div>
+
+  <div class="foot"><span>6.5244°N · 3.3792°E</span><span>∞ &nbsp;LAGOS&nbsp;·&nbsp;NG&nbsp; ∞</span><span>ORBIT&nbsp;MMXXV</span></div>
+
+  <div class="fill dots"></div>
+  <div class="fill grain"></div>
+</div>
+<script>
+  const S=document.getElementById('stars');let h='';
+  let r=12345;const rnd=()=>{r=(r*1103515245+12345)&0x7fffffff;return r/0x7fffffff};
+  for(let i=0;i<140;i++){const s=rnd()*2.6+0.6;h+=`<i style="left:${rnd()*1080}px;top:${rnd()*1350}px;width:${s}px;height:${s}px;opacity:${0.3+rnd()*0.7}"></i>`}
+  S.innerHTML=h;
+  const T=document.getElementById('ticks');let t='';
+  for(let a=0;a<360;a+=15){t+=`<div class="tick" style="top:150px;transform:rotate(${a}deg)"></div>`}
+  T.innerHTML=t;
+</script>
+</body></html>

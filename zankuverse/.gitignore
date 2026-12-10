@@ -1,0 +1,4 @@
+node_modules/
+# full-res PNG renders are large; keep JPG exports + gallery board tracked
+out/c0*.png
+out/ZANKUVERSE-*.png

@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf8"><title>ZANKUVERSE 04</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#111}
+  #poster{position:relative;width:1080px;height:1350px;overflow:hidden;
+    background:#6b6660;font-family:'Barlow Condensed',sans-serif}
+  .fill{position:absolute;inset:0;pointer-events:none}
+  .wall{background:url('assets/tex/wall.jpg');background-size:cover;filter:contrast(1.08) brightness(.96)}
+  .walltint{background:#241a14;mix-blend-mode:multiply;opacity:.22}
+  .grain{background:url('assets/tex/grain.jpg');background-size:340px;mix-blend-mode:multiply;opacity:.4}
+  .splat{position:absolute;background:url('assets/tex/splatter.png') center/contain no-repeat;pointer-events:none}
+  /* paste-ups */
+  .paste{position:absolute;filter:contrast(1.1) saturate(1.1);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+  .paste img{display:block}
+  .stencil{position:absolute;filter:grayscale(1) brightness(0) contrast(1);opacity:.5;mix-blend-mode:multiply}
+  .tape{position:absolute;width:150px;height:44px;background:url('assets/tex/tape.png') center/contain no-repeat;opacity:.82;z-index:9}
+  /* hero */
+  .hero{position:absolute;right:-30px;bottom:0;height:902px;z-index:6;
+    filter:contrast(1.08) drop-shadow(0 16px 30px rgba(0,0,0,.5))}
+  /* graffiti title */
+  .graf{position:absolute;z-index:8;font-family:'Bungee';color:#ffcf1a;
+    -webkit-text-stroke:11px #150c07;paint-order:stroke fill;line-height:.9;
+    text-shadow:-5px -5px 0 rgba(255,255,255,.5), 16px 15px 0 #7a1020, 22px 21px 0 #150c07}
+  .zanku{top:150px;left:30px;font-size:172px;transform:rotate(-4deg)}
+  .verse{top:330px;left:150px;font-size:172px;transform:rotate(3deg);color:#ff3b2f;
+    text-shadow:-5px -5px 0 rgba(255,255,255,.45), 16px 15px 0 #150c07, 22px 21px 0 #7a1020}
+  .drip{position:absolute;z-index:7;background:#ffcf1a;border:5px solid #150c07;border-top:none;
+    border-radius:0 0 40% 40%}
+  .dripR{background:#ff3b2f}
+  /* stamp */
+  .stamp{position:absolute;z-index:9;font-family:'Bungee';color:#7a1020;border:7px solid #7a1020;
+    padding:6px 20px 10px;font-size:52px;transform:rotate(-13deg);opacity:.86;
+    text-transform:uppercase;letter-spacing:.04em;mix-blend-mode:multiply}
+  /* tags */
+  .mk{position:absolute;z-index:10;font-family:'Permanent Marker'}
+  .tag1{top:118px;right:60px;font-size:60px;color:#ffcf1a;transform:rotate(7deg);-webkit-text-stroke:2px #150c07}
+  .tag2{bottom:300px;left:40px;font-size:30px;color:#eee;transform:rotate(-5deg);text-shadow:2px 2px 0 #000}
+  .arrow{position:absolute;z-index:10}
+  /* header/footer bars */
+  .topbar{position:absolute;top:0;left:0;right:0;height:52px;background:#150c07;z-index:11;
+    display:flex;align-items:center;justify-content:space-between;padding:0 30px;color:#ffcf1a;
+    font-family:'Barlow Condensed';font-weight:800;text-transform:uppercase;letter-spacing:.3em;font-size:17px}
+  .botbar{position:absolute;bottom:0;left:0;right:0;height:60px;background:#150c07;z-index:11;
+    display:flex;align-items:center;justify-content:space-between;padding:0 30px;color:#f1ece2;
+    font-family:'Barlow Condensed';font-weight:700;text-transform:uppercase;letter-spacing:.2em;font-size:16px}
+  .botbar b{color:#ffcf1a;font-weight:800}
+  .cross{position:absolute;color:#ffcf1a;font-family:'Bungee';font-size:30px;z-index:10}
+</style></head>
+<body>
+<div id="poster">
+  <div class="fill wall"></div>
+  <div class="fill walltint"></div>
+
+  <!-- stencils / paste-ups -->
+  <img src="assets/proc/sta-stencil.png" style="position:absolute;left:36px;bottom:150px;width:330px;
+     opacity:.4;mix-blend-mode:multiply;transform:rotate(-1deg);z-index:4">
+  <div class="paste" style="top:88px;left:40px;width:250px;transform:rotate(-5deg)">
+     <img src="assets/proc/can-punchy.jpg" style="width:250px;height:190px;object-fit:cover">
+  </div>
+  <div class="tape" style="top:70px;left:70px;transform:rotate(-14deg)"></div>
+  <div class="tape" style="top:70px;left:210px;transform:rotate(12deg)"></div>
+
+  <div class="splat" style="right:-60px;bottom:70px;width:700px;height:700px;opacity:.6;transform:rotate(20deg)"></div>
+  <div class="splat" style="left:-160px;top:430px;width:480px;height:480px;opacity:.35"></div>
+
+  <!-- hero -->
+  <img class="hero" src="assets/proc/red-cut.png">
+
+  <!-- graffiti title -->
+  <div class="graf zanku">ZANKU</div>
+  <div class="graf verse">VERSE</div>
+  <!-- drips -->
+  <div class="drip" style="left:110px;top:300px;width:22px;height:70px"></div>
+  <div class="drip" style="left:300px;top:312px;width:18px;height:52px"></div>
+  <div class="drip" style="left:470px;top:300px;width:20px;height:86px"></div>
+  <div class="drip dripR" style="left:250px;top:500px;width:20px;height:64px"></div>
+  <div class="drip dripR" style="left:560px;top:496px;width:18px;height:92px"></div>
+  <div class="drip dripR" style="left:700px;top:492px;width:16px;height:48px"></div>
+
+  <!-- stamp + tags -->
+  <div class="stamp" style="left:70px;top:620px">TAKEOVER</div>
+  <div class="mk tag1">ZANKU!</div>
+  <div class="mk tag2">straight outta the mainland ↓</div>
+  <div class="cross" style="left:560px;top:140px">✶</div>
+  <div class="cross" style="right:150px;bottom:500px;font-size:40px">✶</div>
+
+  <!-- bars -->
+  <div class="topbar"><span>ZANKU ·· SYSTEM</span><span>LAGOS / NG</span></div>
+  <div class="botbar"><span>ZLATAN&nbsp;<b>IBILE</b></span><span>THE&nbsp;WALL&nbsp;SPEAKS</span><span><b>NO.04</b></span></div>
+
+  <div class="fill grain"></div>
+</div>
+</body></html>

@@ -1,0 +1,100 @@
+<!doctype html><html><head><meta charset="utf8"><title>ZANKUVERSE 05</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#111}
+  #poster{position:relative;width:1080px;height:1350px;overflow:hidden;
+    background:#d9cbb0;font-family:'Space Grotesk',sans-serif;color:#1a1612}
+  .fill{position:absolute;inset:0;pointer-events:none}
+  .kraft{background:url('assets/tex/paper-kraft.jpg');background-size:cover;filter:contrast(1.04)}
+  .grain{background:url('assets/tex/grain.jpg');background-size:320px;mix-blend-mode:multiply;opacity:.32}
+  .dots{background:url('assets/tex/dots.png');background-size:230px;mix-blend-mode:multiply;opacity:.12}
+  /* torn blocks */
+  .block{position:absolute;filter:url(#torn2)}
+  .red{background:#d7262b}.blue{background:#123c9c}.ink{background:#15110d}.cream{background:#f3ecdb}
+  /* photo fragments (torn) */
+  .frag{position:absolute;filter:url(#torn2) contrast(1.06);box-shadow:4px 6px 0 rgba(21,17,13,.25)}
+  .frag img{display:block;object-fit:cover}
+  .tapep{position:absolute;width:150px;height:44px;background:url('assets/tex/tape.png') center/contain no-repeat;opacity:.8;z-index:30}
+  /* hero */
+  .heroback{position:absolute;filter:url(#torn2)}
+  .hero{position:absolute;z-index:20;filter:contrast(1.05) saturate(1.05) drop-shadow(5px 8px 0 rgba(21,17,13,.3))}
+  .inset{position:absolute;z-index:22;filter:url(#torn2) contrast(1.08);box-shadow:5px 6px 0 rgba(21,17,13,.3)}
+  /* ransom title */
+  .ransom{position:absolute;z-index:28;display:flex;gap:7px;align-items:flex-end}
+  .scrap{display:inline-block;line-height:.8;padding:6px 12px 10px;box-shadow:4px 5px 0 rgba(21,17,13,.4)}
+  /* doodles */
+  .doodle{position:absolute;z-index:27;fill:none;stroke:#15110d;stroke-width:5;stroke-linecap:round}
+  .dred{stroke:#d7262b}.dblue{stroke:#123c9c}
+  .mk{position:absolute;z-index:29;font-family:'Permanent Marker';color:#15110d}
+  .cross{position:absolute;z-index:27;width:22px;height:22px}
+  .cross:before,.cross:after{content:'';position:absolute;background:#15110d}
+  .cross:before{left:10px;top:0;width:2px;height:22px}.cross:after{top:10px;left:0;height:2px;width:22px}
+  .foot{position:absolute;left:36px;right:36px;bottom:26px;display:flex;justify-content:space-between;
+    align-items:center;z-index:30;font-size:13px;letter-spacing:.24em;font-weight:700;text-transform:uppercase}
+  .stamp{position:absolute;z-index:29;border:5px solid #d7262b;color:#d7262b;font-family:'Barlow Condensed';
+    font-weight:800;text-transform:uppercase;padding:4px 14px 7px;font-size:34px;transform:rotate(-8deg);
+    letter-spacing:.06em;opacity:.9;mix-blend-mode:multiply}
+</style></head>
+<body>
+<svg width="0" height="0"><filter id="torn2"><feTurbulence type="fractalNoise" baseFrequency="0.014 0.028" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<div id="poster">
+  <div class="fill kraft"></div>
+
+  <!-- color-block anchors -->
+  <div class="block blue" style="left:60px;top:250px;width:540px;height:830px;transform:rotate(-2deg)"></div>
+  <div class="block red" style="right:-30px;top:150px;width:360px;height:300px;transform:rotate(4deg)"></div>
+  <div class="block ink" style="right:60px;bottom:140px;width:420px;height:230px;transform:rotate(-2deg)"></div>
+
+  <!-- lagos fragments -->
+  <div class="frag" style="left:40px;top:120px;transform:rotate(-4deg)"><img src="assets/proc/sky-mono.jpg" style="width:300px;height:160px"></div>
+  <div class="frag" style="right:36px;top:120px;transform:rotate(5deg)"><img src="assets/proc/can-punchy.jpg" style="width:330px;height:250px"></div>
+  <div class="frag" style="right:70px;bottom:150px;transform:rotate(-2deg)"><img src="assets/proc/sta-duo-blue.jpg" style="width:300px;height:210px"></div>
+  <div class="frag" style="left:40px;bottom:120px;transform:rotate(3deg)"><img src="assets/proc/the-mono.jpg" style="width:250px;height:180px"></div>
+  <div class="tapep" style="right:120px;top:96px;transform:rotate(-12deg)"></div>
+  <div class="tapep" style="left:70px;bottom:90px;transform:rotate(9deg)"></div>
+
+  <!-- hero + second portrait -->
+  <img class="hero" src="assets/proc/crm-cut.png" style="left:110px;bottom:-10px;height:1010px">
+  <div class="inset" style="right:40px;top:470px;transform:rotate(3deg)"><img src="assets/proc/red-duo.png" style="width:270px;height:405px;object-fit:cover"></div>
+
+  <!-- ransom title -->
+  <div class="ransom" style="left:40px;top:40px">
+    <span class="scrap" style="background:#15110d;color:#f3ecdb;font-family:'Anton';font-size:92px;transform:rotate(-4deg)">Z</span>
+    <span class="scrap" style="background:#d7262b;color:#fff;font-family:'Archivo Black';font-size:74px;transform:rotate(3deg)">A</span>
+    <span class="scrap" style="background:#f3ecdb;color:#15110d;font-family:'Bungee';font-size:66px;transform:rotate(-2deg)">N</span>
+    <span class="scrap" style="background:#123c9c;color:#fff;font-family:'Anton';font-size:90px;transform:rotate(4deg)">K</span>
+    <span class="scrap" style="background:#f3b61e;color:#15110d;font-family:'Archivo Black';font-size:70px;transform:rotate(-3deg)">U</span>
+  </div>
+  <div class="ransom" style="left:470px;top:150px">
+    <span class="scrap" style="background:#d7262b;color:#fff;font-family:'Bungee';font-size:62px;transform:rotate(5deg)">V</span>
+    <span class="scrap" style="background:#15110d;color:#f3ecdb;font-family:'Archivo Black';font-size:72px;transform:rotate(-3deg)">E</span>
+    <span class="scrap" style="background:#f3ecdb;color:#d7262b;font-family:'Anton';font-size:92px;transform:rotate(2deg)">R</span>
+    <span class="scrap" style="background:#123c9c;color:#fff;font-family:'Bungee';font-size:60px;transform:rotate(-4deg)">S</span>
+    <span class="scrap" style="background:#f3b61e;color:#15110d;font-family:'Anton';font-size:90px;transform:rotate(3deg)">E</span>
+  </div>
+
+  <!-- doodles -->
+  <svg class="doodle" style="left:560px;top:560px;width:320px;height:200px" viewBox="0 0 320 200">
+    <ellipse class="dred" cx="160" cy="100" rx="150" ry="86" stroke-width="6"/></svg>
+  <svg class="doodle" style="left:300px;top:560px;width:180px;height:160px" viewBox="0 0 180 160">
+    <path d="M20,20 C120,30 60,110 150,120" stroke-width="6"/>
+    <path d="M150,120 l-26,-4 m26,4 l-10,-24" stroke-width="6"/></svg>
+  <svg class="doodle dblue" style="right:40px;bottom:380px;width:160px;height:120px" viewBox="0 0 160 120">
+    <path d="M10,60 q40,-50 80,-10 q30,30 60,-20" stroke-width="7"/></svg>
+  <svg class="doodle" style="left:120px;top:250px;width:120px;height:120px" viewBox="0 0 120 120">
+    <g stroke-width="6"><line x1="60" y1="8" x2="60" y2="112"/><line x1="8" y1="60" x2="112" y2="60"/>
+     <line x1="22" y1="22" x2="98" y2="98"/><line x1="98" y1="22" x2="22" y2="98"/></g></svg>
+  <div class="mk" style="left:600px;top:600px;font-size:40px;color:#d7262b;transform:rotate(-6deg)">ZANKU!</div>
+  <div class="mk" style="left:70px;top:900px;font-size:24px;transform:rotate(-3deg)">straight from Lagos ✶</div>
+  <div class="stamp" style="left:120px;top:1060px">Mixed · Media</div>
+  <div class="cross" style="left:500px;top:470px"></div>
+  <div class="cross" style="right:330px;bottom:430px"></div>
+
+  <div class="foot"><span>ZANKUVERSE&nbsp;·&nbsp;Nº05</span><span>★ CULTURE&nbsp;COLLAGE ★</span><span>Zlatan&nbsp;Ibile&nbsp;/&nbsp;Lagos</span></div>
+
+  <div class="fill dots"></div>
+  <div class="fill grain"></div>
+</div>
+</body></html>
