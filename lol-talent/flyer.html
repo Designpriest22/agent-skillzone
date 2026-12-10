@@ -14,6 +14,7 @@ html, body { margin: 0; background: #000; }
 .c { left: 0; right: 0; text-align: center; white-space: nowrap; }
 .bokeh { position: absolute; border-radius: 50%; background: #fff; filter: blur(5px); }
 #haze { position: absolute; left: 0; right: 0; top: 0; height: 1100px; background: radial-gradient(60% 40% at 50% 0%, rgba(255,255,255,.12), rgba(255,255,255,0) 70%); }
+#nameWrap { z-index: 0; }
 #name { font-family: Anton; text-transform: uppercase; line-height: .92; letter-spacing: 2px; color: transparent;
   background: linear-gradient(170deg, #FAFAFA 0%, #E2E2E2 38%, #F6F6F6 52%, #D4D4D4 70%, #EFEFEF 100%);
   -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 6px 16px rgba(0,0,0,.45)); }
@@ -82,16 +83,17 @@ function setName(t) {
     n.innerHTML = `${best[1]}<br>${best[2]}`; size = best[0];
   } else n.textContent = t;
   n.style.fontSize = size + 'px';
-  return n.getBoundingClientRect().bottom;
+  const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom };
 }
 window.ready = document.fonts.load('100px Anton').then(() => Promise.all(['200 40px Oswald', '500 40px Oswald', '40px Bebas', '500 40px Mont', '700 40px Mont'].map(f => document.fonts.load(f))))
   .then(() => {
-    const nameBottom = setName(T.name);
+    const nb = setName(T.name), nameH = nb.bottom - nb.top;
     const img = document.getElementById('pimg');
     return new Promise(r => { img.onload = r; img.src = `assets/cut/${T.img}.png`; }).then(() => {
       // frame the person: head just under the name, upper body down behind the logo, fading into the floor
       const w = img.naturalWidth, h = img.naturalHeight, visH = Math.min(h, w * 1.3);
-      const top = Math.max(330, nameBottom - 90), avail = 1720 - top;
+      // head rises into the name: the top of the cut-out sits ~45% up the name's last line, like the headline flyer
+      const lastLine = nameH > 300 ? nameH / 2 : nameH, top = Math.max(150, nb.bottom - lastLine * (lastLine > 220 ? .78 : .62)), avail = 1720 - top;
       const s = Math.min(1060 / w, avail / visH);
       const ph = document.getElementById('photo'); ph.style.width = w * s + 'px'; ph.style.left = (800 - w * s / 2) + 'px'; ph.style.top = top + 'px';
       ph.style.height = Math.min(h * s, avail + 60) + 'px'; ph.style.overflow = 'hidden'; ph.style.setProperty('--fade', '70%');
