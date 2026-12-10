@@ -4,10 +4,11 @@
 **Event:** Live Out Loud Music Festival 2026 · Eagle Square, Abuja · Sun 13 Dec 2026 · Tier 2
 **Slots:** A09 (Event Arena · 40×10 ft / 400 ft²) + V12 (Validation Point · 39×10 ft / 390 ft²)
 
-Open **`index.html`** for the full presentation + production deck.
+Open **`index.html`** for the full presentation + production deck, and **`rfi.html`** for the printable production RFI.
 
 ## What's inside
-- `index.html` — the complete deck: creative proposal, site key-plan, A09 elevation/plan/3D, V12 elevation, reference interpretation, lighting, production schedule, installation guide, QC + discrepancy report.
+- `index.html` — the complete deck: creative proposal, site key-plan, A09 elevation/plan/3D, V12 elevation, reference interpretation, lighting, production schedule, installation guide, **flush zero-projection fallback (Fig. 6)**, QC + discrepancy report, and the **production RFI**.
+- `rfi.html` — standalone, print-ready Request for Information: 9 questions production must answer before fabrication, with response + sign-off lines.
 - `artwork/A09_UnitedNigeria_ExperienceWall_40x10.svg` — print-ready proof, 40×10 ft, AR 4.00:1.
 - `artwork/V12_UnitedNigeria_AccreditationWall_39x10.svg` — print-ready proof, 39×10 ft, AR 3.90:1.
 - `assets/` — official United Nigeria logo (used as supplied, never redrawn) + the four reference images.
