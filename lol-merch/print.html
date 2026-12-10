@@ -1,0 +1,74 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL merch print artwork</title>
+<style>
+@font-face { font-family: "BSD"; src: url(assets/fonts/big-shoulders-display-latin-600-normal.woff2); font-weight: 600; }
+@font-face { font-family: "BSD"; src: url(assets/fonts/big-shoulders-display-latin-800-normal.woff2); font-weight: 800; }
+@font-face { font-family: "BSD"; src: url(assets/fonts/big-shoulders-display-latin-900-normal.woff2); font-weight: 900; }
+@page { margin: 0; }
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+#a { display: block; }
+#a svg { display: block; }
+</style>
+<script src="merch.js"></script></head>
+<body><div id="a"></div>
+<script>
+// One print placement, drawn in garment units (the 1000 x 1200 mockup grid) at its exact position on the garment.
+// print.html?g=tee&c=onyx&p=crest|chest|nape|number|tag[&vb=x,y,w,h&w=<css width>]
+// Production changes vs the mockup: flat artwork (no satin, raise or gloss), the number's gap
+// outline is knocked out to the garment so it needs no garment-matched ink, and the logo is the print-res file.
+const { CW, G, crest, NUM } = MERCH;
+const q = new URLSearchParams(location.search);
+const g = q.get('g') || 'tee', c = q.get('c') || 'onyx', p = q.get('p') || 'crest', S = G[g], cw = CW[c];
+const LOGO_PRINT = 'assets/lol-logo-print.png', LOGO_PRINT_AR = 970 / 1065;
+
+function numberKO(cx, top, height) {
+  const n = cw.num, s = height / NUM.NUM_H, x0 = cx - (NUM.NUM_W * s) / 2;
+  const d = `<path d="${NUM.ONE}" transform="translate(-12 0)"/><path d="${NUM.THREE}" transform="translate(74 0)"/>`;
+  return `<g transform="translate(${x0} ${top}) scale(${s})">
+    <defs><clipPath id="dc">${d}</clipPath>
+      <pattern id="pin" patternUnits="userSpaceOnUse" width="6" height="6"><rect width="6" height="1.3" fill="${n.stripes || '#000'}"/></pattern>
+      <mask id="ko" maskUnits="userSpaceOnUse" x="-100" y="-100" width="400" height="400"><rect x="-100" y="-100" width="400" height="400" fill="#fff"/>
+        <g fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="miter">${d}</g><g fill="#fff">${d}</g></mask></defs>
+    <g mask="url(#ko)">
+      <g transform="translate(3.2 4.2)" fill="${n.shadow}" stroke="${n.shadow}" stroke-width="12" stroke-linejoin="miter">${d}</g>
+      <g fill="${n.line}" stroke="${n.line}" stroke-width="12" stroke-linejoin="miter">${d}</g>
+    </g>
+    <g fill="${n.fill}">${d}</g>
+    ${n.stripes ? `<g clip-path="url(#dc)"><rect x="-20" y="0" width="220" height="160" fill="url(#pin)"/></g>` : ''}
+    <g clip-path="url(#dc)" fill="none">
+      <g stroke="${n.stitch}" stroke-width="9" stroke-dasharray="1.6 1.4">${d}</g>
+      <g stroke="${n.fill}" stroke-width="5.4">${d}</g>
+      ${n.stripes ? `<g stroke="url(#pin)" stroke-width="5.4">${d}</g>` : ''}
+    </g></g>`;
+}
+function layeredKO(text, x, y, size, ls) {
+  const n = cw.num, base = `x="${x}" y="${y}" text-anchor="middle" font-family="BSD" font-weight="900" font-size="${size}" letter-spacing="${ls}"`;
+  return `<defs><mask id="kot" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1200"><rect width="1000" height="1200" fill="#fff"/>
+      <text ${base} fill="#000" stroke="#000" stroke-width="${size * 0.065}" stroke-linejoin="miter">${text}</text><text ${base} fill="#fff">${text}</text></mask></defs>
+    <text ${base} fill="${n.line}" stroke="${n.line}" stroke-width="${size * 0.13}" stroke-linejoin="miter" mask="url(#kot)">${text}</text>
+    <text ${base} fill="${n.fill}">${text}</text>`;
+}
+const accent = cw.dark ? cw.accent : cw.trim;
+const PIECES = {
+  crest: () => { const r = S.crestFront; return crest(r.cx, r.top, r.w, cw, 'print', 'p'); },
+  chest: () => `<text x="360" y="352" text-anchor="middle" font-family="BSD" font-weight="800" font-size="24" letter-spacing="5" fill="${accent}">LOL FEST</text>
+      <text x="360" y="378" text-anchor="middle" font-family="BSD" font-weight="600" font-size="15" letter-spacing="6" fill="${accent}">ABUJA · 2026</text>`,
+  nape: () => `<text x="500" y="${S.nape}" text-anchor="middle" font-family="BSD" font-weight="800" font-size="22" letter-spacing="7" fill="${cw.text}">LOL FEST 2026</text>`,
+  number: () => layeredKO('DEC', 500, S.dec, 78, 22) + numberKO(S.numBack.cx, S.numBack.top, S.numBack.h),
+  tag: () => `<g transform="translate(${S.jock.x} ${S.jock.y})"><rect width="92" height="54" rx="3" fill="#13100E"/><rect x="3.5" y="3.5" width="85" height="47" rx="2" fill="none" stroke="#E7B064" stroke-width="1.2" stroke-dasharray="2 1.6"/>
+      <text x="46" y="21" text-anchor="middle" font-family="BSD" font-weight="800" font-size="12" letter-spacing="1.6" fill="#E7B064">OFFICIAL</text>
+      <text x="46" y="35" text-anchor="middle" font-family="BSD" font-weight="600" font-size="9.5" letter-spacing="1.4" fill="#F2EFE8">MERCHANDISE</text>
+      <text x="46" y="46" text-anchor="middle" font-family="BSD" font-weight="600" font-size="7.5" letter-spacing="1.2" fill="#BDB6AA">LOL FEST · ABUJA</text></g>`,
+};
+const vb = (q.get('vb') || '0,0,1000,1200').split(',').map(Number), w = q.get('w') || (vb[2] * 3 + 'px');
+const h = w.endsWith('mm') ? (parseFloat(w) * vb[3] / vb[2]) + 'mm' : (parseFloat(w) * vb[3] / vb[2]) + 'px';
+document.getElementById('a').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" style="width:${w};height:${h}" overflow="hidden">${PIECES[p]()}</svg>`;
+// swap the mockup logo for the print-res logo, same width, its own aspect ratio, same centre
+for (const im of document.querySelectorAll('image')) {
+  const lw = +im.getAttribute('width'), lh = +im.getAttribute('height'), nh = lw * LOGO_PRINT_AR;
+  im.setAttribute('href', LOGO_PRINT); im.setAttribute('height', nh); im.setAttribute('y', +im.getAttribute('y') - (nh - lh) / 2);
+}
+window.ready = Promise.all(['900 40px BSD', '800 20px BSD', '600 20px BSD'].map(f => document.fonts.load(f)))
+  .then(() => Promise.all([...document.querySelectorAll('image')].map(i => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = i.getAttribute('href'); }))))
+  .then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+</script></body></html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LOL talent flyer</title>
+<style>
+@font-face { font-family: "Anton"; src: url(assets/fonts/anton-latin-400-normal.woff2); }
+@font-face { font-family: "Bebas"; src: url(assets/fonts/bebas-neue-latin-400-normal.woff2); }
+@font-face { font-family: "Oswald"; src: url(assets/fonts/oswald-latin-200-normal.woff2); font-weight: 200; }
+@font-face { font-family: "Oswald"; src: url(assets/fonts/oswald-latin-500-normal.woff2); font-weight: 500; }
+@font-face { font-family: "Mont"; src: url(assets/fonts/montserrat-latin-500-normal.woff2); font-weight: 500; }
+@font-face { font-family: "Mont"; src: url(assets/fonts/montserrat-latin-700-normal.woff2); font-weight: 700; }
+html, body { margin: 0; background: #000; }
+#f { position: relative; width: 1600px; height: 2000px; overflow: hidden; color: #F2ECE6;
+  background: radial-gradient(70% 45% at 50% 30%, #3A3A3A 0%, #222 45%, #151515 75%, #0E0E0E 100%); }
+.a { position: absolute; }
+.c { left: 0; right: 0; text-align: center; white-space: nowrap; }
+.bokeh { position: absolute; border-radius: 50%; background: #fff; filter: blur(5px); }
+#haze { position: absolute; left: 0; right: 0; top: 0; height: 1100px; background: radial-gradient(60% 40% at 50% 0%, rgba(255,255,255,.12), rgba(255,255,255,0) 70%); }
+#stage { position: absolute; left: 0; top: 0; width: 1600px; height: 2000px; }
+#nameWrap { z-index: 0; }
+#f.story { height: 2844px; background: radial-gradient(70% 34% at 50% 34%, #3A3A3A 0%, #222 45%, #151515 75%, #0E0E0E 100%); }
+#f.story #stage { top: 422px; }
+#f.story #floor { bottom: -422px; }
+#f.story #haze { height: 1500px; }
+#name { font-family: Anton; text-transform: uppercase; line-height: .92; letter-spacing: 2px; color: transparent;
+  background: linear-gradient(170deg, #FAFAFA 0%, #E2E2E2 38%, #F6F6F6 52%, #D4D4D4 70%, #EFEFEF 100%);
+  -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 6px 16px rgba(0,0,0,.45)); }
+svg.side { position: absolute; left: 0; top: 0; width: 1600px; height: 2000px; overflow: visible; }
+#sideL { z-index: 0; }   /* LIVE / ABUJA sit behind the talent */
+#sideR { z-index: 3; filter: drop-shadow(0 4px 18px rgba(0,0,0,.55)); }   /* 13 DEC stays in front */
+#photo { z-index: 1; } #floor { z-index: 2; } #logo, #tix, #venue, .row { z-index: 4; }
+#live { font-family: Oswald; font-weight: 200; font-size: 290px; line-height: .78; color: #F2E4D8; letter-spacing: 6px; }
+#abuja { font-family: Oswald; font-weight: 500; font-size: 140px; line-height: .8; color: #E8561B; letter-spacing: 1px; }
+.date { font-family: Bebas; color: #F2ECE6; text-align: right; line-height: .8; }
+#photo { position: absolute; -webkit-mask-image: linear-gradient(#000 0%, #000 var(--fade, 72%), rgba(0,0,0,0) 100%); mask-image: linear-gradient(#000 0%, #000 var(--fade, 72%), rgba(0,0,0,0) 100%); }
+#photo img { display: block; width: 100%; filter: contrast(1.04); }
+#floor { position: absolute; left: 0; right: 0; top: 1380px; bottom: 0; background: linear-gradient(rgba(17,17,17,0), rgba(17,17,17,.82) 38%, #121212 60%); }
+#tix { top: 1600px; font-family: Mont; font-weight: 500; font-size: 54px; letter-spacing: 3px; }
+#tix b { font-weight: 700; letter-spacing: 2px; margin-left: 26px; }
+#venue { top: 1670px; font-family: Oswald; font-weight: 500; font-size: 64px; letter-spacing: 15px; color: #C9A27F; }
+.row { position: absolute; left: 150px; right: 150px; display: flex; align-items: center; justify-content: space-between; }
+.row img { display: block; object-fit: contain; }
+#grain { position: absolute; inset: 0; opacity: .08; pointer-events: none; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); }
+</style></head>
+<body><div id="f">
+  <div id="haze"></div>
+  <div id="stage">
+  <div id="lights"></div>
+  <div class="a c" id="nameWrap" style="top:80px"><span id="name"></span></div>
+  <svg class="side" id="sideL"></svg>
+  <svg class="side" id="sideR"></svg>
+  <div id="photo"><img id="pimg"></div>
+  <div id="floor"></div>
+  <img class="a" id="logo" src="assets/lol-logo@3x.png" style="left:605px;top:1192px;width:390px">
+  <div class="a c" id="tix">GET TICKETS AT<b>WIZKID.TIX.AFRICA</b></div>
+  <div class="a c" id="venue">EAGLE SQUARE, ABUJA</div>
+  <div class="row" id="r1" style="top:1755px;height:78px"></div>
+  <div class="row" id="r2" style="top:1858px;height:86px;left:250px;right:250px"></div>
+  </div>
+  <div id="grain"></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const T = { name: q.get('name') || 'DJ ROOMIE', img: q.get('img') || 'dj-roomie' };
+if (q.get('fmt') === 'story') document.getElementById('f').classList.add('story');
+// stadium lights: two soft arcs of bokeh, like the headline flyer
+let L = '';
+for (const s of [-1, 1]) for (let i = 0; i < 16; i++) {
+  const k = i / 15, x = 800 + s * (380 + k * 520), y = 470 + Math.pow(k, 1.7) * 330 + (i % 2) * 14, r = 7 + k * 11;
+  L += `<div class="bokeh" style="left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px;opacity:${.08 + .22 * k}"></div>`;
+  if (i % 3 === 0) L += `<div class="bokeh" style="left:${x - r * 1.4}px;top:${y + 420 + k * 60}px;width:${2.8 * r}px;height:${2.8 * r}px;opacity:${.05 + .1 * k};filter:blur(9px)"></div>`;
+}
+document.getElementById('lights').innerHTML = L;
+// sponsor strip, in the headline flyer's order
+const SP = [['01-hennessy', 'coca'], ['03-coca-cola'], ['02-heineken'], ['04-desperados'], ['05-best'], ['06-axe'], ['07-lords-gin'], ['08-transcorp-hotels']];
+const SP2 = ['09-vodi-group', '10-united-nigeria', '11-trace', '12-square-meter', '13-nova-flair', '14-beat-fm', '15-soundcity'];
+const H1 = { '01-hennessy': [150, 46], '03-coca-cola': [74, 74], '02-heineken': [118, 66], '04-desperados': [104, 62], '05-best': [140, 60], '06-axe': [120, 34], '07-lords-gin': [66, 82], '08-transcorp-hotels': [218, 42] };
+const H2 = { '09-vodi-group': [70, 64], '10-united-nigeria': [138, 68], '11-trace': [124, 36], '12-square-meter': [160, 60], '13-nova-flair': [196, 68], '14-beat-fm': [70, 66], '15-soundcity': [62, 86] };
+document.getElementById('r1').innerHTML = SP.map(([s]) => `<img src="assets/sponsors/${s}.png" style="max-width:${H1[s][0]}px;max-height:${H1[s][1]}px">`).join('');
+document.getElementById('r2').innerHTML = SP2.map(s => `<img src="assets/sponsors/${s}.png" style="max-width:${H2[s][0]}px;max-height:${H2[s][1]}px">`).join('');
+
+const cv = document.createElement('canvas').getContext('2d');
+// LIVE / ABUJA and 13 / DEC set by their ink (not their text boxes): equal side margins,
+// LIVE's top on 13's top, ABUJA's baseline on DEC's baseline, flush left and flush right
+function ink(text, font, ls = 0) { cv.font = font; cv.letterSpacing = ls + 'px'; const m = cv.measureText(text);
+  return { left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent }; }
+function setSide() {
+  const M = 140, TOP = 482, GAP_R = 26;
+  const F = { live: ['200 290px Oswald', 4, '#F2E4D8'], abuja: ['500 140px Oswald', 2, '#E8561B'], d: ['250px Bebas', 0, '#F2ECE6'] };
+  const i13 = ink('13', F.d[0]), iDec = ink('DEC', F.d[0]), iLive = ink('LIVE', F.live[0], F.live[1]), iAb = ink('ABUJA', F.abuja[0], F.abuja[1]);
+  const b13 = TOP + i13.asc, bDec = b13 + i13.desc + GAP_R + iDec.asc, bLive = TOP + iLive.asc, bAb = bDec;
+  const t = (x, y, str, [font, ls, fill], anchorRight) => { const m = font.match(/^(?:(\d+) )?(\d+)px (.+)$/);
+    return `<text x="${x}" y="${y}" font-family="${m[3]}" font-weight="${m[1] || 400}" font-size="${m[2]}" letter-spacing="${ls}" fill="${fill}" ${anchorRight ? 'text-anchor="end"' : ''}>${str}</text>`; };
+  document.getElementById('sideL').innerHTML = t(M + iLive.left, bLive, 'LIVE', F.live) + t(M + iAb.left, bAb, 'ABUJA', F.abuja);
+  // text-anchor end measures the advance, so pull each line right by its trailing side bearing
+  const adv = (s, f) => { cv.font = f[0]; cv.letterSpacing = f[1] + 'px'; return cv.measureText(s).width; };
+  const xr = (s, i, f) => 1600 - M + (adv(s, f) - i.right);
+  document.getElementById('sideR').innerHTML = t(xr('13', i13, F.d), b13, '13', F.d, 1) + t(xr('DEC', iDec, F.d), bDec, 'DEC', F.d, 1);
+}
+const widthAt = (t, px) => { cv.font = `${px}px Anton`; return cv.measureText(t).width + 2 * (t.length - 1); };
+function setName(t) {
+  const n = document.getElementById('name'), maxW = 1330;
+  let size = Math.min(380, maxW / (widthAt(t, 100) / 100));
+  const words = t.split(' ');
+  if (size < 175 && words.length > 1) {          // long names go on two balanced lines
+    let best = null;
+    for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const s = Math.min(210, maxW / (Math.max(widthAt(a, 100), widthAt(b, 100)) / 100)); if (!best || s > best[0]) best = [s, a, b]; }
+    n.innerHTML = `${best[1]}<br>${best[2]}`; size = best[0];
+  } else n.textContent = t;
+  n.style.fontSize = size + 'px';
+  const r = n.getBoundingClientRect(), o = document.getElementById('stage').getBoundingClientRect().top;   // stage coordinates
+  return { top: r.top - o, bottom: r.bottom - o };
+}
+window.ready = document.fonts.load('100px Anton').then(() => Promise.all(['200 40px Oswald', '500 40px Oswald', '40px Bebas', '500 40px Mont', '700 40px Mont'].map(f => document.fonts.load(f))))
+  .then(() => {
+    const nb = setName(T.name), nameH = nb.bottom - nb.top;
+    setSide();
+    const img = document.getElementById('pimg');
+    return new Promise(r => { img.onload = r; img.src = `assets/cut/${T.img}.png`; }).then(() => {
+      // frame the person: head just under the name, upper body down behind the logo, fading into the floor
+      const w = img.naturalWidth, h = img.naturalHeight, visH = Math.min(h, w * 1.3);
+      // head rises into the name: the top of the cut-out sits ~45% up the name's last line, like the headline flyer
+      const lastLine = nameH > 300 ? nameH / 2 : nameH, top = Math.max(150, nb.bottom - lastLine * (lastLine > 220 ? .78 : .62)), avail = 1720 - top;
+      const s = Math.min(1060 / w, avail / visH);
+      const ph = document.getElementById('photo'); ph.style.width = w * s + 'px'; ph.style.left = (800 - w * s / 2) + 'px'; ph.style.top = top + 'px';
+      ph.style.height = Math.min(h * s, avail + 60) + 'px'; ph.style.overflow = 'hidden'; ph.style.setProperty('--fade', '70%');
+    });
+  }).then(() => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))));
+</script></body></html>
