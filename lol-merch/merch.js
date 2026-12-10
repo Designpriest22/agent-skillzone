@@ -231,5 +231,5 @@ function shade(hex, f) {
   return '#' + [m(r), m(g), m(b)].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
-window.MERCH = { CW, G, garmentSVG, number13, crest, layered };
+window.MERCH = { CW, G, garmentSVG, number13, crest, layered, NUM: { ONE, THREE, NUM_W, NUM_H }, LOGO_AR };
 })();

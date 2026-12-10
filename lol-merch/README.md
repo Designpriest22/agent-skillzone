@@ -24,3 +24,19 @@ node render.mjs && node board.mjs     # needs Playwright + Chromium
 ```
 
 To change a colourway, edit `CW` in `merch.js`. To move a print, edit the `crestFront` and `numBack` values on each garment in `G`.
+
+## Print files (`out/print/`, git-ignored, regenerate)
+Production artwork for every print placement in every colourway, at actual size for size L (1 grid unit = 1.05 mm):
+- `<colourway>/<garment>/LOLFEST26_<GARMENT>_<COLOURWAY>_<PLACEMENT>_<W>x<H>mm.png`: 300 dpi with a transparent background.
+- The same names as `.pdf`: vector, at actual size.
+- `LOLFEST26_HEM-TAG_99x59mm.png/.pdf`: the woven hem tag.
+- `LOLFEST26_PRINT-SPEC.pdf`: sizes, positions from the HPS, methods, colours and size grading.
+
+Differences from the mockups:
+- The artwork is flat: no satin, raise or gloss effects.
+- The outline gap on the numbers and DEC is knocked out to the garment colour.
+- The logo is `assets/lol-logo-print.png`, the official 3× web logo upscaled 2.5×. Replace it with the master vector logo before production.
+
+```
+node print.mjs && node spec.mjs
+```

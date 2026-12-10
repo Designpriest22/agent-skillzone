@@ -14,7 +14,12 @@ html, body { margin: 0; background: #000; }
 .c { left: 0; right: 0; text-align: center; white-space: nowrap; }
 .bokeh { position: absolute; border-radius: 50%; background: #fff; filter: blur(5px); }
 #haze { position: absolute; left: 0; right: 0; top: 0; height: 1100px; background: radial-gradient(60% 40% at 50% 0%, rgba(255,255,255,.12), rgba(255,255,255,0) 70%); }
+#stage { position: absolute; left: 0; top: 0; width: 1600px; height: 2000px; }
 #nameWrap { z-index: 0; }
+#f.story { height: 2844px; background: radial-gradient(70% 34% at 50% 34%, #3A3A3A 0%, #222 45%, #151515 75%, #0E0E0E 100%); }
+#f.story #stage { top: 422px; }
+#f.story #floor { bottom: -422px; }
+#f.story #haze { height: 1500px; }
 #name { font-family: Anton; text-transform: uppercase; line-height: .92; letter-spacing: 2px; color: transparent;
   background: linear-gradient(170deg, #FAFAFA 0%, #E2E2E2 38%, #F6F6F6 52%, #D4D4D4 70%, #EFEFEF 100%);
   -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 6px 16px rgba(0,0,0,.45)); }
@@ -38,6 +43,7 @@ svg.side { position: absolute; left: 0; top: 0; width: 1600px; height: 2000px; o
 </style></head>
 <body><div id="f">
   <div id="haze"></div>
+  <div id="stage">
   <div id="lights"></div>
   <div class="a c" id="nameWrap" style="top:80px"><span id="name"></span></div>
   <svg class="side" id="sideL"></svg>
@@ -49,11 +55,13 @@ svg.side { position: absolute; left: 0; top: 0; width: 1600px; height: 2000px; o
   <div class="a c" id="venue">EAGLE SQUARE, ABUJA</div>
   <div class="row" id="r1" style="top:1755px;height:78px"></div>
   <div class="row" id="r2" style="top:1858px;height:86px;left:250px;right:250px"></div>
+  </div>
   <div id="grain"></div>
 </div>
 <script>
 const q = new URLSearchParams(location.search);
 const T = { name: q.get('name') || 'DJ ROOMIE', img: q.get('img') || 'dj-roomie' };
+if (q.get('fmt') === 'story') document.getElementById('f').classList.add('story');
 // stadium lights: two soft arcs of bokeh, like the headline flyer
 let L = '';
 for (const s of [-1, 1]) for (let i = 0; i < 16; i++) {
@@ -100,7 +108,8 @@ function setName(t) {
     n.innerHTML = `${best[1]}<br>${best[2]}`; size = best[0];
   } else n.textContent = t;
   n.style.fontSize = size + 'px';
-  const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom };
+  const r = n.getBoundingClientRect(), o = document.getElementById('stage').getBoundingClientRect().top;   // stage coordinates
+  return { top: r.top - o, bottom: r.bottom - o };
 }
 window.ready = document.fonts.load('100px Anton').then(() => Promise.all(['200 40px Oswald', '500 40px Oswald', '40px Bebas', '500 40px Mont', '700 40px Mont'].map(f => document.fonts.load(f))))
   .then(() => {
