@@ -4,7 +4,7 @@
 **Event:** Live Out Loud Music Festival 2026 · Eagle Square, Abuja · Sun 13 Dec 2026 · Tier 2
 **Slots:** A09 (Event Arena · 40×10 ft / 400 ft²) + V12 (Validation Point · 39×10 ft / 390 ft²)
 
-Open **`index.html`** for the full presentation + production deck, and **`rfi.html`** for the printable production RFI.
+Open **`document.html`** for the simplified 5-page document (Cover · A09 · V12 · Artwork · Schedule — A4 landscape, print-ready), **`index.html`** for the full deck, and **`rfi.html`** for the production RFI.
 
 ## What's inside
 - `index.html` — the complete deck: creative proposal, site key-plan, A09 elevation/plan/3D, V12 elevation, reference interpretation, lighting, production schedule, installation guide, **flush zero-projection fallback (Fig. 6)**, QC + discrepancy report, and the **production RFI**.
