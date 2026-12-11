@@ -1,0 +1,111 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL Fest table seat labels</title>
+<style>
+/* A6 seat cards for LIVE OUT LOUD MUSIC FESTIVAL. Each .card is 111 x 154 mm: A6 trim (105 x 148) plus 3 mm bleed all round.
+   Everything that must not be trimmed sits at least 7 mm inside the card edge (3 mm bleed + 4 mm safe margin). */
+@font-face { font-family: Anton; src: url(../assets/fonts/anton-latin-400-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 500; src: url(../assets/fonts/montserrat-latin-400-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 600; src: url(../assets/fonts/montserrat-latin-600-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 700; src: url(../assets/fonts/montserrat-latin-700-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 800; src: url(../assets/fonts/montserrat-latin-800-normal.woff2); }
+@page { size: 111mm 154mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #444; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.sheet { display: flex; flex-wrap: wrap; gap: 8mm; padding: 8mm; }
+@media print { body.sheet { display: block; padding: 0; gap: 0; } .card { break-after: page; } }
+
+/* ---- tiers ---- */
+.platinum { --bg: #0D0E11; --bg2: #1C1F25; --ink: #F3F5F8; --soft: rgba(225,230,238,.62); --accent: #C9CED6;
+  --metal: linear-gradient(165deg, #FFFFFF 0%, #DCE0E6 20%, #9AA1AB 44%, #F4F6F9 58%, #AEB4BD 78%, #E6E9EE 100%); --on-metal: #0D0E11; }
+.black    { --bg: #050505; --bg2: #141414; --ink: #FFFFFF; --soft: rgba(255,255,255,.6); --accent: #F0642A;
+  --metal: linear-gradient(165deg, #2A2A2A 0%, #0B0B0B 40%, #1E1E1E 70%, #050505 100%); --on-metal: #FFFFFF; }
+.gold     { --bg: #0B0906; --bg2: #1D170D; --ink: #F7E7B8; --soft: rgba(244,225,170,.62); --accent: #D9AE52;
+  --metal: linear-gradient(165deg, #FFF3C9 0%, #EBC76E 20%, #A97620 44%, #F8DD8E 58%, #C39136 78%, #F2D88E 100%); --on-metal: #120D04; }
+.mt { background: var(--metal); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* metallic type */
+.black .mt { background: none; color: #FFFFFF; }                                                                  /* black tier: clean white type */
+
+.card { position: relative; width: 111mm; height: 154mm; overflow: hidden; background: var(--bg); color: var(--ink); font-family: Montserrat, sans-serif; }
+.cap { font-weight: 700; letter-spacing: .42em; text-transform: uppercase; }
+.foot { font-weight: 600; font-size: 2.3mm; letter-spacing: .28em; color: var(--soft); text-transform: uppercase; }
+.num { font-family: Anton, sans-serif; font-weight: 400; line-height: .82; }
+
+/* ---- 1. SPOTLIGHT: centred, the table number is the hero, the seat sits in a badge ---- */
+.d1 { text-align: center; background: radial-gradient(120% 70% at 50% 0%, var(--bg2) 0%, var(--bg) 62%); }
+.d1 .frame { position: absolute; inset: 7mm; border: .3mm solid var(--accent); opacity: .55; }
+.d1 .logo { position: absolute; top: 11mm; left: 50%; width: 40mm; transform: translateX(-50%); }
+.d1 .tier { position: absolute; top: 52mm; width: 100%; font-size: 5.2mm; font-weight: 800; letter-spacing: .5em; padding-left: .5em; }
+.d1 .lbl { position: absolute; width: 100%; font-size: 2.8mm; font-weight: 600; letter-spacing: .6em; padding-left: .6em; color: var(--soft); }
+.d1 .t-l { top: 61mm; }
+.d1 .tnum { position: absolute; top: 66mm; width: 100%; font-size: 46mm; }
+.d1 .zig { position: absolute; top: 108.5mm; left: 50%; transform: translateX(-50%); width: 34mm; height: 3mm; }
+.d1 .s-l { top: 115mm; }
+.d1 .badge { position: absolute; top: 119.5mm; left: 50%; transform: translateX(-50%); width: 19mm; height: 19mm; border-radius: 50%; background: var(--metal);
+  display: flex; align-items: center; justify-content: center; }
+.black .d1 .badge, .d1.black .badge { background: var(--accent); }
+.d1 .badge span { font-family: Anton; font-size: 11mm; color: var(--on-metal); line-height: 1; transform: translateY(.3mm); }
+.d1 .foot { position: absolute; bottom: 9.2mm; width: 100%; padding-left: .28em; font-size: 2.1mm; }
+
+/* ---- 2. PASS: a festival wristband / ticket: tier band, table and seat side by side, tear-off stub ---- */
+.d2 .band { position: absolute; left: 0; right: 0; top: 0; height: 47mm; background: var(--metal); }
+.d2.black .band { background: linear-gradient(165deg, #2B2B2B 0%, #111 45%, #232323 70%, #0A0A0A 100%); border-bottom: .8mm solid var(--accent); }
+.d2 .band .tier { position: absolute; left: 10mm; bottom: 6.5mm; font-family: Anton; font-size: 19mm; line-height: .8; color: var(--on-metal); letter-spacing: .01em; }
+.d2.black .band .tier { color: #fff; }
+.d2 .band .ev { position: absolute; left: 10.3mm; top: 11mm; font-size: 2.2mm; font-weight: 700; letter-spacing: .34em; color: var(--on-metal); opacity: .8; }
+.d2.black .band .ev { color: var(--accent); opacity: 1; }
+.d2 .cols { position: absolute; top: 55mm; left: 10mm; right: 10mm; display: flex; }
+.d2 .col { flex: 1; }
+.d2 .col + .col { border-left: .3mm solid rgba(255,255,255,.18); padding-left: 7mm; }
+.d2 .col .lbl { font-size: 2.8mm; font-weight: 700; letter-spacing: .5em; color: var(--soft); margin-bottom: 3.5mm; }
+.d2 .col .num { font-size: 44mm; }
+.d2 .perf { position: absolute; top: 112mm; left: 0; right: 0; height: 0; border-top: .45mm dashed rgba(255,255,255,.28); }
+.d2 .perf::before { content: '✂'; position: absolute; left: 8mm; top: -2.3mm; font-size: 3.2mm; color: rgba(255,255,255,.4); background: var(--bg); padding: 0 1mm; }
+.d2 .stub { position: absolute; top: 118mm; left: 10mm; right: 10mm; bottom: 9mm; display: flex; align-items: center; gap: 5mm; }
+.d2 .stub img { width: 25mm; }
+.d2 .stub .foot { line-height: 1.9; font-size: 2.2mm; letter-spacing: .22em; }
+.d2 .stub .code { margin-left: auto; text-align: right; font-family: Anton; font-size: 6mm; line-height: 1.05; color: var(--accent); }
+
+/* ---- 3. STACK: full-bleed tier colour, the words stacked like the LIVE / OUT / LOUD wordmark ---- */
+.d3 { background: var(--metal); color: var(--on-metal); }
+.d3.black { background: radial-gradient(130% 90% at 20% 10%, #1B1B1B 0%, #050505 60%); color: #fff; }
+.d3 .tier { position: absolute; top: 10mm; left: 10mm; font-family: Anton; font-size: 15mm; line-height: .85; }
+.d3.black .tier { color: var(--accent); }
+.d3 .row { position: absolute; left: 9mm; right: 9mm; display: flex; align-items: flex-end; }
+.d3 .row .side { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 800; font-size: 3.6mm; letter-spacing: .42em; margin-right: 3mm; margin-bottom: 1mm; }
+.d3 .row .num { font-size: 50mm; }
+.d3 .r1 { top: 31mm; } .d3 .r2 { top: 79mm; }
+.d3 .r2 .num { color: transparent; -webkit-text-stroke: .9mm var(--on-metal); }
+.d3.black .r2 .num { -webkit-text-stroke-color: var(--accent); }
+.d3 .chev { position: absolute; right: 10mm; width: 15mm; height: 13mm; }
+.d3 .c1 { top: 52mm; } .d3 .c2 { top: 100mm; }
+.d3 .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 30mm; background: #070707; display: flex; align-items: center; gap: 5mm; padding: 0 10mm 3mm 10mm; }
+.d3.black .strip { background: #121212; border-top: .3mm solid rgba(255,255,255,.12); }
+.d3 .strip img { width: 25mm; }
+.d3 .strip .foot { color: rgba(255,255,255,.66); line-height: 1.9; font-size: 2.2mm; letter-spacing: .22em; }
+</style></head>
+<body class="sheet">
+<script>
+// ?cards=design:tier:table:seat,...  (design 1|2|3, tier platinum|black|gold)
+const LOGO = '../assets/flyer/lol-logo@3x.png';
+const NAME = { platinum: 'PLATINUM', black: 'BLACK', gold: 'GOLD' };
+const ZIG = (c) => `<svg class="zig" viewBox="0 0 68 6" preserveAspectRatio="none"><polyline points="${Array.from({ length: 18 }, (_, i) => `${i * 4},${i % 2 ? 5.2 : .8}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.3" stroke-linejoin="miter"/></svg>`;
+const CHEV = (c, k) => `<svg class="chev ${k}" viewBox="0 0 30 26"><polyline points="11,2 3,13 11,24" fill="none" stroke="${c}" stroke-width="3"/><polyline points="19,2 27,13 19,24" fill="none" stroke="${c}" stroke-width="3"/></svg>`;
+const DATE = 'DECEMBER 13, 2026', VENUE = 'EAGLE SQUARE, ABUJA', EVENT = 'LIVE OUT LOUD MUSIC FESTIVAL';
+function card(d, tier, table, seat) {
+  const n = NAME[tier], acc = { platinum: '#C9CED6', black: '#F0642A', gold: '#D9AE52' }[tier];
+  if (d === 1) return `<div class="card d1 ${tier}"><div class="frame"></div><img class="logo" src="${LOGO}">
+    <div class="tier mt">${n}</div><div class="lbl t-l">TABLE</div><div class="tnum num mt">${table}</div>${ZIG(acc)}
+    <div class="lbl s-l">SEAT</div><div class="badge"><span>${seat}</span></div><div class="foot">${DATE} &nbsp;·&nbsp; ${VENUE}</div></div>`;
+  if (d === 2) return `<div class="card d2 ${tier}"><div class="band"><div class="ev">${EVENT}</div><div class="tier">${n}</div></div>
+    <div class="cols"><div class="col"><div class="lbl">TABLE</div><div class="num">${table}</div></div><div class="col"><div class="lbl">SEAT</div><div class="num mt">${seat}</div></div></div>
+    <div class="perf"></div><div class="stub"><img src="${LOGO}"><div class="foot">${DATE}<br>${VENUE}</div><div class="code">T${table}<br>S${seat}</div></div></div>`;
+  const ink = tier === 'black' ? acc : '#0D0E11';
+  return `<div class="card d3 ${tier}"><div class="tier">${n}</div>
+    <div class="row r1"><div class="side">TABLE</div><div class="num">${table}</div></div>${CHEV(ink, "c1")}
+    <div class="row r2"><div class="side">SEAT</div><div class="num">${seat}</div></div>${CHEV(ink, "c2")}
+    <div class="strip"><img src="${LOGO}"><div class="foot">${DATE}<br>${VENUE}</div></div></div>`;
+}
+const spec = new URLSearchParams(location.search).get('cards') || '1:platinum:1:1';
+document.body.innerHTML = spec.split(',').map(s => { const [d, t, a, b] = s.split(':'); return card(+d, t, a, b); }).join('');
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]);
+</script>
+</body></html>
