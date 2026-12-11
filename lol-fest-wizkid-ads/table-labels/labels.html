@@ -81,6 +81,18 @@ body.sheet { display: flex; flex-wrap: wrap; gap: 8mm; padding: 8mm; }
 .d3.black .strip { background: #121212; border-top: .3mm solid rgba(255,255,255,.12); }
 .d3 .strip img { width: 25mm; }
 .d3 .strip .foot { color: rgba(255,255,255,.66); line-height: 1.9; font-size: 2.2mm; letter-spacing: .22em; }
+
+/* table cards vs seat cards */
+.d1 .bignum { position: absolute; width: 100%; }
+.d1.tbl .bignum { top: 67mm; font-size: 58mm; }
+.d1.tbl .zig { top: 120mm; }
+.d1.seat .tline { position: absolute; top: 60mm; width: 100%; font-family: Anton; font-size: 10mm; letter-spacing: .06em; line-height: 1; }
+.d1.seat .s-l { top: 75mm; }
+.d1.seat .bignum { top: 80mm; font-size: 46mm; }
+.d1.seat .zig { top: 122mm; }
+.d2.tbl .cols .num { font-size: 52mm; }
+.d3.tbl .r1 { top: 34mm; } .d3.tbl .r1 .num { font-size: 74mm; }
+.d3 .c3 { top: 102mm; left: 10mm; right: auto; }
 </style></head>
 <body class="sheet">
 <script>
@@ -90,19 +102,23 @@ const NAME = { platinum: 'PLATINUM', black: 'BLACK', gold: 'GOLD' };
 const ZIG = (c) => `<svg class="zig" viewBox="0 0 68 6" preserveAspectRatio="none"><polyline points="${Array.from({ length: 18 }, (_, i) => `${i * 4},${i % 2 ? 5.2 : .8}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.3" stroke-linejoin="miter"/></svg>`;
 const CHEV = (c, k) => `<svg class="chev ${k}" viewBox="0 0 30 26"><polyline points="11,2 3,13 11,24" fill="none" stroke="${c}" stroke-width="3"/><polyline points="19,2 27,13 19,24" fill="none" stroke="${c}" stroke-width="3"/></svg>`;
 const DATE = 'DECEMBER 13, 2026', VENUE = 'EAGLE SQUARE, ABUJA', EVENT = 'LIVE OUT LOUD MUSIC FESTIVAL';
+// two prints: TABLE cards (spec design:tier:table, one per table) and SEAT cards (design:tier:table:seat, one per chair)
 function card(d, tier, table, seat) {
-  const n = NAME[tier], acc = { platinum: '#C9CED6', black: '#F0642A', gold: '#D9AE52' }[tier];
-  if (d === 1) return `<div class="card d1 ${tier}"><div class="frame"></div><img class="logo" src="${LOGO}">
-    <div class="tier mt">${n}</div><div class="lbl t-l">TABLE</div><div class="tnum num mt">${table}</div>${ZIG(acc)}
-    <div class="lbl s-l">SEAT</div><div class="badge"><span>${seat}</span></div><div class="foot">${DATE} &nbsp;·&nbsp; ${VENUE}</div></div>`;
-  if (d === 2) return `<div class="card d2 ${tier}"><div class="band"><div class="ev">${EVENT}</div><div class="tier">${n}</div></div>
-    <div class="cols"><div class="col"><div class="lbl">TABLE</div><div class="num">${table}</div></div><div class="col"><div class="lbl">SEAT</div><div class="num mt">${seat}</div></div></div>
-    <div class="perf"></div><div class="stub"><img src="${LOGO}"><div class="foot">${DATE}<br>${VENUE}</div><div class="code">T${table}<br>S${seat}</div></div></div>`;
-  const ink = tier === 'black' ? acc : '#0D0E11';
-  return `<div class="card d3 ${tier}"><div class="tier">${n}</div>
-    <div class="row r1"><div class="side">TABLE</div><div class="num">${table}</div></div>${CHEV(ink, "c1")}
-    <div class="row r2"><div class="side">SEAT</div><div class="num">${seat}</div></div>${CHEV(ink, "c2")}
-    <div class="strip"><img src="${LOGO}"><div class="foot">${DATE}<br>${VENUE}</div></div></div>`;
+  const n = NAME[tier], acc = { platinum: '#C9CED6', black: '#F0642A', gold: '#D9AE52' }[tier], T = !seat, ink = tier === 'black' ? acc : '#0D0E11';
+  const kind = T ? 'tbl' : 'seat';
+  if (d === 1) return `<div class="card d1 ${tier} ${kind}"><div class="frame"></div><img class="logo" src="${LOGO}"><div class="tier mt">${n}</div>` + (T
+    ? `<div class="lbl t-l">TABLE</div><div class="bignum num mt">${table}</div>${ZIG(acc)}`
+    : `<div class="tline mt">TABLE ${table}</div><div class="lbl s-l">SEAT</div><div class="bignum num mt">${seat}</div>${ZIG(acc)}`)
+    + `<div class="foot">${DATE} &nbsp;·&nbsp; ${VENUE}</div></div>`;
+  if (d === 2) return `<div class="card d2 ${tier} ${kind}"><div class="band"><div class="ev">${EVENT}</div><div class="tier">${n}</div></div>` + (T
+    ? `<div class="cols"><div class="col"><div class="lbl">TABLE</div><div class="num mt">${table}</div></div></div>`
+    : `<div class="cols"><div class="col"><div class="lbl">TABLE</div><div class="num">${table}</div></div><div class="col"><div class="lbl">SEAT</div><div class="num mt">${seat}</div></div></div>`)
+    + `<div class="perf"></div><div class="stub"><img src="${LOGO}"><div class="foot">${DATE}<br>${VENUE}</div><div class="code">T${table}${T ? '' : '<br>S' + seat}</div></div></div>`;
+  return `<div class="card d3 ${tier} ${kind}"><div class="tier">${n}</div>` + (T
+    ? `<div class="row r1"><div class="side">TABLE</div><div class="num">${table}</div></div>${CHEV(ink, "c3")}`
+    : `<div class="row r1"><div class="side">TABLE</div><div class="num">${table}</div></div>${CHEV(ink, "c1")}
+       <div class="row r2"><div class="side">SEAT</div><div class="num">${seat}</div></div>${CHEV(ink, "c2")}`)
+    + `<div class="strip"><img src="${LOGO}"><div class="foot">${DATE}<br>${VENUE}</div></div></div>`;
 }
 const spec = new URLSearchParams(location.search).get('cards') || '1:platinum:1:1';
 document.body.innerHTML = spec.split(',').map(s => { const [d, t, a, b] = s.split(':'); return card(+d, t, a, b); }).join('');
