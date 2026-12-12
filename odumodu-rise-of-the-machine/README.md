@@ -136,3 +136,12 @@ Each flag carries only its requested copy, with no extra labels, tickers or HUD 
 
 `ASSETS=assets/ python3 tools/flags.py 150 out/flags` (needs `pip install img2pdf`; use a low dpi such as 24 for quick previews).
 The key art (1640 px) and partner strip (cropped from the poster) are upscaled for print, so source the original high-res art and vector partner logos before the final print run if they're available.
+
+---
+
+# Countdown flyers: 7 days to event day (DEC. 18TH)
+
+`out/countdown/`: 8 flyers (7 DAYS TO GO … 1 DAY TO GO, then TODAY), each in story 1080×1920, feed 1080×1350 and square 1080×1080, so 24 PNGs rendered at 2× and downsampled.
+The copy is the count plus the poster's own information: ODUMODUBLVCK, the chrome title, DEC. 18TH ★ ABUJA, the ticket URL and the Kalacious logo. The progression is purely visual: the background charges from black (7 days) to full red (event day), the eye glow strengthens, and a 7-segment power bar fills one block per day.
+
+`ASSETS=assets/ python3 tools/countdown.py 1080 1920 out/countdown` (also 1080 1350, 1080 1080)
