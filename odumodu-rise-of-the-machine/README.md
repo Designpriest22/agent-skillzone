@@ -152,3 +152,11 @@ Layered design: a giant solid numeral behind the head that fades to black beneat
 - `red-metal-stroke`: metallic red outline with a red glow (`STROKE=red`)
 
 `STROKE=white ASSETS=assets/ python3 tools/countdown.py 1080 1350 out/countdown` (or `STROKE=red`), zipped as `out/ROTM_COUNTDOWN_4x5_PNG.zip`.
+
+## Countdown animations: 8 s, 4:5 (1080×1350), red-metal outline
+`out/ROTM_COUNTDOWN_ANIM_4x5.zip` holds days 6 → 1 plus TODAY, 7 MP4s with song-only audio (source 10.88–18.88 s, so the drop lands at 1.0 s; -14 LUFS).
+0–1 s power-up (the eye ignites, a scan line reveals the head, the Kalacious logo flickers on, the name glitches in) · 1.0 s drop flash and the solid numeral slams in behind the head · 1.05–2.2 s the metallic outline draws itself over the head, with sparks at the tips · 2.2 s DAYS TO GO slams in · 3.0–4.6 s the counter fills, the title assembles, the date wipes, tickets pop, partners fade up · then a hold with a slow push-in, kick-synced eye and outline pulses and a moving metal sheen.
+```
+ffmpeg -ss 10.88 -t 8 -i src.mp4 -vn -af "afade=t=in:d=0.05,afade=t=out:st=7.2:d=0.8,loudnorm=I=-14:TP=-1.0:LRA=11" -ar 48000 out/anim8.wav
+STROKE=red DAYS=6,5,4,3,2,1,0 AUD=out/anim8.wav ASSETS=assets/ python3 tools/countdown_anim.py 1080 1350 out/countdown_anim
+```
