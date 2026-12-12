@@ -6,6 +6,8 @@
 * { margin: 0; padding: 0; } html, body { background: #0C0B0A; overflow: hidden; }
 svg { display: block; }
 @font-face { font-family: 'Archivo Black'; src: url(../assets/fonts/archivo-black-latin-400-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 700; src: url(../assets/fonts/montserrat-latin-700-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 800; src: url(../assets/fonts/montserrat-latin-800-normal.woff2); }
 </style></head>
 <body>
 <svg id="s" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><defs id="defs"></defs><g id="root"></g></svg>
@@ -301,6 +303,60 @@ D.P4 = { ...PSTD, name: 'VENDOR_POSTER_A2_D_SOUNDWAVES', draw(W, H, p) {
   vendorPlate(W / 2, 148, 78, p, 116);
   spark(22, 112, 3, p); spark(144, 186, 3.6, p); spark(140, 100, 2.4, p);
 } };
+
+// FINAL vendor poster: template D (Soundwaves) + VENDOR tag + event details
+function txt(str, x, y, size, at, parent) { const t = el('text', { x, y, 'font-size': size, 'text-anchor': 'middle', ...at }, parent); t.textContent = str; return t; }
+// sponsor strip: all 16 logos as supplied (no effects), equal optical area, client display order
+const SP = [['01-hennessy', 4.127], ['03-coca-cola', 1], ['02-heineken', 1.845], ['04-desperados', 1.564, .92], ['05-best', 2.539], ['06-axe', 3.853],
+  ['07-lords-gin', .684, 1.08], ['08-transcorp-hotels', 7.386, 1.05], ['09-vodi-group', .963, 1.05], ['10-united-nigeria', 2.381, 1.02], ['11-trace', 5.442, .97],
+  ['12-square-meter', 3.191], ['13-nova-flair', 2.728, 1.04], ['14-blue-poppy', 5.96], ['15-beat-fm', 1.2], ['16-soundcity', .581]];
+function sponsorStrip(x0, x1, yTop, rows, area, hMax, wMax, rowGap, gapMin, p) {
+  const bx = SP.map(([s, ar, t]) => { const A = area * (t || 1) ** 2; let h = Math.sqrt(A / ar), w = h * ar; if (h > hMax) { h = hMax; w = h * ar; } if (w > wMax) { w = wMax; h = w / ar; } return { s, w, h }; });
+  let k = 0, y = yTop;
+  for (const n of rows) {
+    const row = bx.slice(k, k + n); k += n; let tw = row.reduce((a, b) => a + b.w, 0), gap = (x1 - x0 - tw) / (n - 1);
+    if (gap < gapMin) { const sc = (x1 - x0 - gapMin * (n - 1)) / tw; row.forEach(b => { b.w *= sc; b.h *= sc; }); tw *= sc; gap = gapMin; }
+    gap = Math.min(gap, gapMin * 2.6); let x = (x0 + x1) / 2 - (tw + gap * (n - 1)) / 2; const rh = Math.max(...row.map(b => b.h));
+    for (const b of row) {
+      const cx = x + b.w / 2, cy = y + rh / 2;
+      if (b.s === '16-soundcity') el('ellipse', { cx, cy, rx: b.h * .9, ry: b.h * .75, fill: rad([[0, '#E2BAEC', .55], [1, '#965AAA', 0]]) }, p);  // its dark ribbon needs a soft light (no box)
+      el('image', { href: `../assets/logos/${b.s}.png`, x, y: cy - b.h / 2, width: b.w, height: b.h, preserveAspectRatio: 'xMidYMid meet' }, p);
+      x += b.w + gap;
+    }
+    y += rh + rowGap;
+  }
+}
+D.P5 = { ...PSTD, name: 'VENDOR_POSTER_A2', draw(W, H, p) {
+  bg(W, H, rad([[0, '#5A2208'], [.5, '#241009'], [1, C.ink]], .5, .42, .8), p);
+  const cy = 98;
+  rings(W / 2, cy, 34, 200, 7, p, [C.orange, C.sand, C.ember], 1.5, .9);
+  el('rect', { x: 0, y: 0, width: W, height: 62, fill: lin([[0, C.ink, .9], [.7, C.ink, .55], [1, C.ink, 0]]) }, p);
+  el('rect', { x: 0, y: 138, width: W, height: H - 138, fill: lin([[0, C.ink, 0], [.22, C.ink, .85], [1, C.ink, .94]]) }, p);
+  afroBlock(0, W, H - 8, H, p, [['solid', [C.orange], 1.6], ['zig', [C.sand], 3.6], ['solid', [C.orange], 1.6]], 1);
+  logo(W / 2, 31, 60, p);
+  const vp = vendorPlate(W / 2, cy, 58, p, 104);
+  // the VENDOR tag, pinned to the foot of the panel
+  const ty = cy + vp.ph / 2 + 3.4, tw = 50, th = 12;
+  el('rect', { x: W / 2 - tw / 2 + .6, y: ty - th / 2 + 1, width: tw, height: th, rx: th / 2, fill: C.ink, 'fill-opacity': .5 }, p);
+  el('rect', { x: W / 2 - tw / 2, y: ty - th / 2, width: tw, height: th, rx: th / 2, fill: C.orange, stroke: C.sand, 'stroke-width': .9 }, p);
+  txt('VENDOR', W / 2, ty + 3.2, 9, { 'font-family': 'Archivo Black', fill: C.cream, 'letter-spacing': 1.5 }, p);
+  // event details
+  txt('DECEMBER 13, 2026', W / 2, 152, 11.5, { 'font-family': 'Archivo Black', fill: C.cream, 'letter-spacing': .6 }, p);
+  zig(W / 2 - 20, W / 2 + 20, 157.5, 1, 3.6, .9, C.orange, p);
+  txt('EAGLE SQUARE, ABUJA', W / 2, 166, 6.4, { 'font-family': 'Montserrat', 'font-weight': 800, fill: C.sand, 'letter-spacing': 1.4 }, p);
+  // tickets: the link in a pill sized to the text, styled like the VENDOR tag
+  txt('GET TICKETS AT', W / 2, 176, 4.4, { 'font-family': 'Montserrat', 'font-weight': 700, fill: C.sand, 'letter-spacing': 1.4 }, p);
+  const byy = 185.5, bh = 11;
+  const bgp = g({}, p);
+  const ut = txt('WIZKID.TIX.AFRICA', W / 2, byy, 7, { 'font-family': 'Archivo Black', fill: C.cream, 'letter-spacing': .5, 'dominant-baseline': 'central' }, p);
+  const bw = ut.getComputedTextLength() + 14;
+  el('rect', { x: W / 2 - bw / 2 + .6, y: byy - bh / 2 + 1, width: bw, height: bh, rx: bh / 2, fill: C.ink, 'fill-opacity': .5 }, bgp);
+  el('rect', { x: W / 2 - bw / 2, y: byy - bh / 2, width: bw, height: bh, rx: bh / 2, fill: C.orange, stroke: C.sand, 'stroke-width': .9 }, bgp);
+  // sponsors
+  el('line', { x1: 14, x2: W - 14, y1: 196, y2: 196, stroke: C.sand, 'stroke-opacity': .35, 'stroke-width': .35 }, p);
+  sponsorStrip(8, W - 8, 199, [8, 8], 54, 10, 26, 2.6, 4.2, p);
+  spark(20, 74, 2.6, p); spark(146, 128, 3, p); spark(142, 66, 2.2, p);
+} };
 window.DESIGNS = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, { name: v.name, W: v.W, H: v.H, ppu: v.ppu, ppiLabel: v.ppiLabel, actual: v.actual }]));
 
 async function build() {
@@ -309,7 +365,7 @@ async function build() {
   const vb = (q.get('vb') || `0,0,${d.W},${d.H}`).split(',').map(Number), px = (q.get('px') || `${d.W * 4},${d.H * 4}`).split(',').map(Number);
   svg.setAttribute('viewBox', vb.join(' ')); svg.setAttribute('width', px[0]); svg.setAttribute('height', px[1]);
   if (q.get('print')) { svg.style.width = `${d.W / 10}in`; svg.style.height = `${d.H / 10}in`; }   // 1:10 scale PDF
-  await document.fonts.load('10px "Archivo Black"'); await document.fonts.ready;
+  await document.fonts.load('10px "Archivo Black"'); await document.fonts.load('800 10px Montserrat'); await document.fonts.ready;
   const vl = q.get('vlogo'); if (vl) { const im = new Image(); im.src = new URL(`vendor_logos/${vl}.png`, location.href).href; await im.decode(); VL = { href: im.src, w: im.naturalWidth, h: im.naturalHeight, bg: q.get('vbg') ? '#' + q.get('vbg') : null }; }
   d.draw(d.W, d.H, root);
   await Promise.all([...document.images, ...svg.querySelectorAll('image')].map(i => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = new URL(i.getAttribute('href'), location.href).href; })));

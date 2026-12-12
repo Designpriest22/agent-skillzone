@@ -46,3 +46,11 @@ Four layouts: A Afro Frame, B Split, C Equalizer, D Soundwaves (ids P1 to P4), w
 ```
 Q="vlogo=nosh-by-tipsy" SUFFIX=__NOSH_BY_TIPSY node event-prints/render.mjs print out/PRINTS/LOLFEST_VENDOR_POSTER_SAMPLES P1 P2 P3 P4
 ```
+
+## Vendor posters, A2 portrait (FINAL: template D, id P5)
+Soundwaves template plus a VENDOR tag, the event details (DECEMBER 13, 2026 / EAGLE SQUARE, ABUJA),
+GET TICKETS AT + WIZKID.TIX.AFRICA, and all 16 sponsor logos as supplied (client display order, equal optical area,
+no effects; Soundcity gets a soft light behind it, no box). The ticket pill is sized to its text.
+```
+Q="vlogo=<slug>&vbg=<hex>" SUFFIX=__<NAME> node event-prints/render.mjs preview|print out/PRINTS/LOLFEST_VENDOR_POSTERS_FINAL P5
+```
