@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><base href="../">
+<title>LOL FEST LED engine</title>
+<style>html,body{margin:0;background:#111;color:#ccc;font:13px system-ui}canvas{display:block;width:100%;height:auto;background:#000}#ui{padding:8px}</style>
+</head><body>
+<div id="ui"></div>
+<canvas id="cv"></canvas>
+<script src="lib.js"></script>
+<script src="led/concepts.js"></script>
+<script>
+// Pixel map: all seven screens side by side in stage order (left to right as the audience sees them).
+// Each screen is drawn as its own composition at its exact native size (S.w x S.h, in screen pixels);
+// concepts that span the stage use world coordinates (S.wx/S.wy offsets) so motion flows across screens.
+const Q = new URLSearchParams(location.search);
+const K = +(Q.get('s') || 0.5);                       // internal render scale; the renderer upscales to native size
+const CID = Q.get('c') || 'L1';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+cv.width = Math.round(LED.MAP_W * K); cv.height = Math.round(LED.MAP_H * K);
+function frameAt(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const C = LED.concepts[CID];
+  for (const S of LED.SCREENS) {
+    ctx.save(); ctx.translate(S.ax * K, S.ay * K); ctx.beginPath(); ctx.rect(0, 0, S.w * K, S.h * K); ctx.clip(); ctx.scale(K, K);
+    C.draw(ctx, t, S, LED.P); ctx.restore();
+  }
+}
+window.ready = (async () => {
+  await loadFonts(); await LED.load(Q);
+  const C = LED.concepts[CID]; if (!C) throw new Error('no concept ' + CID);
+  window.meta = { FPS: LED.FPS, DUR: C.dur || 15, K, W: cv.width, H: cv.height, SCREENS: LED.SCREENS, id: CID, title: C.title };
+  if (!Q.get('render')) {
+    document.getElementById('ui').textContent = `${CID} · ${C.title}`;
+    const t0 = performance.now(); const loop = () => { frameAt(((performance.now() - t0) / 1000) % window.meta.DUR); requestAnimationFrame(loop); }; loop();
+  }
+})();
+window.grab = f => { frameAt(f / LED.FPS); return cv.toDataURL('image/jpeg', 0.94).split(',')[1]; };
+window.still = t => { frameAt(t); return cv.toDataURL('image/jpeg', 0.92).split(',')[1]; };
+</script></body></html>
