@@ -34,4 +34,4 @@ node event-prints/render_screens.mjs out/LED/LOLFEST_MAIN_SCREEN_PRINT_SERIES [M
 Designs live in `screens.html`; shared pattern code is in `motifs.js` (also used by `prints.html`).
 
 ## Vendor banners, 10 x 4 ft (samples)
-Three layouts: A Split, B Afro Frame, C Equalizer (ids V1, V2, V3). The vendor name is a placeholder; pass `?name=` in `prints.html` to set it (it is fitted to the space automatically). Same outputs as the other prints.
+Three layouts: A Split, B Afro Frame, C Equalizer (ids V1, V2, V3). The vendor's own logo sits in the middle on a white plate, unaltered: put it in `event-prints/vendor_logos/<slug>.png` (git-ignored) and render with `Q=vlogo=<slug> SUFFIX=__<NAME> node event-prints/render.mjs print <dir> V1 V2 V3`. With no logo, `?name=` sets the vendor name in type instead.
