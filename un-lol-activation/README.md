@@ -7,10 +7,12 @@
 Open **`document.html`** for the simplified 5-page document (Cover · A09 · V12 · Artwork · Schedule — A4 landscape, print-ready), **`index.html`** for the full deck, and **`rfi.html`** for the production RFI.
 
 ## Banner cut-list (`banners/`)
-Open **`banners/index.html`** to view the set. Print-ready, self-contained SVG; official logo placed (never redrawn); crop marks included.
-- **8 × (4 × 4 ft)** — `UN_4x4_01…08` : logo hero, Flying to Unite, Target the Skies, Cloud Nine, Above the Clouds, Cleared for Take-off, LOL 2026, step-and-repeat.
-- **2 × (10 × 10 ft)** — `UN_10x10_01_logo`, `UN_10x10_02_event`.
-- **1 × (39 × 10 ft)** — `UN_39x10_accreditation` (AR 3.90:1).
+Open **`banners/index.html`** to view the set. Print-ready self-contained SVG. White **reverse** United Nigeria logo (no white box — stands out on blue; the “un” and wing-gaps read through as blue), textured dark-blue background with a **multiply** diagonal pattern, **“FLYING TO UNITE”** as the only text, crop marks included.
+- **8 × (4 × 4 ft)** — `UN_4x4_01…08` : white logo + FLYING TO UNITE (clean, uniform).
+- **2 × (10 × 10 ft)** — `UN_10x10_01/02` : **LOL × United** co-brand lockup + cloud silhouettes.
+- **1 × (39 × 10 ft)** — `UN_39x10_accreditation` : LOL × United co-brand hero (AR 3.90:1).
+
+Logo assets: `assets/un-logo-white.png` (reverse), `assets/lol-logo.png` (Live Out Loud).
 
 ## What's inside
 - `index.html` — the complete deck: creative proposal, site key-plan, A09 elevation/plan/3D, V12 elevation, reference interpretation, lighting, production schedule, installation guide, **flush zero-projection fallback (Fig. 6)**, QC + discrepancy report, and the **production RFI**.
