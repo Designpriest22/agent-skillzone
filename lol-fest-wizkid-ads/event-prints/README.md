@@ -25,3 +25,10 @@ node event-prints/render.mjs print out/PRINTS/LOLFEST_EVENT_PRINTS [ids]
 python3 event-prints/proofs.py <preview dir> <out dir>  # proof sheets
 ```
 Designs live in `prints.html` (drawn in inches). Ids: B40_1, B30_1..3, B20_1..2, BOX1..6_FRONT, BOX1..6_SIDE.
+
+## Main screen loops (MID LED, 2560 x 1792)
+Six 15-second seamless loops in the same six styles as the boxes: Sunburst, Afro Pattern, Equalizer, Soundwaves, Chevron Rise, Halftone Heat. Motion runs at 120 BPM (30 beats per loop), 25 fps, H.264, no audio; a PNG still of each is included.
+```
+node event-prints/render_screens.mjs out/LED/LOLFEST_MAIN_SCREEN_PRINT_SERIES [M1..M6] [--still]
+```
+Designs live in `screens.html`; shared pattern code is in `motifs.js` (also used by `prints.html`).

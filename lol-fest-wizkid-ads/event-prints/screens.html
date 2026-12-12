@@ -1,0 +1,141 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL FEST main screen loops</title>
+<style>* { margin: 0; padding: 0; } html, body { background: #000; overflow: hidden; } svg { display: block; }</style></head>
+<body>
+<!-- MID screen, 2560 x 1792 px. Drawn in units of 10 px (256 x 179.2). ?d=<id>  window.frame(t) redraws at t seconds; every loop repeats every 15 s -->
+<svg id="s" xmlns="http://www.w3.org/2000/svg" width="2560" height="1792" viewBox="0 0 256 179.2">
+  <defs><image id="LOGOIMG" href="../assets/flyer/lol-logo@3x.png" width="1065" height="984"/></defs>
+  <defs id="defs"></defs><g id="root"></g>
+</svg>
+<script src="motifs.js"></script>
+<script>
+const W = 256, H = 179.2, LOOP = 15, BEAT = .5, TAU = Math.PI * 2;
+const mod = (a, b) => ((a % b) + b) % b;
+const beat = (t, k = .14) => Math.exp(-mod(t, BEAT) / k);                     // a kick on every beat (120 BPM, 30 beats per loop)
+const cyc = (t, n, ph = 0) => Math.sin(TAU * (n * t / LOOP + ph));            // n whole cycles per loop, so it loops cleanly
+// the logo as supplied, by reference to one preloaded image; scale only
+function logoT(cx, cy, w, t, parent, pool = true) {
+  const s = w * (1 + .012 * beat(t)), h = s * LOGO_AR;
+  if (pool) {
+    el('ellipse', { cx, cy, rx: s * .78, ry: h * .74, fill: rad([[0, C.ink, .92], [.55, C.ink, .7], [1, C.ink, 0]]) }, parent);
+    el('ellipse', { cx, cy: cy - h * .05, rx: s * .62, ry: h * .55, fill: rad([[0, C.glow, .2 + .1 * beat(t)], [.6, C.orange, .06], [1, C.orange, 0]]) }, parent);
+  }
+  el('use', { href: '#LOGOIMG', transform: `translate(${cx - s / 2},${cy - h / 2}) scale(${s / 1065})` }, parent);
+}
+function twinkles(pts, t, parent) { pts.forEach(([x, y, r, n, ph]) => { const o = .5 + .5 * cyc(t, n, ph); if (o > .05) spark(x, y, r * (.7 + .3 * o), parent, o); }); }
+function fallingConfetti(x0, x1, y0, y1, n, seed, t, parent, avoid, laps = 1) {
+  const r = rng(seed), cols = [C.orange, C.sand, C.peach, C.cream], span = y1 - y0;
+  for (let i = 0; i < n; i++) {
+    const bx = x0 + r() * (x1 - x0), by = r() * span, s = 1 + r() * 2, a0 = r() * 360, k = r(), spin = (r() < .5 ? -1 : 1) * Math.ceil(r() * 3);
+    const y = y0 + mod(by + span * laps * t / LOOP, span), x = bx + 2 * cyc(t, 2, i * .13), a = a0 + spin * 360 * t / LOOP;
+    if (avoid && ((x - avoid[0]) / avoid[2]) ** 2 + ((y - avoid[1]) / avoid[3]) ** 2 < 1) continue;
+    const c = cols[i % 4], edge = Math.min(1, (y - y0) / 8, (y1 - y) / 8);
+    if (k < .45) el('rect', { x: x - s, y: y - s * .35, width: s * 2, height: s * .7, fill: c, 'fill-opacity': edge, transform: `rotate(${a.toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})` }, parent);
+    else if (k < .75) el('circle', { cx: x, cy: y, r: s * .55, fill: c, 'fill-opacity': edge }, parent);
+    else chev(x, y, s * .8, 'u', s * .35, c, parent, edge);
+  }
+}
+function chase(t, k, n) { return .3 + .7 * beat(t - k * .07, .18); }       // brackets light up one after another on each beat
+const EQFILL = () => lin([[0, C.cream], [.25, C.peach], [.6, C.orange], [1, C.ember]]);
+
+const S = {};
+// 1. SUNBURST: rays turning, bands running, brackets pumping, confetti falling
+S.M1 = { name: 'MAIN01_SUNBURST', draw(t, p) {
+  bg(W, H, rad([[0, '#4A1A08'], [.45, '#1E0E07'], [1, C.ink]], .5, .5, .75), p);
+  const ray = TAU / 36;
+  sunburst(W / 2, H / 2, 36, 300, C.orange, .15 + .05 * beat(t), p, 2 * ray * t / LOOP);
+  sunburst(W / 2, H / 2, 36, 300, C.glow, .05, p, ray / 2 - ray * t / LOOP);
+  halftone(0, 0, W, H, 3, (x, y) => { const d = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)); return 1.05 * Math.max(0, d - .5); }, C.orange, p, .5);
+  const sh = 14 * 2 * t / LOOP * 6, zs = 8 * 6 * t / LOOP;
+  afroBand(0, W, 0, 8, 'solid', [C.orange], p); afroBand(-28 + mod(sh, 14), W + 14, 0, 8, 'tri', [C.ember, C.orange], p); zig(-16 + mod(zs, 8), W + 16, 11.5, 2.2, 8, 1.6, C.sand, p);
+  afroBand(0, W, H - 8, H, 'solid', [C.orange], p); afroBand(-28 + mod(-sh, 14), W + 14, H - 8, H, 'tridown', [C.ember, C.orange], p); zig(-16 + mod(-zs, 8), W + 16, H - 11.5, 2.2, 8, 1.6, C.sand, p);
+  for (let k = 0; k < 3; k++) { bracketPair(34 - k * 0 + k * 16, H / 2, 16 - k * 2.5, 1, 2.8 - k * .4, p, chase(t, 2 - k)); bracketPair(W - 34 - k * 16, H / 2, 16 - k * 2.5, -1, 2.8 - k * .4, p, chase(t, 2 - k)); }
+  fallingConfetti(8, W - 8, 14, H - 14, 90, 11, t, p, [W / 2, H / 2, 82, 74]);
+  twinkles([[28, 32, 4, 3, 0], [228, 150, 5, 2, .3], [210, 30, 3, 4, .6], [44, 146, 3.4, 3, .2], [96, 24, 2.4, 5, .8], [168, 158, 2.6, 4, .45]], t, p);
+  logoT(W / 2, H / 2 + 2, 132, t, p);
+} };
+// 2. AFRO PATTERN: pattern rows flowing down behind the logo plate
+S.M2 = { name: 'MAIN02_AFRO_PATTERN', draw(t, p) {
+  bg(W, H, C.orange, p);
+  const sc = 1.4, cycle = AFRO_STACK.reduce((a, b) => a + b[2] * sc + 1.2 * sc, 0);
+  const gg = g({ transform: `translate(0,${mod(cycle * t / LOOP, cycle)})` }, p);
+  afroBlock(0, W, -2 * cycle, H + cycle, gg, AFRO_STACK, sc);
+  const pw = 150, ph = 150, x0 = W / 2 - pw / 2, y0 = H / 2 - ph / 2, k = 26, cy = H / 2;
+  const plate = (i) => `${x0 + i},${y0 + i} ${x0 + pw - i},${y0 + i} ${x0 + pw + k - i * 1.2},${cy} ${x0 + pw - i},${y0 + ph - i} ${x0 + i},${y0 + ph - i} ${x0 - k + i * 1.2},${cy}`;
+  el('polygon', { points: plate(-3), fill: C.ink, 'fill-opacity': .35 }, p);
+  el('polygon', { points: plate(0), fill: C.ink, stroke: C.sand, 'stroke-width': 2.4 }, p);
+  el('polygon', { points: plate(0), fill: rad([[0, '#3A1608'], [1, C.ink, 0]], .5, .5, .6) }, p);
+  el('polygon', { points: plate(4), fill: 'none', stroke: C.orange, 'stroke-width': 1.2, 'stroke-opacity': .5 + .5 * beat(t) }, p);
+  halftone(x0 - k, y0, x0 + pw + k, y0 + ph, 3, (x, y) => .6 * Math.max(0, Math.abs(x - W / 2) / (pw / 2 + k) - .55), C.orange, p, .7);
+  twinkles([[x0 + 8, y0 + 12, 3, 3, 0], [x0 + pw - 8, y0 + ph - 14, 3.4, 2, .5]], t, p);
+  logoT(W / 2, cy + 2, 118, t, p, false);
+} };
+// 3. EQUALIZER: bars dancing to the beat under swinging stage beams
+S.M3 = { name: 'MAIN03_EQUALIZER', draw(t, p) {
+  bg(W, H, lin([[0, '#110D0B'], [.6, C.ink], [1, '#2A1006']]), p);
+  const bf = lin([[0, C.cream, .16], [.6, C.glow, .05], [1, C.glow, 0]]);
+  for (let i = 0; i < 9; i++) { const k = (i / 8 - .5) * 2, sw = .5 * cyc(t, 2, i * .11), x1 = W / 2 + (k + sw * .4) * 150, w = 18;
+    el('polygon', { points: `${W / 2 + k * 6 - 1.2},-2 ${W / 2 + k * 6 + 1.2},-2 ${x1 + w},${H + 2} ${x1 - w},${H + 2}`, fill: bf }, p); }
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: rad([[0, C.orange, .35 + .2 * beat(t)], [.5, C.ember, .1], [1, C.ember, 0]], .5, 1.05, .7) }, p);
+  halftone(0, 0, W, H, 2.8, (x, y) => .55 * Math.max(0, (y / H) - .4), C.orange, p, .3);
+  const n = 44, x0 = 4, gap = (W - 8) / n, bw = gap * .62, r = rng(21), fill = EQFILL(), base = H - 4;
+  for (let i = 0; i < n; i++) { const tt = i / (n - 1), env = .3 + .7 * Math.pow(Math.sin(Math.PI * tt), .7), f1 = 3 + Math.floor(r() * 6), f2 = 7 + Math.floor(r() * 9), ph = r();
+    const lev = .25 + .45 * Math.abs(cyc(t, f1, ph)) + .3 * Math.abs(cyc(t, f2, ph * 2));
+    const h = 50 * env * Math.min(1, lev * (.8 + .3 * beat(t, .2))), x = x0 + i * gap + (gap - bw) / 2;
+    el('rect', { x, y: base - h, width: bw, height: h, rx: bw * .18, fill }, p);
+    el('rect', { x, y: base - h - bw * .7, width: bw, height: bw * .32, rx: bw * .12, fill: C.sand }, p); }
+  fallingConfetti(6, W - 6, 4, 96, 50, 5, t, p, [W / 2, 64, 72, 62]);
+  for (let k = 0; k < 2; k++) { bracketPair(26 + k * 15, 64, 13, 1, 2.6, p, chase(t, 1 - k)); bracketPair(W - 26 - k * 15, 64, 13, -1, 2.6, p, chase(t, 1 - k)); }
+  twinkles([[18, 18, 3.2, 3, 0], [238, 26, 4, 2, .4], [70, 10, 2.2, 4, .7], [186, 10, 2.6, 5, .2]], t, p);
+  logoT(W / 2, 64, 116, t, p);
+} };
+// 4. SOUNDWAVES: rings pulsing outward from the logo
+S.M4 = { name: 'MAIN04_SOUNDWAVES', draw(t, p) {
+  bg(W, H, rad([[0, '#5A2208'], [.5, '#241009'], [1, C.ink]], .5, .5, .8), p);
+  const r0 = 58, r1 = 190, step = 6, span = r1 - r0, cols = [C.orange, C.sand, C.ember], off = span * 2 * t / LOOP;
+  for (let i = 0; i * step < span; i++) { const r = r0 + mod(i * step + off, span), u = (r - r0) / span, o = Math.min(1, u * 8) * (1 - u) * (.8 + .4 * beat(t - u * .6));
+    el('circle', { cx: W / 2, cy: H / 2, r, fill: 'none', stroke: cols[i % 3], 'stroke-width': 1.4, 'stroke-opacity': Math.min(1, o) }, p); }
+  const sp = g({ fill: C.sand }, p), rot = (TAU / 72) * 2 * t / LOOP;
+  for (let a = 0; a < 72; a++) { const th = a / 72 * TAU + rot; for (let r = 70; r < 180; r += 7) { const x = W / 2 + r * Math.cos(th), y = H / 2 + r * Math.sin(th) * .9;
+    if (x > -2 && x < W + 2 && y > -2 && y < H + 2) el('circle', { cx: +x.toFixed(2), cy: +y.toFixed(2), r: +(.25 + .5 * (r - 70) / 110).toFixed(2), 'fill-opacity': .32 }, sp); } }
+  const zs = 8 * 4 * t / LOOP;
+  vzig(8, -16 + mod(zs, 8), H + 16, 2.6, 8, 1.8, C.orange, p); vzig(14, -16 + mod(-zs, 8), H + 16, 2.6, 8, 1, C.sand, p, .7);
+  vzig(W - 8, -16 + mod(zs, 8), H + 16, 2.6, 8, 1.8, C.orange, p); vzig(W - 14, -16 + mod(-zs, 8), H + 16, 2.6, 8, 1, C.sand, p, .7);
+  twinkles([[44, 30, 3, 3, 0], [212, 150, 3.6, 2, .5], [206, 28, 2.4, 4, .3], [48, 150, 2.4, 3, .7]], t, p);
+  logoT(W / 2, H / 2 + 2, 124, t, p);
+} };
+// 5. CHEVRON RISE: chevrons climbing up into the logo
+S.M5 = { name: 'MAIN05_CHEVRON_RISE', draw(t, p) {
+  bg(W, H, lin([[0, '#1A0F0A'], [1, C.ink]]), p);
+  const bf = lin([[0, C.cream, .14], [.6, C.glow, .04], [1, C.glow, 0]]);
+  for (let i = 0; i < 7; i++) { const k = (i / 6 - .5) * 2, x1 = W / 2 + k * 110, w = 14; el('polygon', { points: `${W / 2 + k * 5 - 1},-2 ${W / 2 + k * 5 + 1},-2 ${x1 + w},${H} ${x1 - w},${H}`, fill: bf }, p); }
+  const rise = (cx, half, sp, top, laps, sw0) => { const span = H + 12 - top, off = span * laps * t / LOOP;
+    for (let i = 0; i * sp < span; i++) { const y = H + 6 - mod(i * sp + off, span), u = (H + 6 - y) / span, o = (1 - u) * Math.min(1, u * 10);
+      chev(cx, y, half * (1 - u * .25), 'u', sw0 * (1.2 - u * .5), i % 3 === 0 ? C.sand : C.orange, p, o); } };
+  rise(W / 2, 60, 5.4, 80, 2, 2.6);
+  rise(30, 14, 4.6, 14, 3, 1.6); rise(W - 30, 14, 4.6, 14, 3, 1.6);
+  const zs = 3.5 * 8 * t / LOOP;
+  vzig(4, -8 + mod(-zs, 3.5), H + 8, 1.1, 3.5, .9, C.orange, p, .8); vzig(W - 4, -8 + mod(-zs, 3.5), H + 8, 1.1, 3.5, .9, C.orange, p, .8);
+  twinkles([[60, 30, 3, 3, 0], [200, 24, 3.4, 2, .4], [70, 110, 2.2, 4, .2], [186, 112, 2.4, 3, .7]], t, p);
+  logoT(W / 2, 62, 120, t, p);
+} };
+// 6. HALFTONE HEAT: a field of dots rising like heat off the stage
+S.M6 = { name: 'MAIN06_HALFTONE_HEAT', draw(t, p) {
+  bg(W, H, lin([[0, C.ink], [.45, '#2A1006'], [1, C.orange]]), p);
+  const heat = (x, y, a) => Math.max(0, (y - 70) / (H - 70) + .14 * cyc(t, 3, x / 90) + .1 * cyc(t, 5, -y / 50) + a * beat(t, .25));
+  halftone(0, 0, W, H, 2.6, (x, y) => 1.2 * Math.pow(heat(x, y, .06), 1.2), C.orange, p, .9);
+  halftone(1.3, 0, W, H, 2.6, (x, y) => 1 * Math.pow(Math.max(0, heat(x, y, .04) - .25), 1.4), C.sand, p, .5);
+  frameEdges(W, H, p, 3, .7);
+  twinkles([[24, 22, 3.4, 3, 0], [232, 28, 3, 2, .4], [30, 96, 2.4, 4, .2], [226, 92, 2.6, 3, .7]], t, p);
+  logoT(W / 2, 64, 124, t, p);
+} };
+
+window.SCREENS = Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v.name]));
+const d = S[new URLSearchParams(location.search).get('d')];
+window.frame = (t) => { root.replaceChildren(); defs.replaceChildren(); if (d) d.draw(t, root); };
+window.ready = (async () => {
+  const im = new Image(); im.src = new URL('../assets/flyer/lol-logo@3x.png', location.href).href; await im.decode();
+  window.frame(0); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+})();
+</script>
+</body></html>
