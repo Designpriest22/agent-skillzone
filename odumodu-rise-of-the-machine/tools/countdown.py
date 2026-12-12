@@ -245,15 +245,52 @@ def grunge_over(cv, seed, amt=0.35):
     arr[n > 1 - 0.02 * amt / 0.35] = arr[n > 1 - 0.02 * amt / 0.35] * 0.7 + 255 * 0.3
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGB')
 
+SPC = Image.open(A + 'spons_clean.png').convert('RGBA')   # logos keyed off the poster texture
 def sponsors(w):
-    sp = SP.resize((int(w), int(SP.height * w / SP.width)), Image.LANCZOS).convert('RGBA')
-    a = np.ones((sp.height, sp.width), np.float32)
-    fe = int(sp.width * 0.05); rr = np.linspace(0, 1, fe); a[:, :fe] *= rr; a[:, -fe:] *= rr[::-1]
-    fe2 = int(sp.height * 0.15); r2 = np.linspace(0, 1, fe2); a[:fe2] *= r2[:, None]; a[-fe2:] *= r2[::-1, None]
-    sp.putalpha(Image.fromarray((a * 255).astype(np.uint8)))
-    return sp
+    return SPC.resize((int(w), int(SPC.height * w / SPC.width)), Image.LANCZOS)
 
 VENUE = 'OLD PARADE GROUND, ABUJA'
+STROKE = os.environ.get('STROKE', 'white')
+
+def bold_text(m, fill=WHT, stroke_frac=0.035, shadow_frac=0.06):
+    """Heavy black stroke + deep drop shadow + white fill."""
+    a = np.array(m)
+    st = max(2, int(m.height * stroke_frac)); sh = max(2, int(m.height * shadow_frac))
+    pad = st + sh + 2
+    a = np.pad(a, pad)
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * st + 1, 2 * st + 1))
+    stroke = cv2.dilate(a, k)
+    shadow = np.roll(np.roll(stroke, sh, 0), sh, 1)
+    out = Image.new('RGBA', (a.shape[1], a.shape[0]), (0, 0, 0, 0))
+    out.alpha_composite(solid(Image.fromarray(shadow), (0, 0, 0)))
+    out.alpha_composite(solid(Image.fromarray(stroke), BLK))
+    out.alpha_composite(solid(Image.fromarray(a), fill))
+    bb = out.getbbox()
+    return out.crop(bb)
+
+def count_block_bold(days, max_w, h):
+    """Big outlined numeral with DAYS / TO GO stacked beside it (TODAY on event day)."""
+    if days == 0:
+        return bold_text(fit('TODAY', 'anton', int(max_w), int(h)))
+    num = bold_text(fit(str(days), 'anton', int(max_w * 0.5), int(h)))
+    l1 = bold_text(fit('DAY' if days == 1 else 'DAYS', 'anton', int(max_w * 0.5), int(h * 0.46)), stroke_frac=0.05, shadow_frac=0.07)
+    l2 = bold_text(fit('TO GO', 'anton', int(max_w * 0.5), int(h * 0.46)), stroke_frac=0.05, shadow_frac=0.07)
+    lw = max(l1.width, l2.width); gap = int(h * 0.06)
+    lab = Image.new('RGBA', (lw, l1.height + l2.height + gap), (0, 0, 0, 0))
+    lab.alpha_composite(l1, (0, 0)); lab.alpha_composite(l2, (0, l1.height + gap))
+    g2 = int(h * 0.1)
+    out = Image.new('RGBA', (num.width + g2 + lab.width, max(num.height, lab.height)), (0, 0, 0, 0))
+    out.alpha_composite(num, (0, (out.height - num.height) // 2))
+    out.alpha_composite(lab, (num.width + g2, (out.height - lab.height) // 2))
+    return out
+
+def head_halo(hd, col=(200, 10, 20), op=0.75):
+    a = np.array(hd)[:, :, 3].astype(np.float32)
+    pad = int(hd.width * 0.12)
+    a = np.pad(a, pad)
+    b = cv2.GaussianBlur(a, (0, 0), hd.width * 0.045)
+    b = np.clip(b * 1.4 * op, 0, 255).astype(np.uint8)
+    return solid(Image.fromarray(b), col), pad
 
 def flyer(days):
     p = (7 - days) / 7.0                     # 0 -> 1 as the event nears: the machine charges
@@ -262,13 +299,95 @@ def flyer(days):
     cv = to_canvas(grunge_bg(texture(lo, hi, 40 + days, cy=0.4, spread=1.2, speckle=0.6), 40 + days))
     G = 0.4 + 0.6 * p                      # eye glow intensity
 
-    if LAY in ('tall', 'mid'):
+    if LAY == 'mid':   # layered: solid numeral behind the head, head in front, numeral outline over the head
+        kal = scaled(KAL, w=int(W * 0.14)); put(cv, kal, W / 2, H * 0.05)
+        word = 'TODAY' if days == 0 else str(days)
+        nmask = fit(word, 'anton', int(W * (0.9 if days == 0 else 0.6)), int(H * (0.3 if days == 0 else 0.47)))
+        ncx, ncy = W / 2, H * 0.455
+        # head geometry first (needed for the fade)
+        hd = scaled(HEAD, w=int(W * 0.72))
+        hy = H * 0.172 + hd.height / 2 - hd.height * 0.114
+        # 1) solid bold numeral behind everything, fading to black beneath the head
+        solid_n = shadowed(nmask, WHT, BLK, int(nmask.height * 0.03))
+        arr = np.array(solid_n).astype(np.float32)
+        top = ncy - solid_n.height / 2
+        ys = top + np.arange(solid_n.height)
+        f0, f1 = H * 0.5, H * 0.64                     # fade band under the chin
+        fade = np.clip(1 - (ys - f0) / (f1 - f0), 0, 1)
+        arr[:, :, 3] *= fade[:, None]
+        put(cv, Image.fromarray(arr.astype(np.uint8), 'RGBA'), ncx, ncy)
+        # soft black pool under the head so it melts into the background
+        pool = np.zeros((H // 4, W // 4), np.float32)
+        by = (hy + hd.height * 0.43) / 4                    # the head's base (beard point + lower claws)
+        cv2.ellipse(pool, (W // 8, int(by)), (int(W * 0.38 / 4), int(H * 0.075 / 4)), 0, 0, 360, 1.0, -1)
+        pool = cv2.GaussianBlur(pool, (0, 0), W / 4 * 0.07)
+        pool = cv2.resize(pool, (W, H))
+        base = np.array(cv).astype(np.float32)
+        base[:, :, :3] *= (1 - 0.97 * np.clip(pool * 1.3, 0, 1))[:, :, None]
+        cv = Image.fromarray(base.astype(np.uint8), 'RGBA')
+        # 2) artist name on top of the numeral
+        nm = fit('ODUMODUBLVCK', 'anton', int(W * 0.84), int(H * 0.105))
+        put(cv, shadowed(nm, WHT, BLK, int(nm.height * 0.03)), W / 2, H * 0.158)
+        # 3) the head in front, with halo; hat overlaps the name
+        # feather the bottom of the art so the flat neck cut never shows
+        ha = np.array(hd).astype(np.float32)
+        yy_ = np.linspace(0, 1, ha.shape[0])
+        ha[:, :, 3] *= np.clip(1 - (yy_ - 0.80) / (0.99 - 0.80), 0, 1)[:, None] ** 1.4
+        hdf = Image.fromarray(ha.astype(np.uint8), 'RGBA')
+        halo, pad = head_halo(hdf, op=0.55 + 0.35 * p)
+        put(cv, halo, W / 2, hy)
+        put(cv, hdf, W / 2, hy)
+        s = hd.width / HEAD.width
+        cv = glow(cv, W / 2 + (EYE[0] - HEAD.width / 2) * s, hy + (EYE[1] - HEAD.height / 2) * s, 95 * u * (1 + p), G)
+        # 4) outline-only numeral over the head
+        th = max(2, int(nmask.height * 0.0065))
+        a = np.pad(np.array(nmask), th + 40)
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * th + 1, 2 * th + 1))
+        edge = cv2.subtract(cv2.dilate(a, k), cv2.erode(a, k))
+        if STROKE == 'red':
+            # metallic red: vertical sheen (deep red -> hot red -> pale highlight -> red) plus red glow
+            hh = edge.shape[0]
+            th2 = max(3, int(nmask.height * 0.011))
+            k2 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * th2 + 1, 2 * th2 + 1))
+            edge = cv2.subtract(cv2.dilate(a, k2), cv2.erode(a, k2))
+            # soft red glow, kept tight so the face stays clear
+            gl = cv2.GaussianBlur(edge, (0, 0), max(3, nmask.height * 0.012)).astype(np.float32) / 255
+            gimg = np.zeros(edge.shape + (4,), np.uint8)
+            gimg[..., 0] = 255; gimg[..., 1] = 18; gimg[..., 2] = 28
+            gimg[..., 3] = np.clip(gl * 1.1 * 255, 0, 255).astype(np.uint8)
+            put(cv, Image.fromarray(gimg, 'RGBA'), ncx, ncy)
+            # metallic sheen: banded chrome reflections in red, with hot highlights and dark troughs
+            yy = np.linspace(0, 1, hh)[:, None]; xx = np.linspace(0, 1, edge.shape[1])[None, :]
+            band = 0.5 + 0.5 * np.sin((yy * 3.2 + xx * 0.6) * 2 * np.pi)
+            hi = np.clip((band - 0.78) / 0.22, 0, 1) ** 1.5          # specular streaks
+            lo = np.clip((0.3 - band) / 0.3, 0, 1)                    # dark troughs
+            col = np.zeros(edge.shape + (3,), np.float32)
+            col[..., 0] = 175 + 70 * band - 80 * lo + 10 * hi
+            col[..., 1] = 10 + 6 * band + 205 * hi
+            col[..., 2] = 18 + 6 * band + 195 * hi
+            # bevel: darker outer rim, brighter inner core
+            core = cv2.erode(edge, np.ones((max(1, th2 // 2), max(1, th2 // 2)), np.uint8)).astype(np.float32) / 255
+            col *= (0.62 + 0.38 * core)[..., None]
+            ol = np.dstack([np.clip(col, 0, 255).astype(np.uint8), edge])
+            put(cv, Image.fromarray(ol, 'RGBA'), ncx, ncy)
+        else:
+            put(cv, solid(Image.fromarray(edge), WHT), ncx, ncy)
+        # 5) label + event info
+        if days:
+            lab = bold_text(fit('DAY TO GO' if days == 1 else 'DAYS TO GO', 'anton', int(W * 0.38), int(H * 0.042)), stroke_frac=0.05, shadow_frac=0.07)
+            put(cv, lab, W / 2, H * 0.735)
+        power_bar(cv, W / 2, H * 0.783, W * 0.5, H * 0.009, 7 - days)
+        put(cv, scaled(TITLE, w=int(W * 0.6)), W / 2, H * 0.822)
+        put(cv, date_line(int(W * 0.74), 'DEC. 18TH', VENUE, scol=WHT), W / 2, H * 0.873)
+        put(cv, url_box(W * 0.5), W / 2, H * 0.908)
+        put(cv, sponsors(W * 0.5), W / 2, H * 0.963)
+    elif LAY == 'tall':
         L = {'tall': dict(kal=(0.035, 0.11), name=(0.088, 0.84), head=(0.282, 0.62), cnt=(0.54, 0.205), bar=0.742,
                           title=(0.788, 0.84), date=(0.838, 0.84), url=(0.881, 0.72), sp=(0.945, 0.8)),
-             'mid': dict(kal=(0.03, 0.065), name=(0.1, 0.6), head=(0.262, 0.34), cnt=(0.5, 0.17), bar=0.668,
-                         title=(0.722, 0.7), date=(0.781, 0.76), url=(0.833, 0.6), sp=(0.927, 0.7))}[LAY]
+             'mid': dict(kal=(0.026, 0.06), name=(0.082, 0.56), head=(0.293, 0.47), cnt=(0.51, 0.225), bar=0.722,
+                         title=(0.768, 0.68), date=(0.823, 0.74), url=(0.864, 0.58), sp=(0.94, 0.68))}[LAY]
         kal = scaled(KAL, w=int(W * L['kal'][1])); put(cv, kal, W / 2, H * L['kal'][0])
-        nm = fit('ODUMODUBLVCK', 'anton', int(W * L['name'][1]), int(H * (0.08 if LAY == 'tall' else 0.062)))
+        nm = fit('ODUMODUBLVCK', 'anton', int(W * L['name'][1]), int(H * (0.08 if LAY == 'tall' else 0.055)))
         put(cv, shadowed(nm, WHT, BLK, int(nm.height * 0.04)), W / 2, H * L['name'][0])
         hd = scaled(HEAD, w=int(W * L['head'][1]))
         hy = H * L['head'][0]
@@ -305,7 +424,8 @@ def flyer(days):
     rgb = grain(grunge_over(cv, days).convert('RGBA'), 5)
     out = rgb.resize((SW, SH), Image.LANCZOS)
     tag = 'EVENT-DAY' if days == 0 else f'{days}-DAY' + ('S' if days > 1 else '')
-    fn = f'{OUT}/ROTM_COUNTDOWN_{7 - days + 1:02d}_{tag}_{NAME}.png'
+    sfx = '_red-metal' if (LAY == 'mid' and STROKE == 'red') else ''
+    fn = f'{OUT}/ROTM_COUNTDOWN_{7 - days + 1:02d}_{tag}_{NAME}{sfx}.png'
     out.save(fn, optimize=True)
     print('saved', fn.split('/')[-1])
 

@@ -145,3 +145,10 @@ The key art (1640 px) and partner strip (cropped from the poster) are upscaled f
 The copy is the count plus the poster's own information: ODUMODUBLVCK, the chrome title, DEC. 18TH ★ OLD PARADE GROUND, ABUJA, the ticket URL, the Kalacious logo and the partner strip. The background has a poster-matched grunge treatment: blotchy distress, heavy speckle grain, scratches and dust, plus a light speckle over the type. The progression is purely visual: the background charges from near-black (7 days) to a deep blood red (event day), in a dark tone with a heavy vignette, the eye glow strengthens, and a 7-segment power bar fills one block per day.
 
 `ASSETS=assets/ python3 tools/countdown.py 1080 1920 out/countdown` (also 1080 1350, 1080 1080)
+
+## Countdown 4:5 final (Instagram post, 1080×1350), two versions
+Layered design: a giant solid numeral behind the head that fades to black beneath the chin, the head in front (hat overlapping the ODUMODUBLVCK name, red halo, base feathered into black), and only the numeral's outline drawn over the head. DAYS TO GO sits beneath, followed by the day counter, title, DEC. 18TH ★ OLD PARADE GROUND, ABUJA, tickets and the partner logos. The logos are keyed individually off the poster texture into `assets/spons_clean.png`.
+- `white-stroke`: thin white outline (`STROKE=white`)
+- `red-metal-stroke`: metallic red outline with a red glow (`STROKE=red`)
+
+`STROKE=white ASSETS=assets/ python3 tools/countdown.py 1080 1350 out/countdown` (or `STROKE=red`), zipped as `out/ROTM_COUNTDOWN_4x5_PNG.zip`.
