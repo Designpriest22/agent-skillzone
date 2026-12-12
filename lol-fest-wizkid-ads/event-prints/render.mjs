@@ -12,23 +12,23 @@ const ids = only.length ? only : Object.keys(designs);
 for (const id of ids) {
   const d = { ...designs[id] }, t0 = Date.now(); d.name += SUF;
   if (mode === 'preview') {
-    const k = 12, W = d.W * k, H = d.H * k, pg = await b.newPage({ viewport: { width: W, height: H } });
+    const k = 12, W = Math.round(d.W * k), H = Math.round(d.H * k), pg = await b.newPage({ viewport: { width: W, height: H } });
     await pg.goto(`${base}?d=${id}&px=${W},${H}${XQ}`); await pg.evaluate(() => window.ready);
     await pg.screenshot({ path: `${out}/${d.name}.png` }); await pg.close();
   } else {
-    const W = d.W * PPI, H = d.H * PPI, tdir = `${out}/_tiles_${id}`; fs.mkdirSync(tdir, { recursive: true });
+    const U = d.ppu || PPI, LBL = d.ppiLabel || PPI, W = Math.round(d.W * U), H = Math.round(d.H * U), tdir = `${out}/_tiles_${id}`; fs.mkdirSync(tdir, { recursive: true });
     const tiles = [];
     for (let y = 0; y < H; y += TILE) for (let x = 0; x < W; x += TILE) {
       const tw = Math.min(TILE, W - x), th = Math.min(TILE, H - y), pg = await b.newPage({ viewport: { width: tw, height: th } });
-      await pg.goto(`${base}?d=${id}&vb=${x / PPI},${y / PPI},${tw / PPI},${th / PPI}&px=${tw},${th}${XQ}`); await pg.evaluate(() => window.ready);
+      await pg.goto(`${base}?d=${id}&vb=${x / U},${y / U},${tw / U},${th / U}&px=${tw},${th}${XQ}`); await pg.evaluate(() => window.ready);
       const f = `${tdir}/${x}_${y}.png`; await pg.screenshot({ path: f }); await pg.close(); tiles.push([f, x, y]);
     }
-    fs.writeFileSync(`${tdir}/tiles.json`, JSON.stringify({ W, H, PPI, tiles }));
-    execFileSync('python3', [path.join(here, 'stitch.py'), `${tdir}/tiles.json`, `${out}/${d.name}_PRINT_${PPI}ppi.jpg`], { stdio: 'inherit' });
+    fs.writeFileSync(`${tdir}/tiles.json`, JSON.stringify({ W, H, PPI: LBL, tiles }));
+    execFileSync('python3', [path.join(here, 'stitch.py'), `${tdir}/tiles.json`, `${out}/${d.name}_PRINT_${LBL}ppi.jpg`], { stdio: 'inherit' });
     fs.rmSync(tdir, { recursive: true });
-    const pg = await b.newPage({ viewport: { width: d.W * 8, height: d.H * 8 } });
-    await pg.goto(`${base}?d=${id}&px=${d.W * 8},${d.H * 8}&print=1${XQ}`); await pg.evaluate(() => window.ready); await pg.emulateMedia({ media: 'print' });
-    await pg.pdf({ path: `${out}/${d.name}_VECTOR_1to10_scale.pdf`, width: `${d.W / 10}in`, height: `${d.H / 10}in`, printBackground: true, pageRanges: '1' });
+    const pg = await b.newPage({ viewport: { width: Math.round(d.W * 8), height: Math.round(d.H * 8) } });
+    await pg.goto(`${base}?d=${id}&px=${Math.round(d.W * 8)},${Math.round(d.H * 8)}&print=1${XQ}`); await pg.evaluate(() => window.ready); await pg.emulateMedia({ media: 'print' });
+    await pg.pdf({ path: `${out}/${d.name}_VECTOR_${d.actual ? 'ACTUAL_SIZE' : '1to10_scale'}.pdf`, width: `${d.W / 10}in`, height: `${d.H / 10}in`, printBackground: true, pageRanges: '1' });
     await pg.close();
   }
   console.log(id, d.name, ((Date.now() - t0) / 1000).toFixed(1) + 's');

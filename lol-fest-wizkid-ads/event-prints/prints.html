@@ -195,12 +195,12 @@ function fitName(txt, x, yBase, maxW, maxCap, anchor, parent, style = {}) {
 // the vendor's own logo, as supplied, on a white plate in the middle (their artwork is made for white)
 // ?vlogo=<file in vendor_logos/, without .png>; without it, the vendor name placeholder is set in type instead
 let VL = null;
-function vendorPlate(cx, cy, ph, p, onDark = true) {
-  const ar = VL ? VL.w / VL.h : 2.4, pw = Math.min(ph * ar, 40); ph = Math.min(ph, pw / ar + 7); const x = cx - pw / 2, y = cy - ph / 2;
-  el('rect', { x: x - 2.2, y: y - 2.2, width: pw + 4.4, height: ph + 4.4, rx: 3.4, fill: 'none', stroke: C.orange, 'stroke-width': 1.1 }, p);
-  el('rect', { x: x + .6, y: y + 1.2, width: pw, height: ph, rx: 2.4, fill: C.ink, 'fill-opacity': .35 }, p);
-  el('rect', { x, y, width: pw, height: ph, rx: 2.4, fill: VL && VL.bg ? VL.bg : '#FFFFFF', stroke: C.sand, 'stroke-width': .7 }, p);
-  if (VL) el('image', { href: VL.href, x: x + 1, y: y + 1, width: pw - 2, height: ph - 2, preserveAspectRatio: 'xMidYMid meet' }, p);
+function vendorPlate(cx, cy, ph, p, maxW = 40) {
+  const k = ph / 30, ar = VL ? VL.w / VL.h : 2.4, pw = Math.min(ph * ar, maxW); ph = Math.min(ph, pw / ar + 7 * k); const x = cx - pw / 2, y = cy - ph / 2;
+  el('rect', { x: x - 2.2 * k, y: y - 2.2 * k, width: pw + 4.4 * k, height: ph + 4.4 * k, rx: 3.4 * k, fill: 'none', stroke: C.orange, 'stroke-width': 1.1 * k }, p);
+  el('rect', { x: x + .6 * k, y: y + 1.2 * k, width: pw, height: ph, rx: 2.4 * k, fill: C.ink, 'fill-opacity': .35 }, p);
+  el('rect', { x, y, width: pw, height: ph, rx: 2.4 * k, fill: VL && VL.bg ? VL.bg : '#FFFFFF', stroke: C.sand, 'stroke-width': .7 * k }, p);
+  if (VL) el('image', { href: VL.href, x: x + k, y: y + k, width: pw - 2 * k, height: ph - 2 * k, preserveAspectRatio: 'xMidYMid meet' }, p);
   else fitName(VNAME, cx, cy + ph * .14, pw * .86, ph * .3, 'middle', p, { fill: C.ink });
   return { x, y, pw, ph };
 }
@@ -249,7 +249,59 @@ D.V3 = { name: 'VENDOR_10x4_C_EQUALIZER', W: 120, H: 48, draw(W, H, p) {
   bracketPair(36.5, 22, 3.4, 1, .8, p); bracketPair(83.5, 22, 3.4, -1, .8, p);
   vendorPlate(60, 22, 32, p);
 } };
-window.DESIGNS = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, { name: v.name, W: v.W, H: v.H }]));
+
+// ---------- vendor posters, A2 portrait (420 x 594 mm). Units are 0.1 in: 165.35 x 233.86 ----------
+const PW = 165.35, PH = 233.86, PSTD = { W: PW, H: PH, ppu: 15, ppiLabel: 150, actual: true };
+D.P1 = { ...PSTD, name: 'VENDOR_POSTER_A2_A_AFRO_FRAME', draw(W, H, p) {
+  bg(W, H, rad([[0, '#4A1A08'], [.5, '#1E0E07'], [1, C.ink]], .5, .55, .75), p);
+  sunburst(W / 2, 130, 30, 260, C.orange, .12, p);
+  halftone(0, 0, W, H, 3.2, (x, y) => 1 * Math.max(0, Math.hypot((x - W / 2) / W, (y - 130) / H) * 2 - .55), C.orange, p, .5);
+  afroBlock(0, W, 0, 14, p, [['solid', [C.orange], 3], ['tri', [C.orange, C.sand], 8], ['solid', [C.sand], 1.2]], 1);
+  afroBlock(0, W, H - 14, H, p, [['solid', [C.sand], 1.2], ['tridown', [C.orange, C.sand], 8], ['solid', [C.orange], 3]], 1);
+  logo(W / 2, 50, 86, p);
+  const vp = vendorPlate(W / 2, 146, 80, p, 112);
+  if (vp.pw / 2 + 24 < W / 2 - 6) { bracketPair(W / 2 - vp.pw / 2 - 21, 146, 6, 1, 1.8, p); bracketPair(W / 2 + vp.pw / 2 + 21, 146, 6, -1, 1.8, p); }
+  zig(W / 2 - 36, W / 2 + 36, 204, 2.2, 8, 2, C.orange, p);
+  spark(20, 30, 4, p); spark(146, 92, 3, p); spark(22, 196, 3, p); spark(144, 206, 3.6, p);
+} };
+D.P2 = { ...PSTD, name: 'VENDOR_POSTER_A2_B_SPLIT', draw(W, H, p) {
+  bg(W, H, C.orange, p);
+  halftone(0, 96, W, H, 3, (x, y) => .9 * Math.max(0, (y - 120) / (H - 120)), C.ember, p, .55);
+  afroBlock(0, W, H - 18, H, p, [['solid', [C.ink], 3], ['tri', [C.ink, C.sand], 9], ['solid', [C.ink], 2], ['check', [C.ink], 4]], 1);
+  // dark top, cut in a V (the logo's bracket turned down)
+  const cy = 92, k = 18;
+  el('polygon', { points: `0,0 ${W},0 ${W},${cy} ${W / 2},${cy + k} 0,${cy}`, fill: C.ink }, p);
+  const sb = g({ 'clip-path': clip(0, 0, W, cy + k) }, p);
+  el('rect', { x: 0, y: 0, width: W, height: cy + k, fill: rad([[0, '#4A1A08'], [1, C.ink, 0]], .5, .45, .6) }, sb);
+  sunburst(W / 2, 48, 26, 160, C.orange, .15, sb);
+  el('polyline', { points: `0,${cy} ${W / 2},${cy + k} ${W},${cy}`, fill: 'none', stroke: C.sand, 'stroke-width': 2.2 }, p);
+  el('polyline', { points: `0,${cy + 5} ${W / 2},${cy + k + 5} ${W},${cy + 5}`, fill: 'none', stroke: C.ink, 'stroke-width': 1.4 }, p);
+  logo(W / 2, 50, 80, p);
+  vendorPlate(W / 2, 162, 84, p, 120);
+  spark(18, 18, 3.4, p); spark(148, 70, 2.6, p);
+} };
+D.P3 = { ...PSTD, name: 'VENDOR_POSTER_A2_C_EQUALIZER', draw(W, H, p) {
+  bg(W, H, lin([[0, '#110D0B'], [.6, C.ink], [1, '#2A1006']]), p);
+  beams(W / 2, -2, H + 4, 9, 120, p, .14);
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: rad([[0, C.orange, .45], [.5, C.ember, .12], [1, C.ember, 0]], .5, 1.05, .6) }, p);
+  halftone(0, 0, W, H, 3, (x, y) => .7 * Math.max(0, (y / H) - .55), C.orange, p, .4);
+  eqBars(4, W - 4, H - 4, 22, 34, 7, p, lin([[0, C.cream], [.25, C.peach], [.6, C.orange], [1, C.ember]]));
+  vzig(5, -4, H + 4, 1.8, 7, 1.4, C.orange, p); vzig(W - 5, -4, H + 4, 1.8, 7, 1.4, C.orange, p);
+  logo(W / 2, 46, 82, p);
+  vendorPlate(W / 2, 138, 78, p, 112);
+  bracketPair(18, 138, 6, 1, 1.6, p); bracketPair(W - 18, 138, 6, -1, 1.6, p);
+  spark(24, 22, 3.6, p); spark(142, 30, 3, p); spark(30, 90, 2.4, p);
+} };
+D.P4 = { ...PSTD, name: 'VENDOR_POSTER_A2_D_SOUNDWAVES', draw(W, H, p) {
+  bg(W, H, rad([[0, '#5A2208'], [.5, '#241009'], [1, C.ink]], .5, .6, .8), p);
+  rings(W / 2, 140, 40, 220, 7, p, [C.orange, C.sand, C.ember], 1.6, .9);
+  afroBlock(0, W, H - 12, H, p, [['solid', [C.orange], 2.4], ['zig', [C.sand], 5], ['solid', [C.orange], 2.4]], 1);
+  el('rect', { x: 0, y: 0, width: W, height: 96, fill: lin([[0, C.ink, .9], [.7, C.ink, .55], [1, C.ink, 0]]) }, p);
+  logo(W / 2, 46, 82, p);
+  vendorPlate(W / 2, 148, 78, p, 116);
+  spark(22, 112, 3, p); spark(144, 186, 3.6, p); spark(140, 100, 2.4, p);
+} };
+window.DESIGNS = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, { name: v.name, W: v.W, H: v.H, ppu: v.ppu, ppiLabel: v.ppiLabel, actual: v.actual }]));
 
 async function build() {
   const q = new URLSearchParams(location.search), d = D[q.get('d')];

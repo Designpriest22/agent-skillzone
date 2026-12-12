@@ -40,3 +40,9 @@ Final template: **B, Afro Frame (V2)**. Add `&vbg=<hex>` to `Q` when a vendor's 
 ```
 Q="vlogo=johnny-kings-food&vbg=000000" SUFFIX=__JOHNNY_KINGS_FOOD node event-prints/render.mjs print out/PRINTS/LOLFEST_VENDOR_BANNERS_FINAL V2
 ```
+
+## Vendor posters, A2 portrait (samples)
+Four layouts: A Afro Frame, B Split, C Equalizer, D Soundwaves (ids P1 to P4), with the vendor logo in the centre panel. Drawn in 0.1 in units; print JPG at 150 ppi (2480 x 3508) and a vector PDF at actual A2 size.
+```
+Q="vlogo=nosh-by-tipsy" SUFFIX=__NOSH_BY_TIPSY node event-prints/render.mjs print out/PRINTS/LOLFEST_VENDOR_POSTER_SAMPLES P1 P2 P3 P4
+```
