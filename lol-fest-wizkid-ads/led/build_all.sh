@@ -17,7 +17,7 @@ if [ $# -gt 0 ]; then jobs_list=("$@"); else
 run() {
   local id=$1
   if [ -n "${NAME[$id]:-}" ]; then local d=$OUT/${NAME[$id]}; node led/render.mjs "$id" "$d" "$(basename "$d")" --scale 1
-  else local up; up=$(echo "$id" | tr 'a-z-' 'A-Z_'); local d=$OUT/03_TALENT_WALK_ONS/TALENT_$up; node led/render.mjs TALENT "$d" "TALENT_$up" "$id" --scale 1; fi
+  else local up; up=$(node -e "const t=require('./led/talent.json');console.log(((t[process.argv[1]]||process.argv[1]).toUpperCase()).replace(/[^A-Z0-9]+/g,'_'))" "$id"); local d=$OUT/03_TALENT_WALK_ONS/TALENT_$up; node led/render.mjs TALENT "$d" "TALENT_$up" "$id" --scale 1; fi
 }
 export -f run; export OUT
 N=0; for id in "${jobs_list[@]}"; do run "$id" 2>&1 | tr '\r' '\n' | grep -E "done|ERROR|Error" & N=$((N+1)); if [ $((N % 2)) -eq 0 ]; then wait; fi; done; wait
