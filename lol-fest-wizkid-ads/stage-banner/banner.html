@@ -25,17 +25,31 @@ svg { display: block; width: 690px; height: 4000px; }
     <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">                                  <!-- the logo's cream-to-peach face -->
       <stop offset="0" stop-color="#FFF7EC"/><stop offset=".55" stop-color="#FFE2BC"/><stop offset="1" stop-color="#F6B877"/>
     </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE6C8" stop-opacity=".16"/><stop offset=".55" stop-color="#FFB070" stop-opacity=".05"/><stop offset="1" stop-color="#FFB070" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="eq" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#B8461A"/><stop offset=".55" stop-color="#EE5A1E"/><stop offset="1" stop-color="#FFC48A"/>
+    </linearGradient>
+    <linearGradient id="eqfade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0C0B0A" stop-opacity="0"/><stop offset="1" stop-color="#0C0B0A" stop-opacity=".55"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1.6" fill="#FFFFFF" fill-opacity=".045"/></pattern>
     <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
   </defs>
   <rect width="690" height="4000" fill="url(#bg)"/>
   <g id="chev" fill="none" stroke="#FFFFFF" stroke-opacity=".05" stroke-width="12" stroke-linejoin="miter"></g>
+  <rect width="690" height="4000" fill="url(#dots)"/>
+  <g id="beams"></g>
   <rect width="690" height="4000" fill="url(#stage)"/>
+  <g id="edges"></g>
   <g id="glow"></g>
   <image href="../assets/flyer/lol-logo@3x.png" x="57" y="70" width="576" height="532"/>
   <g id="type"></g>
-  <g id="foot"></g>
+  <g id="spark"></g>
+  <g id="eqbars"></g>
 </svg>
 <script>
 const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('b');
@@ -50,7 +64,7 @@ async function build() {
   await document.fonts.ready; await document.querySelector('image').decode?.().catch(() => {});
   const type = document.getElementById('type'), glow = document.getElementById('glow');
   const WORDS = [['L', 'O', 'L'], ['F', 'E', 'S', 'T']];
-  const TOP = 700, BOT = 3650, GAP = 44, DIV = 190, DEPTH = 24, MAXW = 560;
+  const TOP = 690, BOT = 3700, GAP = 44, DIV = 190, DEPTH = 24, MAXW = 560;
   const H = (BOT - TOP - 5 * GAP - DIV) / 7;                // cap height of every letter
   // measure the cap height of Archivo Black to size the type
   const probe = el('text', { 'font-family': 'Archivo Black', 'font-size': 1000, x: 0, y: 1000 }); probe.textContent = 'E';
@@ -89,10 +103,36 @@ async function build() {
       y += DIV;
     }
   });
-  const foot = document.getElementById('foot');
-  el('text', { x: 345, y: 3800, 'text-anchor': 'middle', 'font-family': 'Montserrat', 'font-weight': 800, 'font-size': 41, 'letter-spacing': 1, fill: '#F6C26B' }, foot).textContent = '#FillUpEaglesquare';
-  el('text', { x: 345, y: 3858, 'text-anchor': 'middle', 'font-family': 'Montserrat', 'font-weight': 600, 'font-size': 21, 'letter-spacing': 7, fill: '#F4E9DC', 'fill-opacity': .75 }, foot).textContent = 'DECEMBER 13, 2026';
-  el('text', { x: 345, y: 3900, 'text-anchor': 'middle', 'font-family': 'Montserrat', 'font-weight': 600, 'font-size': 21, 'letter-spacing': 7, fill: '#F4E9DC', 'fill-opacity': .75 }, foot).textContent = 'EAGLE SQUARE, ABUJA';
+  // ---- graphics ----
+  // stage light beams fanning down from the top, behind everything
+  const beams = document.getElementById('beams');
+  [[-.32, 150], [.0, 190], [.3, 150], [-.62, 110], [.62, 110]].forEach(([k, w]) => {
+    const x0 = 345 + k * 120, x1 = 345 + k * 1400;
+    el('polygon', { points: `${x0 - 10},0 ${x0 + 10},0 ${x1 + w},4000 ${x1 - w},4000`, fill: 'url(#beam)' }, beams);
+  });
+  // the logo's orange zigzag, running in short lengths down both edges, between the chevrons
+  const edges = document.getElementById('edges');
+  const zig = (x, y0, len, amp, sw, op) => { const pts = []; for (let i = 0, n = Math.round(len / 34); i <= n; i++) pts.push(`${x + (i % 2 ? amp : -amp)},${y0 + i * len / n}`);
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#EE5A1E', 'stroke-width': sw, 'stroke-opacity': op, 'stroke-linejoin': 'miter' }, edges); };
+  for (let y = 760, i = 0; y < 3600; y += 470, i++) { if (i % 2 === 0) zig(650, y, 260, 13, 8, .7); else zig(40, y, 260, 13, 8, .7); }
+  // cream double-chevrons tucked on the opposite edge, like the logo's brackets
+  for (let y = 960, i = 0; y < 3600; y += 470, i++) { const left = i % 2 === 0, x = left ? 34 : 656, s = left ? 1 : -1;
+    for (const [dx, c] of [[0, '#F6D9B8'], [s * 22, '#EE5A1E']]) el('polyline', { points: `${x + dx + s * 14},${y - 26} ${x + dx},${y} ${x + dx + s * 14},${y + 26}`, fill: 'none', stroke: c, 'stroke-width': 7, 'stroke-opacity': .85 }, edges); }
+  // sparkles: four-point glints catching the light around the type
+  const spark = document.getElementById('spark');
+  const star = (x, y, r, op) => { const k = r * .18;
+    el('path', { d: `M${x},${y - r} Q${x + k},${y - k} ${x + r},${y} Q${x + k},${y + k} ${x},${y + r} Q${x - k},${y + k} ${x - r},${y} Q${x - k},${y - k} ${x},${y - r}Z`, fill: '#FFF4E4', 'fill-opacity': op }, spark);
+    el('circle', { cx: x, cy: y, r: r * .55, fill: '#FFB070', 'fill-opacity': op * .18 }, spark); };
+  [[118, 760, 30, .95], [585, 1180, 22, .8], [96, 1640, 18, .7], [600, 2080, 34, .95], [104, 2560, 24, .85], [590, 3020, 20, .75], [110, 3420, 30, .9], [560, 660, 16, .6]].forEach(a => star(...a));
+  // equaliser bars rising from the foot of the banner, the music hitting the stage
+  const eqg = document.getElementById('eqbars'), N = 23, bw = 22, gap = (690 - N * bw) / (N + 1);
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), env = .35 + .65 * Math.pow(Math.sin(Math.PI * t), .8), wob = .62 + .38 * Math.abs(Math.sin(i * 2.17 + 1.3) * Math.cos(i * .71));
+    const h = 30 + 170 * env * wob, x = gap + i * (bw + gap);
+    el('rect', { x, y: 4000 - h, width: bw, height: h + 6, rx: 4, fill: 'url(#eq)', 'fill-opacity': .92 }, eqg);
+    el('rect', { x, y: 4000 - h - 16, width: bw, height: 7, rx: 3, fill: '#FFD9AE', 'fill-opacity': .9 }, eqg);   // peak caps
+  }
+  el('rect', { x: 0, y: 3720, width: 690, height: 280, fill: 'url(#eqfade)' }, eqg);
 }
 window.ready = build();
 </script>
