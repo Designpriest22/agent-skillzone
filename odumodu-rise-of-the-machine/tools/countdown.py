@@ -202,52 +202,104 @@ def count_block(days, tw, th):
     return [shadowed(big, WHT, BLK, int(big.height * 0.035)),
             boxed(lab, WHT, BLK, int(lab.height * 0.14), int(lab.height * 0.09))]
 
+def grunge_bg(img, seed):
+    """Poster-style grunge: blotchy distress, heavy speckle grain, scratches and dust."""
+    r = np.random.default_rng(seed)
+    f = img.astype(np.float32)
+    acc = np.zeros((H, W), np.float32)
+    for sc, wt in [(6, 0.18), (14, 0.3), (40, 0.32), (110, 0.2)]:
+        n = r.random((H // sc + 2, W // sc + 2)).astype(np.float32)
+        acc += cv2.resize(n, (W, H), interpolation=cv2.INTER_CUBIC) * wt
+    acc = (acc - acc.mean()) / (acc.std() + 1e-6)
+    f *= (1 + 0.16 * acc)[:, :, None]
+    # coarse dark mottling
+    m = cv2.resize(r.random((H // 220 + 2, W // 220 + 2)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+    f *= (0.78 + 0.3 * m)[:, :, None]
+    # heavy speckle (sandpaper grain like the poster)
+    n = r.random((H // 2 + 1, W // 2 + 1)).astype(np.float32)
+    n = cv2.resize(n, (W, H), interpolation=cv2.INTER_NEAREST)
+    f[n > 0.965] = f[n > 0.965] * 0.55 + np.array([235, 200, 200], np.float32) * 0.45
+    f[n < 0.05] *= 0.45
+    # scratches and dust
+    sc_ = np.zeros((H, W), np.float32)
+    for _ in range(70):
+        x0, y0 = r.uniform(0, W), r.uniform(0, H)
+        ang = r.normal(math.pi / 2, 0.5); ln = r.uniform(0.05, 0.4) * H
+        x1, y1 = x0 + math.cos(ang) * ln, y0 + math.sin(ang) * ln
+        cv2.line(sc_, (int(x0), int(y0)), (int(x1), int(y1)), float(r.uniform(0.3, 1)), max(1, int(r.uniform(1, 2.5) * u)), cv2.LINE_AA)
+    for _ in range(500):
+        cv2.circle(sc_, (int(r.uniform(0, W)), int(r.uniform(0, H))), max(1, int(r.uniform(1, 4) * u)), float(r.uniform(0.3, 1)), -1, cv2.LINE_AA)
+    sc_ = cv2.GaussianBlur(sc_, (0, 0), 0.8 * u)
+    f += sc_[:, :, None] * np.array([70, 45, 45], np.float32)
+    return np.clip(f, 0, 255).astype(np.uint8)
+
+def grunge_over(cv, seed, amt=0.35):
+    """Light distress over everything (type included) so it sits in the same print texture."""
+    r = np.random.default_rng(seed + 999)
+    arr = np.array(cv.convert('RGB')).astype(np.float32)
+    n = cv2.resize(r.random((H // 2 + 1, W // 2 + 1)).astype(np.float32), (W, H), interpolation=cv2.INTER_NEAREST)
+    arr[n < 0.035 * amt / 0.35] *= 0.6
+    arr[n > 1 - 0.02 * amt / 0.35] = arr[n > 1 - 0.02 * amt / 0.35] * 0.7 + 255 * 0.3
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGB')
+
+def sponsors(w):
+    sp = SP.resize((int(w), int(SP.height * w / SP.width)), Image.LANCZOS).convert('RGBA')
+    a = np.ones((sp.height, sp.width), np.float32)
+    fe = int(sp.width * 0.05); rr = np.linspace(0, 1, fe); a[:, :fe] *= rr; a[:, -fe:] *= rr[::-1]
+    fe2 = int(sp.height * 0.15); r2 = np.linspace(0, 1, fe2); a[:fe2] *= r2[:, None]; a[-fe2:] *= r2[::-1, None]
+    sp.putalpha(Image.fromarray((a * 255).astype(np.uint8)))
+    return sp
+
+VENUE = 'OLD PARADE GROUND, ABUJA'
+
 def flyer(days):
     p = (7 - days) / 7.0                     # 0 -> 1 as the event nears: the machine charges
     lo = lerp((6, 3, 4), (150, 4, 14), p)
     hi = lerp((60, 6, 10), (240, 26, 34), p)
-    cv = to_canvas(texture(lo, hi, 40 + days, cy=0.4, spread=1.2, speckle=0.6))
+    cv = to_canvas(grunge_bg(texture(lo, hi, 40 + days, cy=0.4, spread=1.2, speckle=0.6), 40 + days))
     G = 0.45 + 0.75 * p                      # eye glow intensity
 
     if LAY in ('tall', 'mid'):
-        L = {'tall': dict(kal=(0.04, 0.12), name=(0.098, 0.86), head=(0.315, 0.7), cnt=(0.595, 0.24), bar=0.80,
-                          title=(0.852, 0.86), date=(0.905, 0.7), url=(0.952, 0.74)),
-             'mid': dict(kal=(0.035, 0.09), name=(0.1, 0.74), head=(0.29, 0.4), cnt=(0.56, 0.2), bar=0.74,
-                         title=(0.8, 0.76), date=(0.866, 0.6), url=(0.928, 0.64))}[LAY]
+        L = {'tall': dict(kal=(0.035, 0.11), name=(0.088, 0.84), head=(0.282, 0.62), cnt=(0.54, 0.205), bar=0.742,
+                          title=(0.788, 0.84), date=(0.838, 0.84), url=(0.881, 0.72), sp=(0.945, 0.8)),
+             'mid': dict(kal=(0.03, 0.065), name=(0.1, 0.6), head=(0.262, 0.34), cnt=(0.5, 0.17), bar=0.668,
+                         title=(0.722, 0.7), date=(0.781, 0.76), url=(0.833, 0.6), sp=(0.927, 0.7))}[LAY]
         kal = scaled(KAL, w=int(W * L['kal'][1])); put(cv, kal, W / 2, H * L['kal'][0])
-        nm = fit('ODUMODUBLVCK', 'anton', int(W * L['name'][1]), int(H * 0.08))
+        nm = fit('ODUMODUBLVCK', 'anton', int(W * L['name'][1]), int(H * (0.08 if LAY == 'tall' else 0.062)))
         put(cv, shadowed(nm, WHT, BLK, int(nm.height * 0.04)), W / 2, H * L['name'][0])
         hd = scaled(HEAD, w=int(W * L['head'][1]))
         hy = H * L['head'][0]
         put(cv, hd, W / 2, hy)
         s = hd.width / HEAD.width
         cv = glow(cv, W / 2 + (EYE[0] - HEAD.width / 2) * s, hy + (EYE[1] - HEAD.height / 2) * s, 90 * u * (1 + p), G)
-        blocks = count_block(days, int(W * (0.62 if days else 0.86)), int(H * L['cnt'][1]))
+        blocks = count_block(days, int(W * (0.62 if days else 0.84)), int(H * L['cnt'][1]))
         y = H * L['cnt'][0] - blocks[0].height / 2
         for b in blocks:
             put(cv, b, W / 2, y, 'top'); y += b.height + int(10 * u)
-        power_bar(cv, W / 2, H * L['bar'], W * 0.6, H * 0.012, 7 - days)
+        power_bar(cv, W / 2, H * L['bar'], W * 0.6, H * 0.011, 7 - days)
         put(cv, scaled(TITLE, w=int(W * L['title'][1])), W / 2, H * L['title'][0])
-        put(cv, date_line(int(W * L['date'][1]), scol=WHT), W / 2, H * L['date'][0])
+        put(cv, date_line(int(W * L['date'][1]), 'DEC. 18TH', VENUE, scol=WHT), W / 2, H * L['date'][0])
         put(cv, url_box(W * L['url'][1]), W / 2, H * L['url'][0])
+        put(cv, sponsors(W * L['sp'][1]), W / 2, H * L['sp'][0])
     else:  # square: count on the left, key art on the right
-        kal = scaled(KAL, w=int(W * 0.1)); put(cv, kal, W * 0.06, H * 0.05, 'tl')
-        nm = fit('ODUMODUBLVCK', 'anton', int(W * 0.46), int(H * 0.1))
-        put(cv, shadowed(nm, WHT, BLK, int(nm.height * 0.04)), W * 0.06, H * 0.2, 'l')
-        hd = scaled(HEAD, w=int(W * 0.5))
-        hx, hy = W * 0.73, H * 0.4
+        kal = scaled(KAL, w=int(W * 0.09)); put(cv, kal, W * 0.06, H * 0.045, 'tl')
+        nm = fit('ODUMODUBLVCK', 'anton', int(W * 0.44), int(H * 0.09))
+        put(cv, shadowed(nm, WHT, BLK, int(nm.height * 0.04)), W * 0.06, H * 0.175, 'l')
+        hd = scaled(HEAD, w=int(W * 0.46))
+        hx, hy = W * 0.74, H * 0.36
         put(cv, hd, hx, hy)
         s = hd.width / HEAD.width
         cv = glow(cv, hx + (EYE[0] - HEAD.width / 2) * s, hy + (EYE[1] - HEAD.height / 2) * s, 80 * u * (1 + p), G)
-        blocks = count_block(days, int(W * (0.34 if days else 0.42)), int(H * 0.31))
-        y = H * 0.43 - blocks[0].height / 2
+        blocks = count_block(days, int(W * (0.3 if days else 0.42)), int(H * 0.27))
+        y = H * 0.385 - blocks[0].height / 2
         for b in blocks:
             put(cv, b, W * 0.06, y, 'tl'); y += b.height + int(8 * u)
-        power_bar(cv, W * 0.5, H * 0.712, W * 0.62, H * 0.016, 7 - days)
-        put(cv, scaled(TITLE, w=int(W * 0.7)), W / 2, H * 0.8)
-        put(cv, date_line(int(W * 0.5), scol=WHT), W / 2, H * 0.875)
-        put(cv, url_box(W * 0.55), W / 2, H * 0.94)
-    rgb = grain(cv, 5)
+        power_bar(cv, W * 0.5, H * 0.63, W * 0.62, H * 0.015, 7 - days)
+        put(cv, scaled(TITLE, w=int(W * 0.64)), W / 2, H * 0.7)
+        put(cv, date_line(int(W * 0.72), 'DEC. 18TH', VENUE, scol=WHT), W / 2, H * 0.775)
+        put(cv, url_box(W * 0.5), W / 2, H * 0.828)
+        put(cv, sponsors(W * 0.64), W / 2, H * 0.925)
+    rgb = grain(grunge_over(cv, days).convert('RGBA'), 5)
     out = rgb.resize((SW, SH), Image.LANCZOS)
     tag = 'EVENT-DAY' if days == 0 else f'{days}-DAY' + ('S' if days > 1 else '')
     fn = f'{OUT}/ROTM_COUNTDOWN_{7 - days + 1:02d}_{tag}_{NAME}.png'
