@@ -54,3 +54,7 @@ no effects; Soundcity gets a soft light behind it, no box). The ticket pill is s
 ```
 Q="vlogo=<slug>&vbg=<hex>" SUFFIX=__<NAME> node event-prints/render.mjs preview|print out/PRINTS/LOLFEST_VENDOR_POSTERS_FINAL P5
 ```
+
+## Vendor banner 10x4, logo-only (id V4)
+Template B frame with the LOL logo in the middle and no vendor plate.
+`node event-prints/render.mjs preview|print out/PRINTS/LOLFEST_VENDOR_BANNER_LOGO_ONLY V4`
