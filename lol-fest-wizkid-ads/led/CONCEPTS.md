@@ -182,7 +182,7 @@ These use the supplied Wizkid photographs only: the black-and-white cut-out and 
 ## 03 · Talent walk-ons (10 s each, every confirmed act)
 One system, so every act gets the same production value, with a background unique to each artist.
 
-- **Line-up:** from `lol-talent/talent.json`, the talent flyer project. Sixteen acts plus Wizkid: DJ ROOMIE, AJAY BOBO, BIG 03, CURRY N SPICE, DAVIDSON, DJ CONSEQUENCE, DJ MACQUEEN, DJ OBIDI, FIDO, FIRSTKLAZ, GOODY, OBEY, PHENZY JAY, PRIEST, PSYCHO YP, XINORANKING and WIZKID.
+- **Line-up:** from `lol-talent/talent.json`, the talent flyer project. Sixteen acts plus Wizkid: DJ ROMIE, AJAY BOBO, BIG 03, CURRY N SPICE, DAVIDSON, DJ CONSEQUENCE, DJ MACQUEEN, DJ OBIDI, FIDO, FIRSTKLAZ, GOODY, OBEY, PHENZY JAY, PRIEST, PSYCHO YP, XINORANKING and WIZKID.
 - **Intro visual:** at 0.1–1.3 s the LOL logo breathes in on MID and IMAG. At 1.1–2.2 s a light burst in the artist's colour floods the whole stage.
 - **Name animation:** from 1.6 s, Anton capitals (the same face as the talent flyers). Each letter rises and settles from 140 % scale with a 50 ms stagger.
 - **Motion type:** the artist's name repeats in outline rows, sliding in alternating directions behind everything.
