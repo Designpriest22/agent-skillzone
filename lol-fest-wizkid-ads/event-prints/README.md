@@ -35,3 +35,8 @@ Designs live in `screens.html`; shared pattern code is in `motifs.js` (also used
 
 ## Vendor banners, 10 x 4 ft (samples)
 Three layouts: A Split, B Afro Frame, C Equalizer (ids V1, V2, V3). The vendor's own logo sits in the middle on a white plate, unaltered: put it in `event-prints/vendor_logos/<slug>.png` (git-ignored) and render with `Q=vlogo=<slug> SUFFIX=__<NAME> node event-prints/render.mjs print <dir> V1 V2 V3`. With no logo, `?name=` sets the vendor name in type instead.
+
+Final template: **B, Afro Frame (V2)**. Add `&vbg=<hex>` to `Q` when a vendor's logo is drawn on a coloured background (e.g. `vbg=000000` for a black logo) so the centre plate matches it:
+```
+Q="vlogo=johnny-kings-food&vbg=000000" SUFFIX=__JOHNNY_KINGS_FOOD node event-prints/render.mjs print out/PRINTS/LOLFEST_VENDOR_BANNERS_FINAL V2
+```

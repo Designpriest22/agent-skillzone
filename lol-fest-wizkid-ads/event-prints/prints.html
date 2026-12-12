@@ -199,7 +199,7 @@ function vendorPlate(cx, cy, ph, p, onDark = true) {
   const ar = VL ? VL.w / VL.h : 2.4, pw = ph * ar, x = cx - pw / 2, y = cy - ph / 2;
   el('rect', { x: x - 2.2, y: y - 2.2, width: pw + 4.4, height: ph + 4.4, rx: 3.4, fill: 'none', stroke: C.orange, 'stroke-width': 1.1 }, p);
   el('rect', { x: x + .6, y: y + 1.2, width: pw, height: ph, rx: 2.4, fill: C.ink, 'fill-opacity': .35 }, p);
-  el('rect', { x, y, width: pw, height: ph, rx: 2.4, fill: '#FFFFFF', stroke: C.sand, 'stroke-width': .7 }, p);
+  el('rect', { x, y, width: pw, height: ph, rx: 2.4, fill: VL && VL.bg ? VL.bg : '#FFFFFF', stroke: C.sand, 'stroke-width': .7 }, p);
   if (VL) el('image', { href: VL.href, x: x + 1, y: y + 1, width: pw - 2, height: ph - 2, preserveAspectRatio: 'xMidYMid meet' }, p);
   else fitName(VNAME, cx, cy + ph * .14, pw * .86, ph * .3, 'middle', p, { fill: C.ink });
   return { x, y, pw, ph };
@@ -258,7 +258,7 @@ async function build() {
   svg.setAttribute('viewBox', vb.join(' ')); svg.setAttribute('width', px[0]); svg.setAttribute('height', px[1]);
   if (q.get('print')) { svg.style.width = `${d.W / 10}in`; svg.style.height = `${d.H / 10}in`; }   // 1:10 scale PDF
   await document.fonts.load('10px "Archivo Black"'); await document.fonts.ready;
-  const vl = q.get('vlogo'); if (vl) { const im = new Image(); im.src = new URL(`vendor_logos/${vl}.png`, location.href).href; await im.decode(); VL = { href: im.src, w: im.naturalWidth, h: im.naturalHeight }; }
+  const vl = q.get('vlogo'); if (vl) { const im = new Image(); im.src = new URL(`vendor_logos/${vl}.png`, location.href).href; await im.decode(); VL = { href: im.src, w: im.naturalWidth, h: im.naturalHeight, bg: q.get('vbg') ? '#' + q.get('vbg') : null }; }
   d.draw(d.W, d.H, root);
   await Promise.all([...document.images, ...svg.querySelectorAll('image')].map(i => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = new URL(i.getAttribute('href'), location.href).href; })));
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
