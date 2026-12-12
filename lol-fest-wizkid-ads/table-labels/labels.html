@@ -12,7 +12,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #444; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body.sheet { display: flex; flex-wrap: wrap; gap: 8mm; padding: 8mm; }
-@media print { body.sheet { display: block; padding: 0; gap: 0; } .card { break-after: page; } }
+@media print { html, body { background: #000; } body.sheet { display: block; padding: 0; gap: 0; } .card { break-after: page; } }
 
 /* ---- tiers ---- */
 .platinum { --bg: #0D0E11; --bg2: #1C1F25; --ink: #F3F5F8; --soft: rgba(225,230,238,.62); --accent: #C9CED6;
@@ -122,6 +122,29 @@ function card(d, tier, table, seat) {
 }
 const spec = new URLSearchParams(location.search).get('cards') || '1:platinum:1:1';
 document.body.innerHTML = spec.split(',').map(s => { const [d, t, a, b] = s.split(':'); return card(+d, t, a, b); }).join('');
-window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]);
+// Metallic type is redrawn as SVG text with a vector gradient (same font, size, tracking and baseline as the HTML type).
+// CSS background-clip:text exports to PDF as clipped tiles that can show hairline seams on a RIP; SVG gradient text does not.
+const STOPS = { platinum: [[0, '#FFFFFF'], [.2, '#DCE0E6'], [.44, '#9AA1AB'], [.58, '#F4F6F9'], [.78, '#AEB4BD'], [1, '#E6E9EE']],
+                gold: [[0, '#FFF3C9'], [.2, '#EBC76E'], [.44, '#A97620'], [.58, '#F8DD8E'], [.78, '#C39136'], [1, '#F2D88E']] };
+let GID = 0;
+function vectorMetal() {
+  for (const el of document.querySelectorAll('.card:not(.black) .mt')) {
+    const cardEl = el.closest('.card'), tier = cardEl.classList.contains('gold') ? 'gold' : 'platinum', cs = getComputedStyle(el);
+    const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!node) continue;
+    const bl = document.createElement('span'); bl.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(bl);
+    const rg = document.createRange(); rg.selectNodeContents(node); const tr = rg.getBoundingClientRect();
+    const cr = cardEl.getBoundingClientRect(), er = el.getBoundingClientRect(), base = bl.getBoundingClientRect().top; bl.remove();
+    const x0 = er.left - cr.left, y0 = er.top - cr.top, w = er.width, h = er.height;
+    const a = 165 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = Math.abs(w * dx) + Math.abs(h * dy), cx = w / 2, cy = h / 2, id = 'mg' + (GID++);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('overflow', 'visible');
+    svg.style.cssText = `position:absolute;left:${x0}px;top:${y0}px;overflow:visible;pointer-events:none`;
+    svg.innerHTML = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${cx - dx * L / 2}" y1="${cy - dy * L / 2}" x2="${cx + dx * L / 2}" y2="${cy + dy * L / 2}">`
+      + STOPS[tier].map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('') + `</linearGradient></defs>`
+      + `<text x="${tr.left - er.left}" y="${base - er.top}" fill="url(#${id})" style="font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:${cs.fontWeight};letter-spacing:${cs.letterSpacing};white-space:pre">${node.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
+    cardEl.appendChild(svg); el.style.visibility = 'hidden';
+  }
+}
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]).then(vectorMetal);
 </script>
 </body></html>

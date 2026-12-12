@@ -1,0 +1,25 @@
+LIVE OUT LOUD MUSIC FESTIVAL x WIZKID  |  DECEMBER 13, 2026, EAGLE SQUARE, ABUJA
+TABLE CARDS AND SEAT CARDS: PRINT SPECIFICATION
+
+Finished size   A6, 105 x 148 mm, portrait
+Bleed           3 mm on all sides (PDF page = 111 x 154 mm). Trim 3 mm in from every edge.
+Safe area       All text and logos sit at least 4 mm inside the trim.
+Pages           One card per page, single-sided, in order.
+Colour          RGB PDF. Please convert to your CMYK profile. Gold and silver are printed gradients, not foil.
+Stock           Suggested 350 gsm silk or matt card, matt laminate (best for the metallic gradients and dark backgrounds).
+Fonts           Embedded. The LOL logo is embedded at full resolution.
+
+Two separate prints:
+  TABLE cards  one per table   tier + table number
+  SEAT cards   one per chair   tier + table + seat (8 seats per table, ordered Table 1 Seat 1 ... Seat 8, Table 2 Seat 1 ...)
+
+Quantities (per design)
+  Platinum  Tables 1-30   30 table cards   240 seat cards
+  Black     Tables 1-45   45 table cards   360 seat cards
+  Gold      Tables 1-45   45 table cards   360 seat cards
+  Total                  120 table cards   960 seat cards   = 1,080 cards
+
+Three design options are supplied: print ONE design only.
+  Design1_Spotlight  |  Design2_Pass  |  Design3_Stack
+File names state design, tier, card type, range and piece count, e.g.
+  LOLFEST_Spotlight_Gold_SEAT_cards_T1-45_S1-8_360pcs_A6_3mm-bleed.pdf
