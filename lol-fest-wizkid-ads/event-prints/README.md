@@ -1,0 +1,27 @@
+# LOL FEST event prints: banners and box wraps
+
+Eighteen print designs that use only the LIVE OUT LOUD logo, as supplied, with graphic prints built from its chevrons, zigzag and colours. No other text, dates, venue or sponsors.
+
+| Item | Size (W x H) | Designs | Files |
+|---|---|---|---|
+| Banner | 40 x 10 ft | 1: Panorama | `BANNER_40x10_PANORAMA` |
+| Banner | 30 x 10 ft | 3: A Sunburst, B Afro Pattern, C Step and Repeat | `BANNER_30x10_*` |
+| Banner | 20 x 10 ft | 2: A Equalizer, B Soundwaves | `BANNER_20x10_*` |
+| Box, front and back | 4 x 8 ft | 6: Sunburst, Afro Pattern, Halftone Heat, Chevron Rise, Equalizer, Soundwaves | `BOX<n>_*_FRONT_BACK_4x8` |
+| Box, sides | 2 x 8 ft | 6, matching each box | `BOX<n>_*_SIDE_2x8` |
+
+Boxes are read as pillars 8 ft tall, 4 ft wide and 2 ft deep. Print each FRONT_BACK file twice (front and back) and each SIDE file twice (left and right).
+
+## Files for the printer
+- `*_PRINT_50ppi.jpg`: full size, RGB, 50 pixels per inch at actual size (a 40 ft banner is 24000 x 6000 px). This is the file to print on flex or vinyl.
+- `*_VECTOR_1to10_scale.pdf`: the same design as a vector PDF at 1:10 scale (a 30 x 10 ft banner is a 36 x 12 in page). Scale it up 1000%. Patterns stay sharp at any size.
+- No bleed or hems are added. The artwork runs edge to edge, and nothing important is within 3 in of an edge. Add hem or eyelet allowance at the print shop.
+- The logo is the supplied 1065 px PNG. At banner sizes it prints soft (about 10 to 25 px per inch). Swap in a vector or high-resolution logo if one exists.
+
+## Rebuild
+```
+node event-prints/render.mjs preview <dir>             # small previews
+node event-prints/render.mjs print out/PRINTS/LOLFEST_EVENT_PRINTS [ids]
+python3 event-prints/proofs.py <preview dir> <out dir>  # proof sheets
+```
+Designs live in `prints.html` (drawn in inches). Ids: B40_1, B30_1..3, B20_1..2, BOX1..6_FRONT, BOX1..6_SIDE.
