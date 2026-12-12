@@ -1,0 +1,99 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LOL FEST stage-side banner</title>
+<style>
+/* Stage-side vertical banner, same proportions as the supplied artwork (345 x 2000). Drawn as one SVG, 690 x 4000 units. */
+@font-face { font-family: 'Archivo Black'; src: url(../assets/fonts/archivo-black-latin-400-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 600; src: url(../assets/fonts/montserrat-latin-600-normal.woff2); }
+@font-face { font-family: Montserrat; font-weight: 800; src: url(../assets/fonts/montserrat-latin-800-normal.woff2); }
+@page { size: 345mm 2000mm; margin: 0; }
+* { margin: 0; padding: 0; } html, body { background: #0C0B0A; }
+svg { display: block; width: 690px; height: 4000px; }
+@media print { svg { width: 345mm; height: 2000mm; } }
+</style></head>
+<body>
+<svg id="b" viewBox="0 0 690 4000" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121110"/><stop offset=".55" stop-color="#0C0B0A"/><stop offset="1" stop-color="#180E08"/>
+    </linearGradient>
+    <radialGradient id="stage" cx=".5" cy="1" r=".75" fx=".5" fy="1.02">                  <!-- warm wash rising from the stage -->
+      <stop offset="0" stop-color="#F0642A" stop-opacity=".42"/><stop offset=".45" stop-color="#B8461A" stop-opacity=".12"/><stop offset="1" stop-color="#B8461A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5">                                        <!-- soft light behind the letters -->
+      <stop offset="0" stop-color="#FFB070" stop-opacity=".16"/><stop offset=".6" stop-color="#F0642A" stop-opacity=".05"/><stop offset="1" stop-color="#F0642A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">                                  <!-- the logo's cream-to-peach face -->
+      <stop offset="0" stop-color="#FFF7EC"/><stop offset=".55" stop-color="#FFE2BC"/><stop offset="1" stop-color="#F6B877"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="690" height="4000" fill="url(#bg)"/>
+  <g id="chev" fill="none" stroke="#FFFFFF" stroke-opacity=".05" stroke-width="12" stroke-linejoin="miter"></g>
+  <rect width="690" height="4000" fill="url(#stage)"/>
+  <g id="glow"></g>
+  <image href="../assets/flyer/lol-logo@3x.png" x="57" y="70" width="576" height="532"/>
+  <g id="type"></g>
+  <g id="foot"></g>
+</svg>
+<script>
+const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('b');
+const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); (parent || svg).appendChild(e); return e; };
+// the background rhythm: big chevrons down both edges, like the logo's brackets, very faint
+const cg = document.getElementById('chev');
+for (let y = 340, i = 0; y < 3900; y += 470, i++) {
+  if (i % 2 === 0) el('polyline', { points: `-30,${y} 120,${y + 150} -30,${y + 300}` }, cg);
+  else el('polyline', { points: `720,${y} 570,${y + 150} 720,${y + 300}` }, cg);
+}
+async function build() {
+  await document.fonts.ready; await document.querySelector('image').decode?.().catch(() => {});
+  const type = document.getElementById('type'), glow = document.getElementById('glow');
+  const WORDS = [['L', 'O', 'L'], ['F', 'E', 'S', 'T']];
+  const TOP = 700, BOT = 3650, GAP = 44, DIV = 190, DEPTH = 24, MAXW = 560;
+  const H = (BOT - TOP - 5 * GAP - DIV) / 7;                // cap height of every letter
+  // measure the cap height of Archivo Black to size the type
+  const probe = el('text', { 'font-family': 'Archivo Black', 'font-size': 1000, x: 0, y: 1000 }); probe.textContent = 'E';
+  const pb = probe.getBBox(); probe.remove();
+  const capRatio = 0.716;                                   // Archivo Black cap height / em (the bbox includes ascender space)
+  let fs = H / capRatio;
+  // keep the widest letter inside the safe width
+  const wp = el('text', { 'font-family': 'Archivo Black', 'font-size': fs, x: 0, y: 0 }); let wmax = 0;
+  for (const c of 'LOLFEST') { wp.textContent = c; wmax = Math.max(wmax, wp.getComputedTextLength()); } wp.remove();
+  if (wmax + DEPTH > MAXW) fs *= (MAXW - DEPTH) / wmax;
+  const cap = fs * capRatio;
+  let y = TOP;
+  const letter = (c, yTop) => {
+    const base = yTop + cap, g = el('g', {}, type);
+    for (let d = DEPTH; d >= 1; d--) {                       // the extrusion: dark to warm orange, down and to the right
+      const k = d / DEPTH, col = `rgb(${Math.round(110 + (200 - 110) * (1 - k))},${Math.round(34 + (80 - 34) * (1 - k))},${Math.round(10 + (28 - 10) * (1 - k))})`;
+      const t = el('text', { x: 345 + d * .55, y: base + d, 'text-anchor': 'middle', 'font-family': 'Archivo Black', 'font-size': fs, fill: col }, g); t.textContent = c;
+    }
+    const f = el('text', { x: 345, y: base, 'text-anchor': 'middle', 'font-family': 'Archivo Black', 'font-size': fs, fill: 'url(#face)' }, g); f.textContent = c;
+    const s = el('text', { x: 345, y: base, 'text-anchor': 'middle', 'font-family': 'Archivo Black', 'font-size': fs, fill: 'url(#sheen)' }, g); s.textContent = c;
+    el('text', { x: 345, y: base, 'text-anchor': 'middle', 'font-family': 'Archivo Black', 'font-size': fs, fill: 'none', stroke: '#FFF7EC', 'stroke-width': 2.2, 'stroke-opacity': .5 }, g).textContent = c;
+  };
+  const used = 7 * cap + 5 * GAP + DIV; y = TOP + (BOT - TOP - used) / 2;
+  WORDS.forEach((w, wi) => {
+    const y0 = y;
+    w.forEach((c, i) => { letter(c, y); y += cap + (i < w.length - 1 ? GAP : 0); });
+    el('ellipse', { cx: 345, cy: (y0 + y) / 2, rx: 420, ry: (y - y0) / 2 + 160, fill: 'url(#halo)' }, glow);
+    if (wi === 0) {                                          // between LOL and FEST: the logo's zigzag and brackets
+      const cy = y + DIV / 2, zw = 260, n = 9, pts = [];
+      for (let i = 0; i <= n; i++) pts.push(`${345 - zw / 2 + i * zw / n},${cy + (i % 2 ? 16 : -16)}`);
+      el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#EE5A1E', 'stroke-width': 13, 'stroke-linejoin': 'miter' }, type);
+      [[-1, '#F6D9B8'], [1, '#F6D9B8']].forEach(([s, c]) => {
+        const x = 345 + s * (zw / 2 + 52); el('polyline', { points: `${x + s * -18},${cy - 34} ${x + s * 18},${cy} ${x + s * -18},${cy + 34}`.replace(/(-?\d+\.?\d*),/g, (m) => m), fill: 'none', stroke: c, 'stroke-width': 10 }, type);
+        const x2 = x + s * 30; el('polyline', { points: `${x2 + s * -18},${cy - 34} ${x2 + s * 18},${cy} ${x2 + s * -18},${cy + 34}`, fill: 'none', stroke: '#EE5A1E', 'stroke-width': 10 }, type);
+      });
+      y += DIV;
+    }
+  });
+  const foot = document.getElementById('foot');
+  el('text', { x: 345, y: 3800, 'text-anchor': 'middle', 'font-family': 'Montserrat', 'font-weight': 800, 'font-size': 41, 'letter-spacing': 1, fill: '#F6C26B' }, foot).textContent = '#FillUpEaglesquare';
+  el('text', { x: 345, y: 3858, 'text-anchor': 'middle', 'font-family': 'Montserrat', 'font-weight': 600, 'font-size': 21, 'letter-spacing': 7, fill: '#F4E9DC', 'fill-opacity': .75 }, foot).textContent = 'DECEMBER 13, 2026';
+  el('text', { x: 345, y: 3900, 'text-anchor': 'middle', 'font-family': 'Montserrat', 'font-weight': 600, 'font-size': 21, 'letter-spacing': 7, fill: '#F4E9DC', 'fill-opacity': .75 }, foot).textContent = 'EAGLE SQUARE, ABUJA';
+}
+window.ready = build();
+</script>
+</body></html>
