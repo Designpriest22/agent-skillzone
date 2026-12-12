@@ -6,6 +6,12 @@
 
 Open **`document.html`** for the simplified 5-page document (Cover · A09 · V12 · Artwork · Schedule — A4 landscape, print-ready), **`index.html`** for the full deck, and **`rfi.html`** for the production RFI.
 
+## Banner cut-list (`banners/`)
+Open **`banners/index.html`** to view the set. Print-ready, self-contained SVG; official logo placed (never redrawn); crop marks included.
+- **8 × (4 × 4 ft)** — `UN_4x4_01…08` : logo hero, Flying to Unite, Target the Skies, Cloud Nine, Above the Clouds, Cleared for Take-off, LOL 2026, step-and-repeat.
+- **2 × (10 × 10 ft)** — `UN_10x10_01_logo`, `UN_10x10_02_event`.
+- **1 × (39 × 10 ft)** — `UN_39x10_accreditation` (AR 3.90:1).
+
 ## What's inside
 - `index.html` — the complete deck: creative proposal, site key-plan, A09 elevation/plan/3D, V12 elevation, reference interpretation, lighting, production schedule, installation guide, **flush zero-projection fallback (Fig. 6)**, QC + discrepancy report, and the **production RFI**.
 - `rfi.html` — standalone, print-ready Request for Information: 9 questions production must answer before fabrication, with response + sign-off lines.
