@@ -230,7 +230,10 @@ def grunge_bg(img, seed):
     for _ in range(500):
         cv2.circle(sc_, (int(r.uniform(0, W)), int(r.uniform(0, H))), max(1, int(r.uniform(1, 4) * u)), float(r.uniform(0.3, 1)), -1, cv2.LINE_AA)
     sc_ = cv2.GaussianBlur(sc_, (0, 0), 0.8 * u)
-    f += sc_[:, :, None] * np.array([70, 45, 45], np.float32)
+    f += sc_[:, :, None] * np.array([42, 22, 22], np.float32)
+    yy, xx = np.mgrid[0:H // 4, 0:W // 4].astype(np.float32)
+    v = np.clip(1 - 0.75 * (((xx - W / 8) / (W / 8)) ** 2 + ((yy - H / 8 * 0.9) / (H / 8)) ** 2) ** 0.9, 0.18, 1)
+    f *= cv2.resize(v, (W, H))[:, :, None]      # heavy vignette
     return np.clip(f, 0, 255).astype(np.uint8)
 
 def grunge_over(cv, seed, amt=0.35):
@@ -254,10 +257,10 @@ VENUE = 'OLD PARADE GROUND, ABUJA'
 
 def flyer(days):
     p = (7 - days) / 7.0                     # 0 -> 1 as the event nears: the machine charges
-    lo = lerp((6, 3, 4), (150, 4, 14), p)
-    hi = lerp((60, 6, 10), (240, 26, 34), p)
+    lo = lerp((3, 2, 2), (38, 1, 4), p)       # dark tone: near-black -> deep blood red
+    hi = lerp((34, 4, 6), (132, 8, 14), p)
     cv = to_canvas(grunge_bg(texture(lo, hi, 40 + days, cy=0.4, spread=1.2, speckle=0.6), 40 + days))
-    G = 0.45 + 0.75 * p                      # eye glow intensity
+    G = 0.4 + 0.6 * p                      # eye glow intensity
 
     if LAY in ('tall', 'mid'):
         L = {'tall': dict(kal=(0.035, 0.11), name=(0.088, 0.84), head=(0.282, 0.62), cnt=(0.54, 0.205), bar=0.742,
