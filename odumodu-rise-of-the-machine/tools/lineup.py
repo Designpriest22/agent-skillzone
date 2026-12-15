@@ -297,10 +297,274 @@ def lineup_T():
     return cv
 
 
+# ---------------------------------------------------------------- bold machine bills (styles P, R, S)
+GROUPS = [('ARTISTS', ARTISTS, 7), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 1)]
+
+def hcat(ims, gap=0, overlap=None):
+    """Join images side by side, vertically centred; overlap[i] pulls item i+1 left (to eat glow padding)."""
+    overlap = overlap or [0] * len(ims)
+    w = sum(i.width for i in ims) + gap * (len(ims) - 1) - sum(overlap[:-1]) if len(ims) > 1 else ims[0].width
+    h = max(i.height for i in ims)
+    out = Image.new('RGBA', (int(w), h), (0, 0, 0, 0)); x = 0
+    for k, im in enumerate(ims):
+        out.alpha_composite(im, (int(x), (h - im.height) // 2)); x += im.width + gap - overlap[k]
+    return out
+
+def vcat(ims, gap=0):
+    w = max(i.width for i in ims); h = sum(i.height for i in ims) + gap * (len(ims) - 1)
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0)); y = 0
+    for im in ims:
+        out.alpha_composite(im, ((w - im.width) // 2, y)); y += im.height + gap
+    return out
+
+def chain(names, px, name_fn, link_fn):
+    """NAME -link- NAME -link- NAME; glow padding around names is overlapped so links touch the glyphs."""
+    parts = []
+    for i, n in enumerate(names):
+        if i: parts.append(link_fn(px))
+        parts.append(name_fn(n, px)[0])
+    ov = [getattr(parts[k], '_pad', 0) + getattr(parts[k + 1], '_pad', 0) for k in range(len(parts) - 1)] + [0]
+    return hcat(parts, 0, ov)
+
+def tagged(im, pad):
+    im._pad = pad; return im
+
+def fit_into(im, maxw, maxh):
+    k = min(maxw / im.width, maxh / im.height)
+    return im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
+
+def cable_img(length, px, core=GLOW, dark=(14, 12, 14), node=True, thick=0.16):
+    L, h = int(length), int(px)
+    a_dark = np.zeros((h, L), np.uint8); a_core = np.zeros((h, L), np.uint8)
+    cv2.line(a_dark, (0, h // 2), (L, h // 2), 255, max(3, int(px * thick)), cv2.LINE_AA)
+    cv2.line(a_core, (0, h // 2), (L, h // 2), 255, max(1, int(px * thick * 0.3)), cv2.LINE_AA)
+    out = Image.new('RGBA', (L, h), (0, 0, 0, 0))
+    out.alpha_composite(solid(Image.fromarray(a_dark), dark))
+    g = cv2.GaussianBlur(a_core.astype(np.float32), (0, 0), px * 0.06)
+    out.alpha_composite(solid(Image.fromarray(np.clip(g * 2.4, 0, 255).astype(np.uint8)), core))
+    out.alpha_composite(solid(Image.fromarray(a_core), (255, 90, 80)))
+    if node:
+        d = ImageDraw.Draw(out); r = px * 0.17; x, y = L / 2, h / 2
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(178, 182, 190, 255), outline=(16, 16, 20, 255), width=max(2, int(px * 0.03)))
+        r2 = r * 0.5; d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=(255, 40, 40, 255))
+    return out
+
+def compact_footer(cv):
+    put(cv, scaled(TITLE, w=int(W * 0.56)), W / 2, H * 0.763)
+    put(cv, poster_date(W * 0.46), W / 2, H * 0.822)
+    put(cv, solid(fit('GET TICKETS AT', 'inter_m', int(W * 0.2), track=0.06), GREY), W / 2, H * 0.853)
+    put(cv, solid(fit('ODUMODUBLVCK.MYFLEXTICKETS.COM', 'inter_sb', int(W * 0.52), track=0.06), WHT), W / 2, H * 0.875)
+    put(cv, solid(fit('OLD PARADE GROUND ABUJA', 'inter_sb', int(W * 0.44), track=0.03), PINK), W / 2, H * 0.903)
+    put(cv, sponsors(W * 0.58), W / 2, H * 0.955)
+
+def shade_band(cv, y0, y1, k):
+    """Darken a horizontal band (soft edges) so the lineup reads over the artwork."""
+    arr = np.array(cv).astype(np.float32); yy = np.linspace(0, 1, H)
+    m = np.clip(np.minimum((yy - y0) / 0.05, (y1 - yy) / 0.05), 0, 1)
+    arr[..., :3] *= (1 - k * m)[:, None, None]
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA')
+
+BILL_Y0, BILL_Y1 = 0.178, 0.718
+
+# --- P: chrome chain ---------------------------------------------------------------------------
+def p_name(n, px):
+    m = mask(n, 'anton', px, 0.03); pad = max(4, int(m.height * 0.5))
+    return tagged(chrome_fill(m), pad), pad
+
+def p_link(px):
+    return tagged(cable_img(px * 0.85, px, thick=0.2), 0)
+
+def p_header(txt, w, px):
+    tag = section_tag(txt, int(px * 0.95))
+    side = int((w - tag.width) / 2)
+    if side < px: return tag
+    l = cable_img(side, tag.height, node=False, thick=0.2)
+    return hcat([l, tag, l.transpose(Image.FLIP_LEFT_RIGHT)])
+
+def bill(name_fn, link_fn, header_fn, px=200, gap=0.22):
+    blocks = []
+    rows_all = []
+    for label, names, nrows in GROUPS:
+        rows = [chain(r, px, name_fn, link_fn) for r in pack_rows(names, nrows)]
+        rows_all.append((label, rows))
+    w = max(r.width for _, rows in rows_all for r in rows)
+    for gi, (label, rows) in enumerate(rows_all):
+        blocks.append(header_fn(label, w, px))
+        blocks += rows
+        if gi < len(rows_all) - 1:
+            blocks.append(Image.new('RGBA', (1, int(px * 0.35)), (0, 0, 0, 0)))
+    return vcat(blocks, int(px * gap))
+
+def lineup_P():
+    cv = red_bg(17)
+    arr = np.array(cv).astype(np.float32); arr[..., :3] *= 0.55; cv = Image.fromarray(arr.astype(np.uint8), 'RGBA')
+    hd, halo = head_layer(W * 1.0)
+    put(cv, halo, W / 2, H * 0.43); put(cv, hd, W / 2, H * 0.43)
+    cv = shade_band(cv, BILL_Y0 + 0.02, BILL_Y1, 0.42)
+    put(cv, scaled(KAL, w=int(W * 0.12)), W / 2, H * 0.033)
+    put(cv, chrome_text('ODUMODUBLVCK', W * 0.92, H * 0.08, 0.02), W / 2, H * 0.122)
+    b = fit_into(bill(p_name, p_link, p_header), W * 0.94, H * (BILL_Y1 - BILL_Y0))
+    put(cv, b, W / 2, H * (BILL_Y0 + BILL_Y1) / 2)
+    compact_footer(cv)
+    return cv
+
+# --- R: red vision ------------------------------------------------------------------------------
+def r_name(n, px):
+    m = mask(n, 'anton', px, 0.02)
+    return tagged(bold_text(m, WHT, 0.05, 0.07), 0), 0
+
+def r_link(px):
+    L, h = int(px * 0.7), int(px)
+    im = Image.new('RGBA', (L, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    t = max(2, int(px * 0.035)); y = h * 0.5
+    d.line([(0, y - px * 0.07), (L, y - px * 0.07)], fill=(255, 255, 255, 230), width=t)
+    d.line([(0, y + px * 0.07), (L, y + px * 0.07)], fill=(255, 255, 255, 230), width=t)
+    s = px * 0.15; x = L / 2
+    d.polygon([(x, y - s), (x + s, y), (x, y + s), (x - s, y)], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255))
+    return tagged(im, 0)
+
+def r_header(txt, w, px):
+    m = fit(txt, 'anton', 4000, int(px * 0.6), 0.2)
+    ph, pw = int(px * 0.88), m.width + int(px * 0.9)
+    box = Image.new('RGBA', (pw, ph), (8, 6, 6, 255)); ImageDraw.Draw(box).rectangle([0, 0, pw - 1, ph - 1], outline=(255, 255, 255, 255), width=max(2, int(px * 0.03)))
+    box.alpha_composite(solid(m, WHT), ((pw - m.width) // 2, (ph - m.height) // 2))
+    side = int((w - pw) / 2)
+    if side < px: return box
+    s = Image.new('RGBA', (side, ph), (0, 0, 0, 0)); d = ImageDraw.Draw(s); t = max(2, int(px * 0.03))
+    d.line([(px * 0.1, ph / 2), (side, ph / 2)], fill=(255, 255, 255, 255), width=t)
+    d.line([(px * 0.1, ph * 0.15), (px * 0.1, ph * 0.85)], fill=(255, 255, 255, 255), width=t * 2)
+    return hcat([s, box, s.transpose(Image.FLIP_LEFT_RIGHT)])
+
+def red_vision(img):
+    a = np.array(img).astype(np.float32)
+    lum = (a[..., 0] * 0.35 + a[..., 1] * 0.45 + a[..., 2] * 0.2)[..., None] / 255
+    lum = np.clip((lum - 0.05) * 1.35, 0, 1) ** 0.85
+    rgb = np.concatenate([lum * 255, lum ** 1.8 * 120, lum ** 1.8 * 110], 2)
+    return Image.fromarray(np.concatenate([np.clip(rgb, 0, 255), a[..., 3:]], 2).astype(np.uint8), 'RGBA')
+
+def brackets(cv, x0, y0, x1, y1, L, t, col=(255, 255, 255, 255)):
+    d = ImageDraw.Draw(cv)
+    for (x, y, sx, sy) in [(x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)]:
+        d.line([(x, y), (x + sx * L, y)], fill=col, width=t); d.line([(x, y), (x, y + sy * L)], fill=col, width=t)
+
+def lineup_R():
+    yy = np.linspace(0, 1, H)[:, None, None]
+    base = np.array([150, 8, 10]) * (1 - yy) + np.array([40, 0, 2]) * yy
+    base = np.broadcast_to(base, (H, W, 3)).copy()
+    cv = Image.fromarray(grunge_bg(np.clip(base, 0, 255).astype(np.uint8), 23)).convert('RGBA')
+    hd = red_vision(scaled(HEAD, w=int(W * 1.1)))
+    put(cv, hd, W / 2, H * 0.42)
+    cv = shade_band(cv, BILL_Y0 + 0.02, BILL_Y1, 0.25)
+    brackets(cv, W * 0.04, H * 0.168, W * 0.96, H * 0.728, int(W * 0.07), max(3, int(5 * u)))
+    put(cv, scaled(KAL, w=int(W * 0.12)), W / 2, H * 0.033)
+    put(cv, bold_text(fit('ODUMODUBLVCK', 'anton', int(W * 0.92), int(H * 0.085), 0.01), WHT, 0.04, 0.06), W / 2, H * 0.122)
+    b = fit_into(bill(r_name, r_link, r_header), W * 0.88, H * (BILL_Y1 - BILL_Y0 - 0.02))
+    put(cv, b, W / 2, H * (BILL_Y0 + BILL_Y1) / 2 + H * 0.005)
+    compact_footer(cv)
+    arr = np.array(cv).astype(np.float32)
+    sl = (np.arange(H) // max(2, int(3 * u)) % 2 == 0)[:, None, None]
+    arr[..., :3] *= np.where(sl, 0.9, 1.0)
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA')
+
+# --- S: steel slabs -----------------------------------------------------------------------------
+def s_name(n, px):
+    m = mask(n, 'anton', px, 0.03); a = np.array(m)
+    o = max(2, int(px * 0.03)); pad = o * 3
+    a = np.pad(a, pad)
+    out = Image.new('RGBA', (a.shape[1], a.shape[0]), (0, 0, 0, 0))
+    g = cv2.GaussianBlur(a.astype(np.float32), (0, 0), px * 0.12)
+    out.alpha_composite(solid(Image.fromarray(np.clip(g * 1.3, 0, 255).astype(np.uint8)), GLOW))
+    out.alpha_composite(solid(Image.fromarray(np.roll(a, o, 0)), (210, 212, 218)))     # lower lip highlight
+    out.alpha_composite(solid(Image.fromarray(np.roll(a, -o, 0)), (6, 6, 8)))          # upper cut shadow
+    ys = np.linspace(0, 1, a.shape[0])[:, None]
+    fill = np.dstack([np.full(a.shape, 255.0), 40 + 60 * ys * np.ones(a.shape), 40 + 40 * ys * np.ones(a.shape), a]).astype(np.uint8)
+    out.alpha_composite(Image.fromarray(fill, 'RGBA'))
+    return tagged(out, pad), pad
+
+def s_link(px):
+    L, h = int(px * 0.75), int(px)
+    im = Image.new('RGBA', (L, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    r = px * 0.16; x, y = L / 2, h / 2
+    pts = [(x + r * math.cos(math.pi / 3 * k), y + r * math.sin(math.pi / 3 * k)) for k in range(6)]
+    d.polygon(pts, fill=(150, 152, 160, 255), outline=(20, 20, 24, 255))
+    d.line([(x - r * 0.6, y), (x + r * 0.6, y)], fill=(30, 30, 34, 255), width=max(2, int(px * 0.04)))
+    return tagged(im, 0)
+
+def steel(w, h, seed):
+    r = np.random.default_rng(seed)
+    n = r.normal(0, 1, (h, max(2, w // 40))).astype(np.float32)
+    n = cv2.resize(n, (w, h), interpolation=cv2.INTER_LINEAR)
+    ys = np.linspace(0, 1, h)[:, None]
+    base = 92 - 46 * ys + 9 * n + r.normal(0, 3, (h, w))
+    arr = np.dstack([base * 1.0, base * 1.01, base * 1.08])
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+
+def s_header(txt, w, px):
+    return section_tag(txt, int(px * 0.62))
+
+def slab(label, rows, w, px, seed):
+    inner = vcat(rows, int(px * 0.18))
+    pw, ph = int(w + px * 0.9), int(inner.height + px * 1.0)
+    c = int(px * 0.35)
+    msk = Image.new('L', (pw, ph), 0)
+    ImageDraw.Draw(msk).polygon([(c, 0), (pw - c, 0), (pw, c), (pw, ph - c), (pw - c, ph), (c, ph), (0, ph - c), (0, c)], fill=255)
+    sl = steel(pw, ph, seed); sl.putalpha(msk)
+    out = Image.new('RGBA', (pw, ph + int(px * 0.4)), (0, 0, 0, 0))
+    sh = cv2.GaussianBlur(np.array(msk).astype(np.float32), (0, 0), px * 0.12)
+    out.alpha_composite(solid(Image.fromarray(np.clip(sh * 0.8, 0, 255).astype(np.uint8)), (0, 0, 0)), (0, int(px * 0.12)))
+    out.alpha_composite(sl, (0, int(px * 0.3)))
+    d = ImageDraw.Draw(out); oy = int(px * 0.3)
+    d.line([(c, oy + 2), (pw - c, oy + 2)], fill=(200, 202, 210, 255), width=max(2, int(px * 0.03)))
+    d.line([(c, oy + ph - 3), (pw - c, oy + ph - 3)], fill=(200, 16, 26, 255), width=max(2, int(px * 0.04)))
+    br = px * 0.09
+    for (x, y) in [(c * 0.9, oy + c * 0.9), (pw - c * 0.9, oy + c * 0.9), (c * 0.9, oy + ph - c * 0.9), (pw - c * 0.9, oy + ph - c * 0.9)]:
+        d.ellipse([x - br, y - br, x + br, y + br], fill=(170, 172, 180, 255), outline=(20, 20, 24, 255), width=2)
+    out.alpha_composite(inner, ((pw - inner.width) // 2, oy + int(px * 0.55)))
+    tag = section_tag(label, int(px * 0.85))
+    out.alpha_composite(tag, ((pw - tag.width) // 2, 0))
+    return out
+
+def piston(h, px):
+    w = int(px * 0.32); h = int(h)
+    xs = np.linspace(-1, 1, w)[None, :]
+    shade = 70 + 150 * np.clip(1 - xs ** 2, 0, 1) ** 0.6 - 40 * (xs > 0.3)
+    arr = np.dstack([shade, shade * 1.01, shade * 1.06, np.full(shade.shape, 255.0)]) * np.ones((h, 1, 1))
+    im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA')
+    ImageDraw.Draw(im).line([(w / 2, 0), (w / 2, h)], fill=(255, 40, 40, 255), width=max(1, int(px * 0.03)))
+    return im
+
+def lineup_S():
+    cv = red_bg(33)
+    arr = np.array(cv).astype(np.float32); arr[..., :3] *= 0.5; cv = Image.fromarray(arr.astype(np.uint8), 'RGBA')
+    put(cv, scaled(WINGS, w=int(W * 1.15)), W / 2, H * 0.36)
+    hd, halo = head_layer(W * 0.92)
+    put(cv, halo, W / 2, H * 0.4); put(cv, hd, W / 2, H * 0.4)
+    cv = shade_band(cv, BILL_Y0 + 0.03, BILL_Y1, 0.35)
+    put(cv, scaled(KAL, w=int(W * 0.12)), W / 2, H * 0.033)
+    put(cv, chrome_text('ODUMODUBLVCK', W * 0.92, H * 0.08, 0.02), W / 2, H * 0.122)
+    px = 200
+    groups = [(label, [chain(r, px, s_name, s_link) for r in pack_rows(names, nrows)]) for label, names, nrows in GROUPS]
+    w = max(r.width for _, rows in groups for r in rows)
+    slabs = [slab(l, rows, w, px, i + 5) for i, (l, rows) in enumerate(groups)]
+    gap = int(px * 0.5)
+    stack = vcat(slabs, gap)
+    full = Image.new('RGBA', stack.size, (0, 0, 0, 0)); y = 0
+    for s_ in slabs[:-1]:
+        y += s_.height
+        for fx in (0.2, 0.8):
+            p = piston(gap + px * 0.9, px)
+            full.alpha_composite(p, (int(stack.width * fx - p.width / 2), int(y - px * 0.4)))
+        y += gap
+    full.alpha_composite(stack)
+    b = fit_into(full, W * 0.94, H * (BILL_Y1 - BILL_Y0 + 0.01))
+    put(cv, b, W / 2, H * (BILL_Y0 + BILL_Y1) / 2 + H * 0.005)
+    compact_footer(cv)
+    return cv
+
 if __name__ == '__main__':
     which = (sys.argv[4] if len(sys.argv) > 4 else 'A,B,C').split(',')
     for s in which:
-        cv = {'A': lineup_A, 'B': lineup_B, 'C': lineup_C, 'T': lineup_T}[s]()
+        cv = {'A': lineup_A, 'B': lineup_B, 'C': lineup_C, 'T': lineup_T, 'P': lineup_P, 'R': lineup_R, 'S': lineup_S}[s]()
         rgb = grain(grunge_over(cv, 88).convert('RGBA'), 5)
         fn = f'{OUT}/ROTM_LINEUP_{s}_4x5_{SW}x{SH}.png'
         rgb.resize((SW, SH), Image.LANCZOS).save(fn, optimize=True)
