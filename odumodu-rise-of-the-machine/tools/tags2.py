@@ -231,9 +231,107 @@ def design_B(name, acc, hot, seed=11):
     base = base + (sweep * m)[..., None] * 0.25
     return to_im(np.clip(base, 0, 1)).resize((OW, OH), Image.LANCZOS)
 
+# ======================================================================= C: machine-vision HUD, glitch
+def design_C(name, acc, hot, seed=5):
+    rng = np.random.default_rng(seed)
+    accf, hotf = np.array(acc, np.float32) / 255, np.array(hot, np.float32) / 255
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    base = np.ones((H, W, 3), np.float32) * 0.02
+    base += accf * 0.10 * np.exp(-((xx - W * 0.55) / (W * 0.45)) ** 2)[..., None]
+    # targeting reticle round the logo
+    cx, cy = int(250 * S), H // 2; ret = np.zeros((H, W), np.float32)
+    for r, t in ((int(128 * S), 2), (int(112 * S), 5), (int(96 * S), 1)):
+        cv2.circle(ret, (cx, cy), r, 1.0, t * S, cv2.LINE_AA)
+    for a in range(0, 360, 10):
+        L = 14 if a % 90 == 0 else 6
+        r0, r1 = int(128 * S), int((128 + L) * S); c, s_ = np.cos(np.radians(a)), np.sin(np.radians(a))
+        cv2.line(ret, (int(cx + r0 * c), int(cy + r0 * s_)), (int(cx + r1 * c), int(cy + r1 * s_)), 1.0, 2 * S, cv2.LINE_AA)
+    arc = np.zeros((H, W), np.float32)
+    cv2.ellipse(arc, (cx, cy), (int(104 * S), int(104 * S)), 0, 200, 320, 1.0, 9 * S, cv2.LINE_AA)
+    cv2.ellipse(arc, (cx, cy), (int(104 * S), int(104 * S)), 0, 20, 140, 1.0, 9 * S, cv2.LINE_AA)
+    for x0, x1 in ((cx - int(200 * S), cx - int(140 * S)), (cx + int(140 * S), cx + int(200 * S))):
+        cv2.line(ret, (x0, cy), (x1, cy), 1.0, 2 * S, cv2.LINE_AA)
+    base = base + accf * blur(ret + arc, 6 * S)[..., None] * 0.8
+    base = comp(base, accf * 0.8 + hotf * 0.2, np.clip(ret * 0.85 + arc, 0, 1))
+    lg = logo(int(96 * S)); la = f32(lg.getchannel('A'))
+    lx, ly = cx - lg.width // 2, cy - lg.height // 2
+    base[ly:ly + lg.height, lx:lx + lg.width] = comp(base[ly:ly + lg.height, lx:lx + lg.width], (0.97, 0.97, 0.98), la)
+    # frame brackets + data ticks along the edges
+    fr = np.zeros((H, W), np.float32); x0, x1 = int(520 * S), W - int(40 * S); y0, y1 = int(26 * S), H - int(26 * S); L = int(60 * S)
+    for (px, py, dx, dy) in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+        cv2.line(fr, (px, py), (px + dx * L, py), 1.0, 4 * S); cv2.line(fr, (px, py), (px, py + dy * int(L * 0.6)), 1.0, 4 * S)
+    for x in range(x0 + int(90 * S), x1 - int(90 * S), int(24 * S)):
+        h_ = int((10 if (x // int(24 * S)) % 5 == 0 else 5) * S)
+        cv2.line(fr, (x, y0), (x, y0 + h_), 1.0, max(1, S)); cv2.line(fr, (x, y1), (x, y1 - h_), 1.0, max(1, S))
+    base = comp(base, accf * 0.7 + 0.3, fr * 0.8)
+    # category: RGB-split, sliced glitch
+    tm = text_mask(name, (x1 - x0) - int(200 * S), int(170 * S), 0.06)
+    m = place(tm, (x0 + x1) / 2, H / 2)
+    sl = np.zeros_like(m); y = 0
+    while y < H:
+        hh = int(rng.uniform(8, 40) * S); sh = int(rng.choice([0, 0, 0, rng.uniform(-30, 30)]) * S)
+        sl[y:y + hh] = np.roll(m[y:y + hh], sh, 1); y += hh
+    r_ = np.roll(sl, -6 * S, 1); b_ = np.roll(sl, 6 * S, 1)
+    base = base + accf * blur(sl, 16 * S)[..., None] * 0.9
+    base[..., 0] = np.maximum(base[..., 0], r_ * 0.9); base[..., 2] = np.maximum(base[..., 2], b_ * 0.9)
+    face = np.clip(hotf * 0.55 + 0.45, 0, 1)
+    base = comp(base, face, sl)
+    # scanlines + sweep bar
+    scan = ((yy // (3 * S)) % 2 == 0).astype(np.float32)
+    base *= (1 - 0.22 * scan)[..., None]
+    sweep = np.exp(-((xx - W * 0.7) / (40 * S)) ** 2) * 0.25
+    base += (accf * sweep[..., None])
+    base += rng.normal(0, 0.02, (H, W, 1)).astype(np.float32)
+    return to_im(np.clip(base, 0, 1)).resize((OW, OH), Image.LANCZOS)
+
+# ======================================================================= D: liquid chrome slab + LED strip
+def design_D(name, acc, hot, seed=9):
+    rng = np.random.default_rng(seed)
+    accf, hotf = np.array(acc, np.float32) / 255, np.array(hot, np.float32) / 255
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); g = yy / H
+    # chrome: horizon reflection bands, slight warp
+    warp = blur(rng.normal(0, 1, (H, W)).astype(np.float32), 60 * S) * 900
+    gg = np.clip(g + warp * 0.0 + 0.04 * np.sin(xx / (W / 3.0)), 0, 1)
+    sky = 0.95 - 0.55 * (gg / 0.48); ground = 0.12 + 0.75 * ((gg - 0.52) / 0.48) ** 1.6
+    ch = np.where(gg < 0.48, sky, np.where(gg < 0.52, 0.05, ground))
+    base = ch[..., None] * np.ones(3) * 0.9 + (accf * 0.12)[None, None]
+    base = base * (0.92 + 0.08 * np.cos((xx / W - 0.5) * np.pi))[..., None]
+    base = comp(base, (1, 1, 1), np.clip(np.exp(-((xx - yy * 1.5 - W * 0.2) / (70 * S)) ** 2) * 0.25, 0, 1))
+    base = comp(base, (1, 1, 1), np.clip(np.exp(-((xx - yy * 1.5 - W * 0.78) / (35 * S)) ** 2) * 0.2, 0, 1))
+    # LED rails top + bottom, recessed
+    for y0, y1 in ((0, int(30 * S)), (H - int(30 * S), H)):
+        base[y0:y1] = 0.03
+        led = np.zeros((H, W), np.float32); cy = (y0 + y1) // 2
+        cv2.line(led, (0, cy), (W, cy), 1.0, 6 * S)
+        base = base + accf * blur(led, 8 * S)[..., None] * 0.9
+        base = comp(base, accf * 0.5 + hotf * 0.5, led)
+    # black logo slot (angled)
+    sl = np.zeros((H, W), np.float32); lx = int(500 * S)
+    cv2.fillPoly(sl, [np.array([[0, int(30 * S)], [lx, int(30 * S)], [lx - int(90 * S), H - int(30 * S)], [0, H - int(30 * S)]], np.int32)], 1.0)
+    base = comp(base, (0, 0, 0), blur(sl, 6 * S) * 0.6); base = comp(base, (0.02, 0.02, 0.025), sl)
+    edge = np.zeros((H, W), np.float32)
+    cv2.line(edge, (lx, int(30 * S)), (lx - int(90 * S), H - int(30 * S)), 1.0, 8 * S, cv2.LINE_AA)
+    base = base + accf * blur(edge, 8 * S)[..., None] * 0.8; base = comp(base, accf * 0.5 + hotf * 0.5, edge)
+    lg = logo(int(150 * S)); la = f32(lg.getchannel('A'))
+    lxx, ly = (lx - int(90 * S) - lg.width) // 2 + int(10 * S), (H - lg.height) // 2
+    base[ly:ly + lg.height, lxx:lxx + lg.width] = comp(base[ly:ly + lg.height, lxx:lxx + lg.width], (0.97, 0.97, 0.98), la)
+    # category engraved deep into the chrome, colour-lit floor
+    tm = text_mask(name, W - lx - int(240 * S), int(190 * S), 0.06)
+    m = place(tm, (lx + W) / 2 - int(20 * S), H / 2)
+    hi = np.clip(np.roll(m, -4 * S, 0) - m, 0, 1); lo = np.clip(np.roll(m, 4 * S, 0) - m, 0, 1)
+    base = comp(base, (0.0, 0.0, 0.0), np.clip(lo * 1.0 + blur(lo, 3 * S) * 0.5, 0, 1))
+    base = comp(base, (1, 1, 1), hi * 0.8)
+    inner = np.clip(m, 0, 1)
+    depth = np.clip(blur(1 - m, 7 * S) * m * 2.2, 0, 1)
+    floor = (accf * 0.85 + hotf * 0.15) * (1 - 0.75 * depth[..., None]) * (0.75 + 0.35 * (1 - g))[..., None]
+    if sum(acc) > 500: floor = floor * 0.55
+    base = base * (1 - inner[..., None]) + floor * inner[..., None]
+    base += rng.normal(0, 0.012, (H, W, 1)).astype(np.float32)
+    return to_im(np.clip(base, 0, 1)).resize((OW, OH), Image.LANCZOS)
+
 if __name__ == '__main__':
     out = sys.argv[1]; which = sys.argv[2:] or ['A', 'B']; os.makedirs(out, exist_ok=True)
-    fn = {'A': design_A, 'B': design_B}
+    fn = {'A': design_A, 'B': design_B, 'C': design_C, 'D': design_D}
     for v in which:
         pages = []
         for name, acc, hot in CATS:
