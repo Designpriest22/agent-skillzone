@@ -312,12 +312,13 @@ _HL = [n for r in HEADLINE for n in r]
 GROUPS = [('ARTISTS', [n for n in ARTISTS if n not in _HL], 4), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
 
 def bill_rows(px, name_fn, link_fn):
-    """[(label, rows)]; the artist block opens with the headliner rows, each scaled to the same width."""
+    """[(label, rows)]; the artist block opens with the headliner rows, all at one equal size."""
     rows_all = [(label, [chain(r, px, name_fn, link_fn) for r in even_rows(names, nr)]) for label, names, nr in GROUPS]
     w = max(r.width for _, rows in rows_all for r in rows)
     hl = [chain(r, px, name_fn, link_fn) for r in HEADLINE]
     w = w * HL_WIDE   # headliner block runs wider than the rest so it reads bigger
-    hl = [im.resize((int(w), int(im.height * w / im.width)), Image.LANCZOS) for im in hl]
+    k = w / max(im.width for im in hl)   # one scale for every headliner so the names are equally sized
+    hl = [im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS) for im in hl]
     rows_all[0] = (rows_all[0][0], hl + rows_all[0][1])
     return rows_all
 
