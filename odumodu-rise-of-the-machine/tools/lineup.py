@@ -151,7 +151,7 @@ def lineup_C():
 # ---------------------------------------------------------------- T: Terminator machine board, grouped by role
 # billing order exactly as supplied by the promoter
 ARTISTS = ['RUGER', '6UFF', 'EESKAY', 'SUONO SAI', 'PSYCHO YP', 'STRAFFITI', 'LAIME', 'REEPLAY FATBOY E', 'SHAGBA',
-           'LAGOS BABE', 'SMADA', 'STAR LHINZ', 'DR KELLS', 'JESUS BOYS', 'TWTTW', 'RHIA B', 'MONSTARR BOI', 'QIIQII']
+           'JUNO', 'SMADA', 'STAR LHINZ', 'DR KELLS', 'JESUS BOYS', 'TWTTW', 'RHIA B', 'MONSTARR BOI', 'QIIQII']
 DJS = ['DJ MONO P', 'RICHMOND DJ', 'DJ ROMIE', 'DJ PIZZI', 'DJ DAVIDSON', 'KING GEORGE']
 HYPE = ['SOUND & GOODY', 'HYPEMAN OBEY', 'MOB', 'UNCLE WALES', 'SWAGGER P']
 GLOW = (255, 30, 30)
