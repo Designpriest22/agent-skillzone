@@ -142,11 +142,12 @@ def lineup_C():
     return cv
 
 # ---------------------------------------------------------------- T: Terminator machine board, grouped by role
-ARTISTS = ['DAVIDSON', 'DR KELLS', 'GOODY', 'JESUS BOYS', 'KINGEORGE', 'LAMBA', 'MOB', 'MONSTARRBOI', 'OCTOBERSRICH',
-           'PSYCHO YP', 'QIQII', 'RHIA BELLO', 'SOUND', 'STRAFFITTI', 'SUONO SAI', 'SWAGGER P', 'TOBII WTW',
-           'UNCLE WALES', 'ZINO']
-DJS = ['DJ MARSHALL TPE', 'DJ MONO P', 'DJ ROOMIE', 'PIIZII']
-HYPE = ['OBEY THE HYPEMAN']
+# billing order exactly as supplied by the promoter
+ARTISTS = ['RUGER', '6UFF', 'ERIGGA', 'SUONO SAI', 'STRAFFITI', 'LAIME', 'REEPLAY FATBOY E', 'SHAGBA', 'PSYCHO YP',
+           'LAGOS BABE', 'SMADA', 'EESKAY', 'STAR LHINZ', 'DR KELLS', 'JESUS BOYS', 'TWTTW', 'RHIA B',
+           'MONSTARR BOI', 'QIIQII']
+DJS = ['RICHMOND DJ', 'DJ MONO P', 'DJ ROMIE', 'DJ PIZZI', 'DJ DAVIDSON', 'KING GEORGE']
+HYPE = ['SOUND & GOODY', 'HYPEMAN OBEY', 'MOB', 'UNCLE WALES', 'SWAGGER P']
 GLOW = (255, 30, 30)
 
 def chrome_fill(m, glow=True):
@@ -298,7 +299,7 @@ def lineup_T():
 
 
 # ---------------------------------------------------------------- bold machine bills (styles P, R, S)
-GROUPS = [('ARTISTS', ARTISTS, 7), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 1)]
+GROUPS = [('ARTISTS', ARTISTS, 7), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
 
 def hcat(ims, gap=0, overlap=None):
     """Join images side by side, vertically centred; overlap[i] pulls item i+1 left (to eat glow padding)."""
