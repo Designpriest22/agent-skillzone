@@ -245,8 +245,9 @@ def grunge_over(cv, seed, amt=0.35):
     arr[n > 1 - 0.02 * amt / 0.35] = arr[n > 1 - 0.02 * amt / 0.35] * 0.7 + 255 * 0.3
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGB')
 
-SPC = Image.open(A + 'spons_clean.png').convert('RGBA')   # logos keyed off the poster texture
+SPC = Image.open(A + os.environ.get('SPONS', 'spons_clean.png')).convert('RGBA')   # logos keyed off the poster texture
 def sponsors(w):
+    w = w * SPC.width / 1500   # keep logo scale constant whatever the strip length
     return SPC.resize((int(w), int(SPC.height * w / SPC.width)), Image.LANCZOS)
 
 VENUE = 'OLD PARADE GROUND, ABUJA'
