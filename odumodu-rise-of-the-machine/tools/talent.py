@@ -922,11 +922,27 @@ def style_X(key):   # Style A, bold machine-treated talent
     footer(cv)
     return cv
 
+TOPADJ = {'Qiqii': 0.045}   # push tall/wide heads down so the name stays legible
+
 def style_AI(key):   # poster stack with the AI cyborg portrait
     cv = red_bg(91)
     nm = poster_name(NAMES[key], int(W * 0.88), int(H * 0.115))
     put(cv, nm, W / 2, H * 0.183)
-    top, bottom = H * 0.183 + nm.height * 0.02, H * 0.735
+    if key == 'JESUS_BOYS':   # finished group artwork: framed, overlapping the name like the portraits
+        art = ImageOps.contain(load_photo(key), (int(W * 0.5), int(H * 0.4)), Image.LANCZOS).convert('RGBA')
+        b = max(4, int(art.width * 0.01))
+        fr = Image.new('RGBA', (art.width + 2 * b, art.height + 2 * b), (20, 4, 6, 255)); fr.alpha_composite(art, (b, b))
+        cy = H * 0.655 - fr.height / 2
+        wg = WINGS.resize((int(W * 1.0), int(WINGS.height * W * 1.0 / WINGS.width)), Image.LANCZOS)
+        wl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); wl.alpha_composite(wg, (int(W / 2 - wg.width / 2), int(cy - wg.height * 0.42)))
+        wa = np.array(wl).astype(np.float32); gy = np.arange(H) / H
+        wa[..., 3] *= np.clip((0.66 - gy) / 0.08, 0, 1)[:, None]
+        put(cv, Image.fromarray(wa.astype(np.uint8), 'RGBA'), W / 2, H / 2)
+        halo, _ = head_halo(fr, op=0.7); put(cv, halo, W / 2, cy)
+        put(cv, fr, W / 2, cy)
+        footer(cv)
+        return cv
+    top, bottom = H * (0.183 + TOPADJ.get(key, 0)) + nm.height * 0.02, H * 0.735
     p = cutout(key)
     sc = min(W * 0.96 / p.width, (bottom - top) / p.height)
     p = p.resize((int(p.width * sc), int(p.height * sc)), Image.LANCZOS)
