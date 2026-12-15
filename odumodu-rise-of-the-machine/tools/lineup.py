@@ -305,7 +305,19 @@ def lineup_T():
 
 
 # ---------------------------------------------------------------- bold machine bills (styles P, R, S)
-GROUPS = [('ARTISTS', ARTISTS, 6), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
+# headliners: bigger, stacked as a balanced block on top of the artist list
+HEADLINE = [['RUGER', '6UFF', 'PSYCHO YP'], ['REEPLAY FATBOY E', 'EESKAY']]
+_HL = [n for r in HEADLINE for n in r]
+GROUPS = [('ARTISTS', [n for n in ARTISTS if n not in _HL], 4), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
+
+def bill_rows(px, name_fn, link_fn):
+    """[(label, rows)]; the artist block opens with the headliner rows, each scaled to the same width."""
+    rows_all = [(label, [chain(r, px, name_fn, link_fn) for r in even_rows(names, nr)]) for label, names, nr in GROUPS]
+    w = max(r.width for _, rows in rows_all for r in rows)
+    hl = [chain(r, px, name_fn, link_fn) for r in HEADLINE]
+    hl = [im.resize((int(w), int(im.height * w / im.width)), Image.LANCZOS) for im in hl]
+    rows_all[0] = (rows_all[0][0], hl + rows_all[0][1])
+    return rows_all
 
 def hcat(ims, gap=0, overlap=None):
     """Join images side by side, vertically centred; overlap[i] pulls item i+1 left (to eat glow padding)."""
@@ -390,10 +402,7 @@ def p_header(txt, w, px):
 
 def bill(name_fn, link_fn, header_fn, px=200, gap=0.22):
     blocks = []
-    rows_all = []
-    for label, names, nrows in GROUPS:
-        rows = [chain(r, px, name_fn, link_fn) for r in even_rows(names, nrows)]
-        rows_all.append((label, rows))
+    rows_all = bill_rows(px, name_fn, link_fn)
     w = max(r.width for _, rows in rows_all for r in rows)
     for gi, (label, rows) in enumerate(rows_all):
         blocks.append(header_fn(label, w, px))

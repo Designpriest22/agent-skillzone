@@ -40,8 +40,7 @@ add(ns['bold_text'](ns['fit']('ODUMODUBLVCK', 'anton', int(W2 * 0.92), int(H2 * 
 
 # the bill, block by block, placed exactly where fit_into() puts it in the still
 px = 200
-rows_all = [(label, [ns['chain'](r, px, ns['r_name'], ns['r_link']) for r in ns['even_rows'](names, nr)])
-            for label, names, nr in ns['GROUPS']]
+rows_all = ns['bill_rows'](px, ns['r_name'], ns['r_link'])
 wmax = max(r.width for _, rows in rows_all for r in rows)
 blocks = []
 for gi, (label, rows) in enumerate(rows_all):
