@@ -150,7 +150,7 @@ def lineup_C():
 
 # ---------------------------------------------------------------- T: Terminator machine board, grouped by role
 # billing order exactly as supplied by the promoter
-ARTISTS = ['RUGER', '6UFF', 'EESKAY', 'SUONO SAI', 'PSYCHO YP', 'STRAFFITI', 'LAIME', 'REEPLAY', 'FATBOY E', 'SHAGBA',
+ARTISTS = ['RUGER', '6UFF', 'EESKAY', 'SUONO SAI', 'PSYCHO YP', 'STRAFFITI', 'LAIME', 'REEPLAY', 'OCTOBERSRICH', 'FATBOY E', 'SHAGBA',
            'JUNO', 'SMADA', 'STAR LHINZ', 'DR KELLS', 'JESUS BOYS', 'TWTTW', 'RHIA B', 'MONSTARR BOI', 'QIIQII']
 DJS = ['DJ MONO P', 'RICHMOND DJ', 'DJ ROMIE', 'DJ PIZZI', 'DJ DAVIDSON', 'KING GEORGE']
 HYPE = ['SOUND & GOODY', 'OBEY', 'MOB', 'UNCLE WALES', 'SWAGGER P']
@@ -306,7 +306,8 @@ def lineup_T():
 
 # ---------------------------------------------------------------- bold machine bills (styles P, R, S)
 # headliners: bigger, stacked as a balanced block on top of the artist list
-HEADLINE = [['RUGER', '6UFF', 'EESKAY'], ['PSYCHO YP', 'REEPLAY']]
+HEADLINE = [['RUGER', '6UFF', 'EESKAY', 'REEPLAY'], ['PSYCHO YP', 'OCTOBERSRICH']]
+HL_WIDE = 1.22
 _HL = [n for r in HEADLINE for n in r]
 GROUPS = [('ARTISTS', [n for n in ARTISTS if n not in _HL], 4), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
 
@@ -315,6 +316,7 @@ def bill_rows(px, name_fn, link_fn):
     rows_all = [(label, [chain(r, px, name_fn, link_fn) for r in even_rows(names, nr)]) for label, names, nr in GROUPS]
     w = max(r.width for _, rows in rows_all for r in rows)
     hl = [chain(r, px, name_fn, link_fn) for r in HEADLINE]
+    w = w * HL_WIDE   # headliner block runs wider than the rest so it reads bigger
     hl = [im.resize((int(w), int(im.height * w / im.width)), Image.LANCZOS) for im in hl]
     rows_all[0] = (rows_all[0][0], hl + rows_all[0][1])
     return rows_all
