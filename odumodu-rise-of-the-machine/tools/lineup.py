@@ -462,7 +462,6 @@ def lineup_R():
     hd = red_vision(scaled(HEAD, w=int(W * 1.1)))
     put(cv, hd, W / 2, H * 0.42)
     cv = shade_band(cv, BILL_Y0 + 0.02, BILL_Y1, 0.25)
-    brackets(cv, W * 0.04, H * 0.168, W * 0.96, H * 0.728, int(W * 0.07), max(3, int(5 * u)))
     put(cv, scaled(KAL, w=int(W * 0.12)), W / 2, H * 0.033)
     put(cv, bold_text(fit('ODUMODUBLVCK', 'anton', int(W * 0.92), int(H * 0.085), 0.01), WHT, 0.04, 0.06), W / 2, H * 0.122)
     b = fit_into(bill(r_name, r_link, r_header), W * 0.88, H * (BILL_Y1 - BILL_Y0 - 0.02))
