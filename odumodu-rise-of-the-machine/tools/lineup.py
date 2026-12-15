@@ -307,6 +307,8 @@ def lineup_T():
 # ---------------------------------------------------------------- bold machine bills (styles P, R, S)
 # headliners: bigger, stacked as a balanced block on top of the artist list
 HEADLINE = [['RUGER', '6UFF', 'EESKAY', 'REEPLAY'], ['PSYCHO YP', 'OCTOBERSRICH']]
+if os.environ.get('HL_VER') == '5':   # alt version: OCTOBERSRICH in the normal-size list
+    HEADLINE = [['RUGER', '6UFF', 'EESKAY'], ['PSYCHO YP', 'REEPLAY']]
 HL_WIDE = 1.22
 _HL = [n for r in HEADLINE for n in r]
 GROUPS = [('ARTISTS', [n for n in ARTISTS if n not in _HL], 4), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
