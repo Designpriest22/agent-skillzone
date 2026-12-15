@@ -621,13 +621,17 @@ def cutout(key):
         al[:, -fw:] *= ramp[::-1][None, :]
     im.putalpha(Image.fromarray(al.astype(np.uint8)))
     bb = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
+    global CUT_BB; CUT_BB = bb
     im = im.crop(bb)
     a = np.array(im).astype(np.float32)
     rgb = a[..., :3] / 255
     rgb = rgb + (rgb * rgb * (3 - 2 * rgb) - rgb) * 0.35
     g = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
     mono = LUT_RED[np.clip(g * 255, 0, 255).astype(np.uint8)] / 255 if LUT_RED is not None else rgb
-    rgb = rgb * 0.72 + mono * 0.28
+    if os.environ.get('CUT_RAW'):
+        rgb = x0 if False else a[..., :3] / 255           # AI art is already graded
+    else:
+        rgb = rgb * 0.72 + mono * 0.28
     a[..., :3] = np.clip(rgb * 255, 0, 255)
     # feather the bottom where the photo frame cut the body
     hh = a.shape[0]; yy = np.linspace(0, 1, hh)
@@ -783,6 +787,252 @@ def style_M(key):   # Style A + machine elements (electric wings, circuit traces
     footer(cv)
     return cv
 
+import json as _json
+FACES_CUT = _json.load(open(os.environ['CUT_FACES'])) if os.environ.get('CUT_FACES') else {}
+
+def face_mask(key, w, h, sc):
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    fb = FACES_CUT.get(key) or []
+    if fb:
+        fx, fy, fw, fh = fb[0]
+        cx = (fx - CUT_BB[0] + fw / 2) * sc; cy = (fy - CUT_BB[1] + fh / 2) * sc
+        rx, ry = fw * sc * 0.75, fh * sc * 0.95
+    else:                       # fallback: protect the head at the top of the figure
+        cx, cy, rx, ry = w * 0.45, h * 0.2, w * 0.3, h * 0.22
+    d = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+    m = np.clip((1.25 - d) / 0.35, 0, 1)
+    return m * m * (3 - 2 * m), (cx, cy, rx, ry)
+
+def body_circuits(w, h, seed, top):
+    r = np.random.default_rng(seed); lay = np.zeros((h, w), np.float32)
+    th = max(2, int(2.0 * u))
+    for _ in range(26):
+        x = r.uniform(0.15, 0.85) * w; y = r.uniform(top, 0.95) * h
+        pts = [(x, y)]
+        for _s in range(int(r.integers(2, 5))):
+            if r.random() < 0.5:
+                x += r.choice([-1, 1]) * r.uniform(0.05, 0.16) * w
+            else:
+                d = r.uniform(0.03, 0.08) * w; x += r.choice([-1, 1]) * d; y += d
+            pts.append((x, y))
+        p_ = np.array(pts, np.int32)
+        cv2.polylines(lay, [p_.reshape(-1, 1, 2)], False, 1.0, th, cv2.LINE_AA)
+        cv2.circle(lay, tuple(p_[-1]), int(6 * u), 1.0, max(2, int(2 * u)), cv2.LINE_AA)
+    return lay
+
+def machine_person(key, maxw, maxh, seed):
+    """Bold, abstracted 'machine' treatment of the cut-out talent; face kept clean."""
+    p = cutout(key)
+    sc = min(maxw / p.width, maxh / p.height)
+    p = p.resize((int(p.width * sc), int(p.height * sc)), Image.LANCZOS)
+    sc_total = sc
+    arr = np.array(p).astype(np.float32); h, w = arr.shape[:2]
+    al = arr[..., 3] / 255
+    fm, (fcx, fcy, frx, fry) = face_mask(key, w, h, sc_total)
+    rgb = arr[..., :3]
+    # bold: clarity + contrast
+    bl = cv2.GaussianBlur(rgb, (0, 0), 3 * u)
+    rgb = np.clip(rgb + (rgb - bl) * 0.7, 0, 255)
+    x = rgb / 255; rgb = (x + (x * x * (3 - 2 * x) - x) * 0.35) * 255
+    body = (1 - fm) * (al > 0.05)
+    # machine-vision etch from the photo's own edges
+    g = cv2.cvtColor(np.clip(rgb, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
+    e = cv2.Canny(cv2.GaussianBlur(g, (5, 5), 0), 40, 110).astype(np.float32) / 255
+    e = cv2.dilate(e, np.ones((2, 2), np.uint8))
+    eg = cv2.GaussianBlur(e, (0, 0), 3 * u)
+    etch = np.clip(e * 0.8 + eg * 1.2, 0, 1) * al * (0.7 * body + 0.08 * fm)
+    # circuit traces on clothing
+    ci = body_circuits(w, h, seed, (fcy + fry * 1.1) / h)
+    ci = np.clip(ci * 0.9 + cv2.GaussianBlur(ci, (0, 0), 4 * u) * 1.2, 0, 1) * al * body
+    # scanlines + red scan band
+    sl = np.ones(h, np.float32); sl[::max(2, int(5 * u))] = 0.78
+    rgb *= (sl[:, None] * (1 - 0.8 * fm) + 0.8 * fm * 1.0)[..., None] if False else (1 - (1 - sl[:, None]) * (1 - 0.85 * fm))[..., None]
+    band_y = fcy + fry * 1.6
+    band = np.exp(-((np.arange(h) - band_y) / (6 * u)) ** 2)[:, None] * al * body
+    red = np.array([255, 34, 40], np.float32)
+    rgb = rgb * (1 - etch[..., None] * 0.85) + red * etch[..., None] * 0.85
+    rgb = rgb * (1 - ci[..., None] * 0.8) + red * ci[..., None] * 0.8
+    rgb = rgb * (1 - band[..., None] * 0.6) + np.array([255, 120, 120], np.float32) * band[..., None] * 0.6
+    # inner red rim light
+    k = max(3, int(w * 0.007)) | 1
+    inner = np.clip(arr[..., 3] - cv2.erode(arr[..., 3], np.ones((k, k), np.uint8)), 0, 255) / 255
+    inner = cv2.GaussianBlur(inner, (0, 0), k * 0.6)
+    rgb = rgb * (1 - 0.6 * inner[..., None]) + red * 0.6 * inner[..., None]
+    arr[..., :3] = np.clip(rgb, 0, 255)
+    # digital break-up: blocks on one side detach and drift outward
+    r = np.random.default_rng(seed + 1)
+    side = 1 if r.random() < 0.5 else -1
+    padx = int(w * 0.28)
+    big = np.zeros((h, w + 2 * padx, 4), np.float32); big[:, padx:padx + w] = arr
+    bs = max(8, int(15 * u))
+    xs = np.where(al.max(0) > 0.2)[0]; x0, x1 = xs.min(), xs.max()
+    for by in range(int(fcy + fry * 0.9), h - bs, bs):
+        for bx in range(0, w - bs, bs):
+            rel = (bx - x0) / max(1, x1 - x0)
+            t = rel if side > 0 else 1 - rel
+            if t < 0.62 or al[by:by + bs, bx:bx + bs].mean() < 0.5 or fm[by:by + bs, bx:bx + bs].max() > 0.2:
+                continue
+            pr = (t - 0.62) / 0.38
+            if r.random() > 0.25 + 0.65 * pr:
+                continue
+            blk = arr[by:by + bs, bx:bx + bs].copy()
+            big[by:by + bs, padx + bx:padx + bx + bs, 3] *= r.uniform(0.0, 0.35)   # hole in the body
+            for j in range(int(r.integers(1, 3))):
+                dx = side * int(bs * r.uniform(1.0, 6.0) * (0.6 + pr))
+                dy = int(bs * r.uniform(-0.6, 0.6))
+                tx, ty = padx + bx + dx, by + dy
+                if 0 <= tx < big.shape[1] - bs and 0 <= ty < h - bs:
+                    b2 = blk.copy(); b2[..., 3] *= r.uniform(0.45, 0.95) * (1 - 0.3 * j)
+                    if r.random() < 0.4:
+                        b2[..., :3] = b2[..., :3] * 0.4 + red * 0.6
+                    reg = big[ty:ty + bs, tx:tx + bs]
+                    a2 = b2[..., 3:4] / 255
+                    reg[..., :3] = reg[..., :3] * (1 - a2) + b2[..., :3] * a2
+                    reg[..., 3] = np.maximum(reg[..., 3], b2[..., 3])
+    return Image.fromarray(np.clip(big, 0, 255).astype(np.uint8), 'RGBA')
+
+def style_X(key):   # Style A, bold machine-treated talent
+    cv = red_bg(91)
+    nm = poster_name(NAMES[key], int(W * 0.88), int(H * 0.115))
+    put(cv, nm, W / 2, H * 0.183)
+    top, bottom = H * 0.183 + nm.height * 0.05, H * 0.73
+    seed = sum(map(ord, key))
+    pm = machine_person(key, W * 0.9, bottom - top, seed)
+    pcy = bottom - pm.height / 2
+    put(cv, circuits(seed, W / 2, H * 0.45, W * 0.9, H * 0.45), W / 2, H / 2)
+    # wings (poster DNA) around the head
+    head_w = W * 0.34
+    wsc = (head_w * 1.3) / 860
+    wg = WINGS.resize((int(WINGS.width * wsc), int(WINGS.height * wsc)), Image.LANCZOS)
+    wl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); wl.alpha_composite(wg, (int(W / 2 - wg.width / 2), int(top + H * 0.07 - wg.height * 0.12)))
+    wa = np.array(wl).astype(np.float32); gy = np.arange(H) / H
+    wa[..., 3] *= np.clip((0.655 - gy) / 0.09, 0, 1)[:, None]
+    put(cv, Image.fromarray(wa.astype(np.uint8), 'RGBA'), W / 2, H / 2)
+    # dark backlight shadow + red halo to seat the figure
+    sh = np.array(pm).astype(np.float32)[..., 3]
+    shb = cv2.GaussianBlur(sh, (0, 0), W * 0.02)
+    shadow = np.zeros(sh.shape + (4,), np.uint8); shadow[..., 3] = np.clip(shb * 0.75, 0, 255).astype(np.uint8)
+    put(cv, Image.fromarray(shadow, 'RGBA'), W / 2 + W * 0.012, pcy + H * 0.01)
+    halo, _ = head_halo(pm, op=0.75)
+    put(cv, halo, W / 2, pcy)
+    # bottom fade so the figure sinks into the title area
+    pa = np.array(pm).astype(np.float32); yy = np.linspace(0, 1, pa.shape[0])
+    pa[..., 3] *= np.clip((1 - yy) / 0.2, 0, 1)[:, None] ** 1.2
+    put(cv, Image.fromarray(pa.astype(np.uint8), 'RGBA'), W / 2, pcy)
+    footer(cv)
+    return cv
+
+def style_AI(key):   # poster stack with the AI cyborg portrait
+    cv = red_bg(91)
+    nm = poster_name(NAMES[key], int(W * 0.88), int(H * 0.115))
+    put(cv, nm, W / 2, H * 0.183)
+    top, bottom = H * 0.183 + nm.height * 0.02, H * 0.735
+    p = cutout(key)
+    sc = min(W * 0.96 / p.width, (bottom - top) / p.height)
+    p = p.resize((int(p.width * sc), int(p.height * sc)), Image.LANCZOS)
+    pcy = bottom - p.height / 2
+    sh = np.array(p).astype(np.float32)[..., 3]
+    shb = cv2.GaussianBlur(sh, (0, 0), W * 0.02)
+    shadow = np.zeros(sh.shape + (4,), np.uint8); shadow[..., 3] = np.clip(shb * 0.7, 0, 255).astype(np.uint8)
+    put(cv, Image.fromarray(shadow, 'RGBA'), W / 2 + W * 0.01, pcy + H * 0.01)
+    halo, _ = head_halo(p, op=0.6)
+    put(cv, halo, W / 2, pcy)
+    put(cv, p, W / 2, pcy)
+    footer(cv)
+    return cv
+
+AI_DIR = os.environ.get('AI_DIR', '')
+
+def head_metrics(alpha):
+    a = alpha > 128
+    rows = np.where(a.any(1))[0]
+    top, bot = rows.min(), rows.max(); bh = bot - top
+    ws, cs = [], []
+    for y in range(int(top + 0.04 * bh), max(int(top + 0.14 * bh), int(top + 0.04 * bh) + 2)):
+        xs = np.where(a[y])[0]
+        if len(xs): ws.append(xs.max() - xs.min()); cs.append((xs.max() + xs.min()) / 2)
+    if not ws:
+        xs = np.where(a.any(0))[0]; ws = [xs.max() - xs.min()]; cs = [(xs.max() + xs.min()) / 2]
+    print('  head', int(top), int(np.median(ws)), int(np.median(cs)), 'bh', int(bh))
+    return top, float(np.median(ws)), float(np.median(cs))
+
+def machine_crown(key):
+    """Spikes / chrome / red tendrils from the AI render, with the AI person removed."""
+    ai = np.array(Image.open(f'{AI_DIR}/{key}_cut.png')).astype(np.float32)
+    pm = np.array(Image.open(f'{AI_DIR}/person_{key}.png').getchannel('A')).astype(np.float32)
+    pm_d = cv2.dilate(pm, np.ones((9, 9), np.uint8))
+    ai[..., 3] *= np.clip(1 - pm_d / 255, 0, 1)
+    return Image.fromarray(ai.astype(np.uint8), 'RGBA'), pm
+
+def style_HY(key):   # hybrid: the real photo (exact likeness) + AI machine crown behind + cyber touches
+    cv = red_bg(91)
+    nm = poster_name(NAMES[key], int(W * 0.88), int(H * 0.115))
+    put(cv, nm, W / 2, H * 0.183)
+    top, bottom = H * 0.183 + nm.height * 0.08, H * 0.735
+    p = cutout(key)
+    sc = min(W * 0.92 / p.width, (bottom - top) / p.height)
+    p = p.resize((int(p.width * sc), int(p.height * sc)), Image.LANCZOS)
+    px0, py0 = W / 2 - p.width / 2, bottom - p.height
+    # align the AI crown to the real head (head top + head width)
+    crown, pm = machine_crown(key)
+    rt, rw, rc = head_metrics(np.array(p.getchannel('A')))
+    at, aw, ac = head_metrics(pm)
+    s2 = rw / aw
+    crown = crown.resize((int(crown.width * s2), int(crown.height * s2)), Image.LANCZOS)
+    cx0 = px0 + rc - ac * s2; cy0 = py0 + rt - at * s2
+    ca = np.array(crown).astype(np.float32)
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); lay.alpha_composite(Image.fromarray(ca.astype(np.uint8)), (int(cx0), int(cy0)))
+    la = np.array(lay).astype(np.float32); gy = np.arange(H) / H
+    la[..., 3] *= np.clip((0.7 - gy) / 0.08, 0, 1)[:, None]
+    put(cv, Image.fromarray(la.astype(np.uint8), 'RGBA'), W / 2, H / 2)
+    # seat + light the real photo
+    pcy = bottom - p.height / 2
+    sh = np.array(p).astype(np.float32)[..., 3]
+    shadow = np.zeros(sh.shape + (4,), np.uint8); shadow[..., 3] = np.clip(cv2.GaussianBlur(sh, (0, 0), W * 0.02) * 0.7, 0, 255).astype(np.uint8)
+    put(cv, Image.fromarray(shadow, 'RGBA'), W / 2 + W * 0.01, pcy + H * 0.01)
+    halo, _ = head_halo(p, op=0.55)
+    put(cv, halo, W / 2, pcy)
+    arr = np.array(p).astype(np.float32); al = arr[..., 3]
+    k = max(3, int(p.width * 0.008)) | 1
+    inner = cv2.GaussianBlur(np.clip(al - cv2.erode(al, np.ones((k, k), np.uint8)), 0, 255) / 255, (0, 0), k * 0.7)
+    arr[..., :3] = arr[..., :3] * (1 - 0.6 * inner[..., None]) + np.array([255, 40, 45], np.float32) * 0.6 * inner[..., None]
+    put(cv, Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA'), W / 2, pcy)
+    footer(cv)
+    return cv
+
+CROWN = Image.open(A + 'machine_crown.png').convert('RGBA')
+CROWN_G = _json.load(open(A + 'machine_crown.json'))
+
+def style_CR(key):   # real photo (exact likeness) + AI chrome/electric crown mounted behind the head
+    cv = red_bg(91)
+    nm = poster_name(NAMES[key], int(W * 0.88), int(H * 0.115))
+    top, bottom = H * 0.2, H * 0.735
+    p = cutout(key)
+    sc = min(W * 0.9 / p.width, (bottom - top) / p.height)
+    p = p.resize((int(p.width * sc), int(p.height * sc)), Image.LANCZOS)
+    px0, py0 = W / 2 - p.width / 2, bottom - p.height
+    rt, rw, rc = head_metrics(np.array(p.getchannel('A')))
+    hx, hy = px0 + rc, py0 + rt + rw * 0.58           # head centre
+    s2 = (rw * 0.6) / CROWN_G['r']
+    cr = CROWN.resize((int(CROWN.width * s2), int(CROWN.height * s2)), Image.LANCZOS)
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    lay.alpha_composite(cr, (int(hx - CROWN_G['cx'] * s2), int(hy - CROWN_G['cy'] * s2)))
+    la = np.array(lay).astype(np.float32); gy = np.arange(H) / H
+    la[..., 3] *= np.clip((0.72 - gy) / 0.08, 0, 1)[:, None]
+    put(cv, Image.fromarray(la.astype(np.uint8), 'RGBA'), W / 2, H / 2)
+    put(cv, nm, W / 2, H * 0.183)          # name sits over the crown, under the talent
+    pcy = bottom - p.height / 2
+    sh = np.array(p).astype(np.float32)[..., 3]
+    shadow = np.zeros(sh.shape + (4,), np.uint8); shadow[..., 3] = np.clip(cv2.GaussianBlur(sh, (0, 0), W * 0.018) * 0.75, 0, 255).astype(np.uint8)
+    put(cv, Image.fromarray(shadow, 'RGBA'), W / 2 + W * 0.008, pcy + H * 0.008)
+    arr = np.array(p).astype(np.float32); al = arr[..., 3]
+    k = max(3, int(p.width * 0.008)) | 1
+    inner = cv2.GaussianBlur(np.clip(al - cv2.erode(al, np.ones((k, k), np.uint8)), 0, 255) / 255, (0, 0), k * 0.7)
+    arr[..., :3] = arr[..., :3] * (1 - 0.55 * inner[..., None]) + np.array([255, 40, 45], np.float32) * 0.55 * inner[..., None]
+    put(cv, Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA'), W / 2, pcy)
+    footer(cv)
+    return cv
+
 def save_flyer(cv, key, style):
     rgb = grain(grunge_over(cv, 91).convert('RGBA'), 6)
     out = rgb.resize((SW, SH), Image.LANCZOS)
@@ -793,7 +1043,7 @@ if __name__ == '__main__':
     grade(Image.new('RGB', (2, 2)))   # initialise LUT_RED
     keys = os.environ.get('KEYS', '').split(',') if os.environ.get('KEYS') else list(NAMES)
     styles = os.environ.get('STYLES', 'A,B,C').split(',')
-    fns = {'A': style_A, 'B': style_B, 'C': style_C, 'M': style_M}
+    fns = {'A': style_A, 'B': style_B, 'C': style_C, 'M': style_M, 'X': style_X, 'AI': style_AI, 'HY': style_HY, 'CR': style_CR}
     for k in keys:
         for st in styles:
             save_flyer(fns[st](k), k, st)
