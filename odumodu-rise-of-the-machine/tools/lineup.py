@@ -37,6 +37,13 @@ def row_image(names, px, sep_col=PRED, cols=(WHT, PINK)):
         out.alpha_composite(m, (x, (hh - m.height) // 2)); x += m.width + gap
     return out
 
+def even_rows(names, n_rows):
+    """Keep billing order; split into n_rows lines with name counts as even as possible (longer lines first)."""
+    q, r = divmod(len(names), n_rows); out, i = [], 0
+    for k in range(n_rows):
+        c = q + (1 if k < r else 0); out.append(names[i:i + c]); i += c
+    return out
+
 def pack_rows(names, n_rows):
     """Greedy split into n_rows lines of similar character length."""
     total = sum(len(n) + 3 for n in names); target = total / n_rows
@@ -143,7 +150,7 @@ def lineup_C():
 
 # ---------------------------------------------------------------- T: Terminator machine board, grouped by role
 # billing order exactly as supplied by the promoter
-ARTISTS = ['RUGER', '6UFF', 'ERIGGA', 'SUONO SAI', 'STRAFFITI', 'LAIME', 'REEPLAY FATBOY E', 'SHAGBA', 'PSYCHO YP',
+ARTISTS = ['RUGER', '6UFF', 'SUONO SAI', 'STRAFFITI', 'LAIME', 'REEPLAY FATBOY E', 'SHAGBA', 'PSYCHO YP',
            'LAGOS BABE', 'SMADA', 'EESKAY', 'STAR LHINZ', 'DR KELLS', 'JESUS BOYS', 'TWTTW', 'RHIA B',
            'MONSTARR BOI', 'QIIQII']
 DJS = ['RICHMOND DJ', 'DJ MONO P', 'DJ ROMIE', 'DJ PIZZI', 'DJ DAVIDSON', 'KING GEORGE']
@@ -299,7 +306,7 @@ def lineup_T():
 
 
 # ---------------------------------------------------------------- bold machine bills (styles P, R, S)
-GROUPS = [('ARTISTS', ARTISTS, 7), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
+GROUPS = [('ARTISTS', ARTISTS, 6), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
 
 def hcat(ims, gap=0, overlap=None):
     """Join images side by side, vertically centred; overlap[i] pulls item i+1 left (to eat glow padding)."""
@@ -386,7 +393,7 @@ def bill(name_fn, link_fn, header_fn, px=200, gap=0.22):
     blocks = []
     rows_all = []
     for label, names, nrows in GROUPS:
-        rows = [chain(r, px, name_fn, link_fn) for r in pack_rows(names, nrows)]
+        rows = [chain(r, px, name_fn, link_fn) for r in even_rows(names, nrows)]
         rows_all.append((label, rows))
     w = max(r.width for _, rows in rows_all for r in rows)
     for gi, (label, rows) in enumerate(rows_all):
@@ -544,7 +551,7 @@ def lineup_S():
     put(cv, scaled(KAL, w=int(W * 0.12)), W / 2, H * 0.033)
     put(cv, chrome_text('ODUMODUBLVCK', W * 0.92, H * 0.08, 0.02), W / 2, H * 0.122)
     px = 200
-    groups = [(label, [chain(r, px, s_name, s_link) for r in pack_rows(names, nrows)]) for label, names, nrows in GROUPS]
+    groups = [(label, [chain(r, px, s_name, s_link) for r in even_rows(names, nrows)]) for label, names, nrows in GROUPS]
     w = max(r.width for _, rows in groups for r in rows)
     slabs = [slab(l, rows, w, px, i + 5) for i, (l, rows) in enumerate(groups)]
     gap = int(px * 0.5)
