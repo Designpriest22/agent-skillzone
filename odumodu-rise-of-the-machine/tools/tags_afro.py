@@ -71,11 +71,10 @@ def kente(acc):
     return texture(im, 9, 2)
 
 def ndebele(acc, mono=False):
-    if mono:  # whole tag toned in the category colour: tint field, deep/dark/bright motifs
-        bg = mix(acc, (255, 255, 255), 0.32) if sum(acc) < 500 else shade(acc, 0.78)
+    if mono:  # whole tag toned in the category colour: deep field, darker/brighter motifs
+        bg = shade(acc, 0.62) if sum(acc) < 500 else shade(acc, 0.5)
         im = Image.new('RGB', (W, H), bg); d = ImageDraw.Draw(im)
-        lw = P(9); tw = P(200); c2 = shade(acc, 0.55); c3 = mix(acc, (255, 255, 255), 0.75)
-        if sum(acc) > 500: c2 = shade(acc, 0.5)
+        lw = P(9); tw = P(200); c2 = shade(acc, 0.32); c3 = mix(acc, (255, 255, 255), 0.35) if sum(acc) < 500 else shade(acc, 0.85)
     else:
         im = Image.new('RGB', (W, H), (246, 242, 232)); d = ImageDraw.Draw(im)
         lw = P(9); tw = P(200); c2 = GOLD if acc != GOLD else (25, 105, 230); c3 = GREEN
@@ -172,7 +171,7 @@ def tag(v, name, acc):
     cx = (lp[2] + W) // 2; tp = (cx - pw // 2, (H - ph) // 2, cx + pw // 2, (H + ph) // 2)
     if v == 'A':
         darker = shade(mix((22, 30, 80), acc, 0.55), 0.32); pfill = lfill = darker; pborder = mix(acc, (235, 240, 250), 0.6)
-    if v == 'NC': pfill = mix(acc, (255, 255, 255), 0.8) if sum(acc) < 500 else mix(acc, (255, 255, 255), 0.3)
+    if v == 'NC': pfill = mix(acc, (255, 255, 255), 0.55) if sum(acc) < 500 else shade(acc, 0.95)
     tc = tcol or (acc if sum(acc) < 600 else (230, 235, 242))
     if v == 'K': tc = mix(acc, (255, 255, 255), 0.25) if acc != GOLD else GOLD
     for box, fill in ((lp, lfill), (tp, pfill)):
