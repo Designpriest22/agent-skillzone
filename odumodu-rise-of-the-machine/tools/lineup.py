@@ -150,10 +150,10 @@ def lineup_C():
 
 # ---------------------------------------------------------------- T: Terminator machine board, grouped by role
 # billing order exactly as supplied by the promoter
-ARTISTS = ['RUGER', '6UFF', 'EESKAY', 'SUONO SAI', 'PSYCHO YP', 'STRAFFITI', 'LAIME', 'REEPLAY', 'OCTOBERSRICH', 'FATBOY E', 'SHAGBA',
-           'JUNO', 'SMADA', 'STAR LHINZ', 'DR KELLS', 'JESUS BOYS', 'TWTTW', 'RHIA B', 'MONSTARR BOI', 'QIIQII']
-DJS = ['DJ MONO P', 'RICHMOND DJ', 'DJ ROMIE', 'DJ PIZZI', 'DJ DAVIDSON', 'KING GEORGE']
-HYPE = ['SOUND & GOODY', 'OBEY', 'MOB', 'UNCLE WALES', 'SWAGGER P']
+ARTISTS = ['EESKAY', 'OCTOBERSRICH', 'PSYCHO YP', 'REEPLAY', 'SUONO SAI', 'STRAFFITI', 'FATBOY E', 'SMADA', 'STAR LHINZ',
+           'DR KELLS', 'JESUS BOYS', 'TOBII WTW', 'RHIA B', 'MONSTARR BOI', 'QIIQII', 'KAARTOON.K']
+DJS = ['DJ MONO P', 'RICHMOND DJ', 'DJ ROOMIE', 'PIIZII', 'DJ DAVIDSON', 'KING GEORGE', 'DJ MARSHALL TPE', 'ZINO']
+HYPE = ['SOUND', 'GOODY', 'OBEY', 'MOB', 'UNCLE WALES', 'SWAGGER P', 'LAMBA']
 GLOW = (255, 30, 30)
 
 def chrome_fill(m, glow=True):
@@ -306,12 +306,10 @@ def lineup_T():
 
 # ---------------------------------------------------------------- bold machine bills (styles P, R, S)
 # headliners: bigger, stacked as a balanced block on top of the artist list
-HEADLINE = [['RUGER', '6UFF', 'EESKAY', 'REEPLAY'], ['PSYCHO YP', 'OCTOBERSRICH']]
-if os.environ.get('HL_VER') == '5':   # alt version: OCTOBERSRICH in the normal-size list
-    HEADLINE = [['RUGER', '6UFF', 'EESKAY'], ['PSYCHO YP', 'REEPLAY']]
-HL_WIDE = 1.22
+HEADLINE = [['EESKAY', 'OCTOBERSRICH'], ['PSYCHO YP', 'REEPLAY']]
+HL_WIDE = float(os.environ.get('HL_WIDE', 1.0))
 _HL = [n for r in HEADLINE for n in r]
-GROUPS = [('ARTISTS', [n for n in ARTISTS if n not in _HL], 4), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
+GROUPS = [('ARTISTS', [n for n in ARTISTS if n not in _HL], 3), ('DJS', DJS, 2), ('HYPEMAN' if len(HYPE) == 1 else 'HYPEMEN', HYPE, 2)]
 
 def bill_rows(px, name_fn, link_fn):
     """[(label, rows)]; the artist block opens with the headliner rows, all at one equal size."""
