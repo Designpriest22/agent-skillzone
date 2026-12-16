@@ -2,3 +2,4 @@ out/
 fr/
 src.mp4
 *.wav
+__pycache__/
