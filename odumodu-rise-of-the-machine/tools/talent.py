@@ -924,11 +924,102 @@ def style_X(key):   # Style A, bold machine-treated talent
     footer(cv)
     return cv
 
+
+def machine_bg(seed=91):
+    """Machine background: riveted armour plating, seams, vents, red circuitry and a turbine ring behind the talent."""
+    r = np.random.default_rng(seed)
+    f = np.zeros((H, W), np.float32)            # luminance of the plating
+    # brushed-metal streak maps (horizontal / vertical)
+    bh = cv2.resize(r.random((H // 2, 24)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+    bv = cv2.resize(r.random((24, W // 2)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+    panels = []
+    def split(x0, y0, x1, y1, d):
+        w, h = x1 - x0, y1 - y0
+        if d > 4 or (w < W * 0.34 and h < H * 0.26) or (d > 1 and r.random() < 0.18):
+            panels.append((x0, y0, x1, y1)); return
+        if w / W > h / H:
+            m = int(x0 + w * r.uniform(0.32, 0.68)); split(x0, y0, m, y1, d + 1); split(m, y0, x1, y1, d + 1)
+        else:
+            m = int(y0 + h * r.uniform(0.32, 0.68)); split(x0, y0, x1, m, d + 1); split(x0, m, x1, y1, d + 1)
+    split(-int(W * 0.02), -int(H * 0.02), int(W * 1.02), int(H * 1.02), 0)
+    seam = max(3, int(4 * u)); bev = max(2, int(3 * u))
+    hi = np.zeros((H, W), np.float32); sh = np.zeros((H, W), np.float32); dots = np.zeros((H, W), np.float32)
+    for (x0, y0, x1, y1) in panels:
+        a0, b0, a1, b1 = max(0, x0 + seam), max(0, y0 + seam), min(W, x1 - seam), min(H, y1 - seam)
+        if a1 <= a0 or b1 <= b0: continue
+        tone = r.uniform(0.5, 1.2)
+        br = bh if r.random() < 0.6 else bv
+        f[b0:b1, a0:a1] = tone * (0.62 + 0.6 * br[b0:b1, a0:a1] ** 1.5)
+        cv2.line(hi, (a0, b0), (a1, b0), 1.0, bev); cv2.line(hi, (a0, b0), (a0, b1), 1.0, bev)
+        cv2.line(sh, (a0, b1), (a1, b1), 1.0, bev); cv2.line(sh, (a1, b0), (a1, b1), 1.0, bev)
+        ins = int(16 * u); rad = max(3, int(5 * u))
+        for (cx_, cy_) in [(a0 + ins, b0 + ins), (a1 - ins, b0 + ins), (a0 + ins, b1 - ins), (a1 - ins, b1 - ins)]:
+            cv2.circle(sh, (cx_ + 2, cy_ + 2), rad, 0.9, -1, cv2.LINE_AA)
+            cv2.circle(dots, (cx_, cy_), rad, 1.0, -1, cv2.LINE_AA)
+        pw, ph = a1 - a0, b1 - b0
+        if r.random() < 0.3 and pw > W * 0.12 and ph > H * 0.08:   # vent grille
+            n = int(r.integers(5, 10)); sx = int(pw * 0.15); sy = int(ph * 0.2)
+            gap = (ph - 2 * sy) / n
+            for i in range(n):
+                y = int(b0 + sy + gap * (i + 0.5))
+                cv2.line(sh, (a0 + sx, y), (a1 - sx, y), 1.0, max(3, int(gap * 0.45)), cv2.LINE_AA)
+                cv2.line(hi, (a0 + sx, y + int(gap * 0.28)), (a1 - sx, y + int(gap * 0.28)), 0.6, max(1, int(1.5 * u)), cv2.LINE_AA)
+    f = f * (1 - 0.9 * np.clip(sh, 0, 1)) + 0.9 * hi + 1.1 * dots
+    # lighting: bright red core behind the talent, dark machine edges
+    yy, xx = np.mgrid[0:H // 4, 0:W // 4].astype(np.float32)
+    d = np.sqrt(((xx - W / 8) / (W / 4)) ** 2 + ((yy - H / 4 * 0.42) / (H / 4)) ** 2)
+    L = cv2.resize(np.clip(1.2 - d * 1.75, 0.12, 1.2), (W, H))
+    base = np.array([125, 20, 24], np.float32)
+    img = f[..., None] * L[..., None] * base
+    # turbine ring behind the talent
+    ring = np.zeros((H, W), np.float32); rg = np.zeros((H, W), np.float32)
+    c = (W // 2, int(H * 0.45)); R = int(W * 0.47)
+    for rr, th, val in [(R, 6, 0.9), (int(R * 0.93), 2, 0.6), (int(R * 0.78), 4, 0.7), (int(R * 0.62), 2, 0.5)]:
+        cv2.circle(ring, c, rr, val, max(1, int(th * u)), cv2.LINE_AA)
+    for k in range(48):   # gear teeth
+        a = 2 * math.pi * k / 48
+        p1 = (int(c[0] + math.cos(a) * R), int(c[1] + math.sin(a) * R))
+        p2 = (int(c[0] + math.cos(a) * R * 1.05), int(c[1] + math.sin(a) * R * 1.05))
+        cv2.line(ring, p1, p2, 0.8, max(3, int(14 * u)))
+    for k in range(120):  # tick marks
+        a = 2 * math.pi * k / 120; l = 0.05 if k % 10 == 0 else 0.025
+        p1 = (int(c[0] + math.cos(a) * R * 0.78), int(c[1] + math.sin(a) * R * 0.78))
+        p2 = (int(c[0] + math.cos(a) * R * (0.78 + l)), int(c[1] + math.sin(a) * R * (0.78 + l)))
+        cv2.line(ring, p1, p2, 0.7, max(1, int(2 * u)), cv2.LINE_AA)
+    for k in range(6):    # glowing arc segments
+        st = k * 60 + 8
+        cv2.ellipse(rg, c, (int(R * 0.86), int(R * 0.86)), 0, st, st + 38, 1.0, max(3, int(7 * u)), cv2.LINE_AA)
+    ring = cv2.GaussianBlur(ring, (0, 0), 0.8 * u)
+    img = img * (1 - 0.35 * ring[..., None]) + ring[..., None] * np.array([120, 70, 72], np.float32) * L[..., None]
+    # red circuitry + glowing arcs
+    lay = np.zeros((H, W), np.float32)
+    th = max(2, int(2 * u))
+    for _ in range(30):
+        side = -1 if r.random() < 0.5 else 1
+        x = W / 2 + side * r.uniform(0.3, 0.45) * W; y = r.uniform(0.05, 0.95) * H
+        pts = [(x, y)]
+        for _s in range(int(r.integers(2, 5))):
+            if r.random() < 0.55: x += side * r.uniform(0.03, 0.1) * W
+            else:
+                dd = r.uniform(0.02, 0.06) * W; x += side * dd; y += dd * (1 if r.random() < 0.5 else -1)
+            pts.append((x, y))
+        pp = np.array(pts, np.int32)
+        cv2.polylines(lay, [pp.reshape(-1, 1, 2)], False, 1.0, th, cv2.LINE_AA)
+        cv2.circle(lay, tuple(pp[-1]), int(6 * u), 1.0, max(2, int(2 * u)), cv2.LINE_AA)
+    lay = np.maximum(lay * 0.8, rg)
+    gl = cv2.GaussianBlur(lay, (0, 0), 7 * u)
+    a = np.clip(lay * 0.7 + gl * 1.1, 0, 1)[..., None]
+    img = img * (1 - a) + a * np.array([255, 40, 40], np.float32)
+    # fine grain + light scratches so it sits with the print texture
+    n = cv2.resize(r.random((H // 2 + 1, W // 2 + 1)).astype(np.float32), (W, H), interpolation=cv2.INTER_NEAREST)
+    img *= (0.9 + 0.2 * n)[..., None]
+    return to_canvas(np.clip(img, 0, 255).astype(np.uint8))
+
 TOPADJ = {'Qiqii': 0.045, 'Fatboy_E': 0.06, 'Straffitti': 0.06, 'Kaartoon_k': 0.05, 'SMADA': 0.05,
           'Star_lhinz': 0.06, 'REEPLAY': 0.035, 'EESKAY': 0.03, 'Richmond_DJ': 0.05, 'SWAGGER_P': 0.03}   # push tall/wide heads down so the name stays legible
 
 def style_AI(key):   # poster stack with the AI cyborg portrait
-    cv = red_bg(91)
+    cv = machine_bg(91) if os.environ.get('AIBG', 'machine') == 'machine' else red_bg(91)
     nm = poster_name(NAMES[key], int(W * 0.88), int(H * 0.115))
     put(cv, nm, W / 2, H * 0.183)
     if key == 'JESUS_BOYS':   # finished group artwork: framed, overlapping the name like the portraits
