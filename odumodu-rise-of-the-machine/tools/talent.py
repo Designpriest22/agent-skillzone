@@ -434,12 +434,13 @@ def flyer(days):
 # ================================================================ TALENT FLYERS (4:5, 1080x1350)
 import pillow_heif; pillow_heif.register_heif_opener()
 TALENT_DIR = os.environ['TALENT_DIR']
-NAMES = {'DAVIDSON': 'DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
-         'Dr_kells': 'DR KELLS', 'GOODY': 'GOODY', 'JESUS_BOYS': 'JESUS BOYS', 'KINGEORGE': 'KINGEORGE', 'Lamba': 'LAMBA',
-         'MOB': 'MOB', 'Monstarrboi': 'MONSTARRBOI', 'OBEY_THE_HYPEMAN': 'OBEY THE HYPEMAN', 'OctobersRich': 'OCTOBERSRICH',
-         'PIIZII': 'PIIZII', 'Psycho_YP': 'PSYCHO YP', 'Qiqii': 'QIQII', 'RHIA_BELLO': 'RHIA BELLO', 'SOUND': 'SOUND',
-         'SWAGGER_P__sos': 'SWAGGER P', 'Straffitti': 'STRAFFITTI', 'Suono_Sai': 'SUONO SAI', 'TOBII_WTW': 'TOBII WTW',
-         'UNCLE_WALES': 'UNCLE WALES', 'ZINO': 'ZINO'}
+NAMES = {'DAVIDSON': 'DJ DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
+         'Dr_kells': 'DR KELLS', 'EESKAY': 'EESKAY', 'Fatboy_E': 'FATBOY E', 'GOODY': 'GOODY', 'JESUS_BOYS': 'JESUS BOYS',
+         'KINGEORGE': 'KING GEORGE', 'Kaartoon_k': 'KAARTOON.K', 'Lamba': 'LAMBA', 'MOB': 'MOB', 'Monstarrboi': 'MONSTARR BOI',
+         'OBEY_THE_HYPEMAN': 'OBEY', 'OctobersRich': 'OCTOBERSRICH', 'PIIZII': 'PIIZII', 'Psycho_YP': 'PSYCHO YP',
+         'Qiqii': 'QIIQII', 'REEPLAY': 'REEPLAY', 'RHIA_BELLO': 'RHIA B', 'Richmond_DJ': 'RICHMOND DJ', 'SMADA': 'SMADA',
+         'SOUND': 'SOUND', 'SWAGGER_P': 'SWAGGER P', 'Star_lhinz': 'STAR LHINZ', 'Straffitti': 'STRAFFITI',
+         'Suono_Sai': 'SUONO SAI', 'TOBII_WTW': 'TOBII WTW', 'UNCLE_WALES': 'UNCLE WALES', 'ZINO': 'ZINO'}
 FOCUS = {'DAVIDSON': 0.25, 'GOODY': 0.2, 'MOB': 0.25, 'SOUND': 0.3, 'Dr_kells': 0.3}
 
 def trim_edges(im, dark=False):
@@ -923,7 +924,8 @@ def style_X(key):   # Style A, bold machine-treated talent
     footer(cv)
     return cv
 
-TOPADJ = {'Qiqii': 0.045}   # push tall/wide heads down so the name stays legible
+TOPADJ = {'Qiqii': 0.045, 'Fatboy_E': 0.06, 'Straffitti': 0.06, 'Kaartoon_k': 0.05, 'SMADA': 0.05,
+          'Star_lhinz': 0.06, 'REEPLAY': 0.035, 'EESKAY': 0.03, 'Richmond_DJ': 0.05, 'SWAGGER_P': 0.03}   # push tall/wide heads down so the name stays legible
 
 def style_AI(key):   # poster stack with the AI cyborg portrait
     cv = red_bg(91)
