@@ -2,196 +2,180 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>TCM Event Tags</title>
+<title>TCM Event Tags — Brush / Modern</title>
 <style>
   :root{ --cream:#EFEEE7; }
   *{ box-sizing:border-box; margin:0; padding:0; }
-  body{ background:#D9D9D6; font-family:'Arial Black','Arial',sans-serif; }
-  #sheet{ width:1400px; padding:28px 24px; background:#D9D9D6; }
-  .tag{ display:block; margin:0 0 22px 0; }
-  .tag:last-child{ margin-bottom:0; }
+  body{ background:#C9C9C6; font-family:'Arial Black','Arial',sans-serif; }
+  #sheet{ width:1400px; padding:28px 24px; background:#C9C9C6; }
+  svg.tag{ display:block; margin:0 0 22px 0; }
+  svg.tag:last-child{ margin-bottom:0; }
 </style>
 </head>
 <body>
 <div id="sheet"></div>
 
 <script>
-// ---------- Tier definitions ----------
-const CREAM   = "#EFEEE7";
-const GREEN   = "#157A3C";
-const YELLOW  = "#E7B61E";
-const BLACK   = "#111111";
+// ---------------- palette ----------------
+const CREAM  = "#EFEEE7";
+const BLACK  = "#141414";
+const INK    = "#101217";
 
 const TIERS = [
-  { name:"PRODUCTION",         color:"#2C6BE4", accent2:"#157A3C" },
-  { name:"STANDARD",           color:"#D8252B", accent2:"#157A3C" },
-  { name:"VIP",                color:"#8C3BC6", accent2:"#157A3C" },
-  { name:"TABLES - GOLD",      color:"#E2A82B", accent2:"#157A3C" },
-  { name:"TABLES - PLATINUM",  color:"#AAB1B8", accent2:"#157A3C" },
+  { name:"PRODUCTION",        color:"#2C6BE4" },
+  { name:"STANDARD",          color:"#D8252B" },
+  { name:"VIP",               color:"#8C3BC6" },
+  { name:"TABLES - GOLD",     color:"#E0A526" },
+  { name:"TABLES - PLATINUM", color:"#9AA3AD" },
 ];
 
-// geometry
-// color mixer: returns hex of a mixed toward b by fraction t
+const W = 1400, H = 180, PAD = 11;
+
+// ---------- helpers ----------
 function hexMix(a, b, t){
   const pa=[parseInt(a.slice(1,3),16),parseInt(a.slice(3,5),16),parseInt(a.slice(5,7),16)];
   const pb=[parseInt(b.slice(1,3),16),parseInt(b.slice(3,5),16),parseInt(b.slice(5,7),16)];
   const r=pa.map((v,i)=>Math.round(v+(pb[i]-v)*t));
   return '#'+r.map(v=>v.toString(16).padStart(2,'0')).join('');
 }
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
-const W = 1400;        // tag width
-const H = 172;         // tag height
-const PAD = 11;        // inner padding from outer black frame
-const CELL = 96;       // motif cell width
-const SW = 7;          // stroke weight for motifs
+// filter defs (organic brush edges) reused across the sheet, several seeds
+function filterDefs(){
+  let d = "<defs>";
+  for(let s=1;s<=6;s++){
+    d += `<filter id="rough${s}" x="-30%" y="-80%" width="160%" height="260%">`+
+         `<feTurbulence type="fractalNoise" baseFrequency="0.013 ${0.16+s*0.02}" numOctaves="2" seed="${s*7}" result="n"/>`+
+         `<feDisplacementMap in="SourceGraphic" in2="n" scale="${20+s}" xChannelSelector="R" yChannelSelector="G"/>`+
+         `</filter>`;
+    d += `<filter id="spec${s}" x="-60%" y="-60%" width="220%" height="220%">`+
+         `<feTurbulence type="fractalNoise" baseFrequency="0.25 0.25" numOctaves="2" seed="${s*13}" result="n"/>`+
+         `<feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>`+
+         `</filter>`;
+    // dry-brush: broad bristle streaks carved out of the stroke (paint, not scanlines)
+    d += `<filter id="dry${s}" x="-30%" y="-80%" width="160%" height="260%">`+
+         `<feTurbulence type="fractalNoise" baseFrequency="0.011 ${0.07+s*0.012}" numOctaves="2" seed="${s*7}" result="n"/>`+
+         `<feDisplacementMap in="SourceGraphic" in2="n" scale="${18+s}" result="disp"/>`+
+         `<feTurbulence type="fractalNoise" baseFrequency="0.4 0.018" numOctaves="2" seed="${s*5+1}" result="st"/>`+
+         `<feColorMatrix in="st" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.8 0.8 0.8 0 -0.05" result="m"/>`+
+         `<feComposite in="disp" in2="m" operator="in"/>`+
+         `</filter>`;
+  }
+  d += "</defs>";
+  return d;
+}
 
-// ---------- motif builders (centered in a cell) ----------
-// returns svg string. cx = cell center x, cy = band center y
-function chevrons(cx, cy, colors, dir){
-  // dir = -1 up, +1 down. nested chevrons.
+// tapered brush ribbon centred at (cx,cy), length L, thickness T, rotated a°
+function ribbon(cx, cy, L, T, a, color, op, fid){
+  const d = `M ${-L/2} 0 C ${-L/3} ${-T/2}, ${L/3} ${-T/2}, ${L/2} 0 `+
+            `C ${L/3} ${T/2}, ${-L/3} ${T/2}, ${-L/2} 0 Z`;
+  return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${a.toFixed(1)})">`+
+         `<path d="${d}" fill="${color}" fill-opacity="${op}" filter="url(#${fid})"/></g>`;
+}
+// splatter cluster
+function splatter(rng, cx, cy, spread, n, color, fid){
   let s = "";
-  const widthHalf = CELL*0.40;
-  const stepY = 11;
-  const gap = 10;
-  const n = colors.length;
-  const topStart = cy - (n*stepY)/2 - 14;
   for(let i=0;i<n;i++){
-    const yBase = topStart + i*(stepY+ (n>3?1:2));
-    const peakY = yBase;                 // center peak
-    const sideY = yBase + dir*stepY*1.1; // arms
-    s += `<polyline points="${cx-widthHalf},${sideY} ${cx},${peakY} ${cx+widthHalf},${sideY}" `+
-         `fill="none" stroke="${colors[i]}" stroke-width="${SW}" stroke-linecap="square" stroke-linejoin="miter"/>`;
+    const x = cx + (rng()-0.5)*spread;
+    const y = cy + (rng()-0.5)*spread*0.6;
+    const r = 2 + rng()*rng()*10;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" fill-opacity="${(0.55+rng()*0.4).toFixed(2)}" filter="url(#${fid})"/>`;
   }
   return s;
 }
 
-function nestedSquares(cx, cy, colors){
-  let s = "";
-  const n = colors.length;
-  let size = CELL*0.74;
-  const stepSize = (size - 16) / n;
-  for(let i=0;i<n;i++){
-    const half = size/2;
-    s += `<rect x="${cx-half}" y="${cy-half}" width="${size}" height="${size}" `+
-         `fill="none" stroke="${colors[i]}" stroke-width="${SW}"/>`;
-    size -= stepSize;
-  }
-  // solid center block
-  const c = 13;
-  s += `<rect x="${cx-c/2}" y="${cy-c/2}" width="${c}" height="${c}" fill="${BLACK}"/>`;
-  return s;
-}
-
-function diamond(cx, cy, colors){
-  let s = "";
-  const n = colors.length;
-  let r = CELL*0.44;
-  const step = (r-10)/n;
-  for(let i=0;i<n;i++){
-    s += `<polygon points="${cx},${cy-r} ${cx+r},${cy} ${cx},${cy+r} ${cx-r},${cy}" `+
-         `fill="none" stroke="${colors[i]}" stroke-width="${SW}"/>`;
-    r -= step;
-  }
-  // center diamond
-  const cc = 9;
-  s += `<polygon points="${cx},${cy-cc} ${cx+cc},${cy} ${cx},${cy+cc} ${cx-cc},${cy}" fill="${BLACK}"/>`;
-  return s;
-}
-
-// ---------- TCM logo (recreated, white on black box) ----------
-function logoBox(x, y, w, h){
-  const r = 10;
-  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${BLACK}"/>`;
+// ---------- TCM logo (recreated wordmark, white on dark box) ----------
+function logoBox(x, y, w, h, tier){
+  const r = 12;
   const cx = x + w/2;
-  // "TCM" wordmark
-  s += `<text x="${cx}" y="${y+h*0.52}" text-anchor="middle" dominant-baseline="middle" `+
-       `font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="54" `+
-       `letter-spacing="2" fill="#FFFFFF" font-style="italic">TCM</text>`;
-  // tagline
-  s += `<text x="${cx}" y="${y+h*0.80}" text-anchor="middle" dominant-baseline="middle" `+
-       `font-family="Arial, sans-serif" font-weight="700" font-size="12.5" `+
-       `letter-spacing="1.5" fill="#FFFFFF">– THE CAPITAL MOVEMENT –</text>`;
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${INK}"/>`;
+  // thin tier keyline
+  s += `<rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="${r-3}" fill="none" stroke="${tier.color}" stroke-width="1.5" stroke-opacity="0.55"/>`;
+  s += `<text x="${cx}" y="${y+h*0.50}" text-anchor="middle" dominant-baseline="middle" `+
+       `font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="60" `+
+       `letter-spacing="1" fill="#FFFFFF">TCM</text>`;
+  s += `<text x="${cx}" y="${y+h*0.82}" text-anchor="middle" dominant-baseline="middle" `+
+       `font-family="Arial, sans-serif" font-weight="700" font-size="12" `+
+       `letter-spacing="1.4" fill="#FFFFFF">– THE CAPITAL MOVEMENT –</text>`;
   return s;
 }
 
-// ---------- center label ----------
-function labelBox(cx, cy, text, color, bg, plate){
-  // size based on text length
-  const charW = 36;
-  const bw = Math.max(360, text.length*charW + 90);
-  const bh = 104;
+// ---------- center label (modern dark plate) ----------
+function labelBox(cx, cy, text, color){
+  const bw = Math.max(380, text.length*34 + 96);
+  const bh = 96;
   const x = cx - bw/2, y = cy - bh/2;
   let s = "";
-  // erase band motifs behind the whole label footprint (matches toned bg)
-  s += `<rect x="${x-18}" y="${PAD+2}" width="${bw+36}" height="${H-2*PAD-4}" fill="${bg}"/>`;
-  // drop shadow
-  s += `<rect x="${x+6}" y="${y+7}" width="${bw}" height="${bh}" fill="rgba(0,0,0,0.28)"/>`;
-  // outer colored frame
-  s += `<rect x="${x-6}" y="${y-6}" width="${bw+12}" height="${bh+12}" fill="none" stroke="${color}" stroke-width="5"/>`;
-  // toned plate with black border (no pure white)
-  s += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="${plate}" stroke="${BLACK}" stroke-width="4"/>`;
-  // text with colored "shadow" offset for the pop look
-  s += `<text x="${cx+3}" y="${cy+3}" text-anchor="middle" dominant-baseline="middle" `+
-       `font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="54" `+
-       `letter-spacing="1" fill="${color}">${text}</text>`;
-  s += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" `+
-       `font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="54" `+
-       `letter-spacing="1" fill="${BLACK}">${text}</text>`;
+  s += `<rect x="${x+7}" y="${y+8}" width="${bw}" height="${bh}" rx="8" fill="rgba(0,0,0,0.30)"/>`;
+  s += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="8" fill="${INK}"/>`;
+  s += `<rect x="${x+4}" y="${y+4}" width="${bw-8}" height="${bh-8}" rx="6" fill="none" stroke="${color}" stroke-width="2.5" stroke-opacity="0.9"/>`;
+  // brush underline accent
+  s += ribbon(cx, y+bh-20, bw*0.62, 16, -1.2, color, 0.95, "dry3");
+  s += `<text x="${cx}" y="${cy-6}" text-anchor="middle" dominant-baseline="middle" `+
+       `font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="50" `+
+       `letter-spacing="1" fill="#FFFFFF">${text}</text>`;
   return s;
 }
 
 // ---------- build one tag ----------
-function buildTag(tier){
+function buildTag(tier, idx){
   const C = tier.color;
-  const A = tier.accent2;
-  // per-tier toned surfaces (no shared white bg)
-  const base  = hexMix(C, BLACK, 0.08);          // slightly deepened tier tone
-  const BG    = hexMix(CREAM, base, 0.30);       // tag field, clearly tinted
-  const PLATE = hexMix(CREAM, base, 0.11);       // label plate, softly tinted
-  const FRAME = hexMix(C, BLACK, 0.35);          // toned inner frame line
-  // palettes for motifs (outer->inner)
-  const palSquare  = [C, YELLOW, A, C];
-  const palDiamond = [C, YELLOW, A];
-  const palChevUp  = [GREEN, C, YELLOW, A];
-  const cy = PAD + (H-2*PAD)/2;
+  const dark = hexMix(C, BLACK, 0.40);
+  const lite = hexMix(C, "#FFFFFF", 0.45);
+  const BG   = hexMix(CREAM, hexMix(C, BLACK, 0.06), 0.30);  // toned field (no white)
+  const rng  = mulberry32(idx*131 + 17);
+  const cy   = H/2;
+  const fi   = () => 1 + Math.floor(rng()*6);   // random rough filter id
+  const di   = () => 1 + Math.floor(rng()*6);   // random dry filter id
+  const si   = () => 1 + Math.floor(rng()*6);   // random spec filter id
 
-  let band = "";
-  // fill the whole inner width with a repeating motif sequence
-  const seq = ["chev","sq","dia","chev"];
-  const innerX0 = PAD + 4;
-  const innerX1 = W - PAD - 4;
-  let x = innerX0 + CELL/2;
-  let i = 0;
-  while(x < innerX1 - CELL/2 + 2){
-    const type = seq[i % seq.length];
-    if(type==="chev")      band += chevrons(x, cy, palChevUp, -1);
-    else if(type==="sq")   band += nestedSquares(x, cy, palSquare);
-    else if(type==="dia")  band += diamond(x, cy, palDiamond);
-    x += CELL;
-    i++;
+  let svg = `<svg class="tag" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += filterDefs();
+  // background + frame
+  svg += `<rect x="2" y="2" width="${W-4}" height="${H-4}" rx="6" fill="${BG}" stroke="${INK}" stroke-width="4"/>`;
+
+  // ---- abstract brush layer ----
+  const jit = (m)=> (rng()-0.5)*m;              // seeded jitter for per-tier variety
+  // one smooth primary wash sweeping across the whole band
+  svg += ribbon(W*0.54+jit(60), cy+jit(10), W*1.04, 96, -5+jit(4), lite, 0.26, "rough"+fi());
+  // a softer secondary wash, opposite drift
+  svg += ribbon(W*0.5+jit(60), cy+14+jit(10), W*0.9, 60, 3+jit(4), C, 0.18, "rough"+fi());
+
+  // energetic dry-brush cluster on the RIGHT
+  svg += ribbon(1215+jit(40), cy-14+jit(12), 300, 52, -20+jit(10), dark, 0.9, "dry"+di());
+  svg += ribbon(1258+jit(40), cy+20+jit(12), 240, 42, 13+jit(10), C,    0.95, "dry"+di());
+  svg += ribbon(1305+jit(30), cy-2+jit(10),  160, 28, -42+jit(12), "#FFFFFF", 0.8, "dry"+di());
+  svg += splatter(rng, 1350, cy, 140, 10, C, "spec"+si());
+  svg += splatter(rng, 1180, cy-8, 110, 7, dark, "spec"+si());
+
+  // dry-brush cluster between logo and label (LEFT-CENTER)
+  svg += ribbon(405+jit(40), cy-10+jit(12), 250, 44, -16+jit(10), C,    0.9, "dry"+di());
+  svg += ribbon(455+jit(40), cy+16+jit(12), 200, 34, 20+jit(10),  dark, 0.88, "dry"+di());
+  svg += ribbon(360+jit(30), cy+4+jit(10),  140, 24, 42+jit(12),  lite, 0.9,  "dry"+di());
+  svg += splatter(rng, 520, cy, 130, 9, C, "spec"+si());
+  svg += splatter(rng, 330, cy+6, 80, 6, dark, "spec"+si());
+
+  // modern crisp detail: dotted hairlines + a few dots
+  for(let k=0;k<2;k++){
+    const yy = 30 + k*(H-60);
+    svg += `<line x1="${560}" y1="${yy}" x2="${1130}" y2="${yy+ (k?-8:8)}" stroke="${C}" stroke-width="2.2" stroke-opacity="0.16" stroke-dasharray="2 11"/>`;
+  }
+  for(let k=0;k<5;k++){
+    svg += `<circle cx="${1000+ k*9}" cy="${30+k*4.5}" r="3" fill="${dark}" fill-opacity="0.45"/>`;
   }
 
-  // outer frame + toned background
-  let svg = `<svg class="tag" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  svg += `<rect x="2" y="2" width="${W-4}" height="${H-4}" fill="${BG}" stroke="${BLACK}" stroke-width="4"/>`;
-  svg += `<rect x="9" y="9" width="${W-18}" height="${H-18}" fill="none" stroke="${FRAME}" stroke-width="2"/>`;
+  // ---- logo (left) ----
+  const lbW = 244, lbH = H - 2*PAD - 6;
+  svg += logoBox(PAD+4, PAD+3, lbW, lbH, tier);
 
-  // motif band (clipped to inner)
-  svg += `<g>${band}</g>`;
-
-  // logo box (left) painted over band
-  const lbW = 236, lbH = H - 2*PAD - 8;
-  svg += logoBox(PAD+4, PAD+4, lbW, lbH);
-
-  // center label
-  svg += labelBox(W/2, cy, tier.name, C, BG, PLATE);
+  // ---- center label ----
+  svg += labelBox(W/2, cy, tier.name, C);
 
   svg += `</svg>`;
   return svg;
 }
 
-const sheet = document.getElementById("sheet");
-sheet.innerHTML = TIERS.map(buildTag).join("");
+document.getElementById("sheet").innerHTML = TIERS.map(buildTag).join("");
 </script>
 </body>
 </html>
