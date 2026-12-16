@@ -139,6 +139,7 @@
     <button class="tbtn on" id="tLabels">Labels</button>
     <button class="tbtn" id="tGrid">Grid</button>
     <button class="tbtn on" id="tCrowd">Crowd</button>
+    <button class="tbtn on" id="tFence">Fence</button>
     <div class="grow"></div>
     <span class="hint">9.04278°N, 7.48889°E · Garki District</span>
     <div class="sep"></div>
@@ -458,6 +459,22 @@ function ledTexture(kind){
 }
 const TEX_MAIN=ledTexture('main'), TEX_RED=ledTexture('sideRed'), TEX_BLACK=ledTexture('sideBlack');
 
+/* ---------------- Chain-link fence texture (tileable) ---------------- */
+const CHAIN_CANVAS=(()=>{
+  const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d');
+  x.clearRect(0,0,64,64); x.strokeStyle='rgba(205,210,216,0.9)'; x.lineWidth=3;
+  for(let i=-64;i<=64;i+=16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+64,64); x.stroke();
+    x.beginPath(); x.moveTo(i,64); x.lineTo(i+64,0); x.stroke(); }
+  return c;
+})();
+function makeChainTex(repX,repY){
+  const t=new THREE.CanvasTexture(CHAIN_CANVAS); t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(repX||2, repY||1); t.encoding=THREE.sRGBEncoding; return t;
+}
+function chainMat(repX,repY){ return new THREE.MeshStandardMaterial({map:makeChainTex(repX,repY),
+  transparent:true, alphaTest:0.1, side:THREE.DoubleSide, roughness:.9, color:0xc4cad1,
+  metalness:.2, depthWrite:false}); }
+
 /* ---------------- Shared materials ---------------- */
 const M = {
   truss:    new THREE.MeshStandardMaterial({color:0x2b2f36, roughness:.6, metalness:.5}),
@@ -674,6 +691,53 @@ const BUILD = {
     const flag=new THREE.Mesh(new THREE.SphereGeometry(0.55,16,16),M.marker); flag.position.y=3.2; flag.castShadow=true; g.add(flag);
     return g;
   },
+  /* BLEACHERS / GRANDSTAND — tiered concrete seating, seats face +Z (toward field) */
+  bleachers(it){
+    const g=new THREE.Group();
+    const w=it.w||26, D=it.d||7, rise=0.55, run=1.0;
+    const nRows=Math.max(3, Math.round(D/run));
+    const conc=new THREE.MeshStandardMaterial({color:0x9298a0, roughness:.95});
+    const seatM=new THREE.MeshStandardMaterial({color:0x1f6f8f, roughness:.7});
+    for(let r=0;r<nRows;r++){
+      const y=(r+1)*rise;
+      const z=(D/2) - r*run - run/2;              // front(+z,low) -> back(-z,high)
+      const riser=new THREE.Mesh(new THREE.BoxGeometry(w, y, run), conc);
+      riser.position.set(0, y/2, z); riser.castShadow=true; riser.receiveShadow=true; g.add(riser);
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(w-0.6, 0.12, run*0.55), seatM);
+      seat.position.set(0, y+0.07, z+run*0.12); g.add(seat);
+    }
+    // end walls
+    [-w/2, w/2].forEach(px=>{
+      const topY=nRows*rise;
+      const wall=new THREE.Mesh(new THREE.BoxGeometry(0.3, topY, D), conc);
+      wall.position.set(px, topY/2, 0); wall.castShadow=true; g.add(wall);
+    });
+    // optional roof canopy (covered grandstand)
+    if(it.roof){
+      const topY=nRows*rise;
+      const postH=topY+2.6;
+      [-w/2+0.6, w/2-0.6, 0].forEach(px=>{ const p=frameBox(0.3,postH,0.3,M.truss); p.position.set(px,postH/2,-D/2+0.4); g.add(p); });
+      const slab=new THREE.Mesh(new THREE.BoxGeometry(w+1, 0.2, D+2.2),
+        new THREE.MeshStandardMaterial({color:0x242a31, roughness:.8, metalness:.3}));
+      slab.position.set(0, postH+0.3, -D/2 + (D+2.2)/2 - 1.4); slab.rotation.x=-0.12; slab.castShadow=true; g.add(slab);
+    }
+    g.add(tagLabel(it,'BLEACHERS', 0, nRows*rise+1.2, 0, 2.0, '#8b98a5'));
+    return g;
+  },
+  /* FENCE — chain-link panel segment with 3 barbed-wire strands on top */
+  fence(it){
+    const g=new THREE.Group(); const L=it.w||14, H=it.h||2.1;
+    const n=Math.max(2, Math.round(L/3));
+    for(let i=0;i<=n;i++){ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,H,8),M.truss);
+      p.position.set(-L/2+i*L/n, H/2, 0); p.castShadow=true; g.add(p); }
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(L, H-0.25), chainMat(L/2,1));
+    panel.position.set(0,(H-0.25)/2,0); g.add(panel);
+    const sm=new THREE.LineBasicMaterial({color:0xd7dadf});
+    for(let k=0;k<3;k++){ const y=H-0.05+k*0.12;
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+        [new THREE.Vector3(-L/2,y,-0.12),new THREE.Vector3(L/2,y,-0.12)]), sm)); }
+    return g;
+  },
 };
 
 // floating label helper used inside stage parts
@@ -704,6 +768,8 @@ const PALETTE=[
   // group:site
   {type:'entranceArch',nm:'Entrance Arch',sub:'gate structure',  ic:'🏛️', grp:'site', def:{label:'ENTRANCE ARCH', w:8,d:1,h:5,color:'#111318'}},
   {type:'parking',  nm:'Parking',       sub:'VIP / Table',       ic:'🅿️', grp:'site', def:{label:'VIP/TABLE PARKING', w:40,d:34,h:0,color:'#f2b300'}},
+  {type:'bleachers',nm:'Bleachers',     sub:'tiered seating',    ic:'🏟️', grp:'site', def:{label:'BLEACHERS', w:26,d:7,h:4,color:'#9298a0', roof:false}},
+  {type:'fence',    nm:'Fence',         sub:'barbed · chain-link',ic:'🔗', grp:'site', def:{label:'', w:14,d:0.2,h:2.1,color:'#c4cad1'}},
   {type:'tree',     nm:'Tree',          sub:'landscaping',       ic:'🌳', grp:'site', def:{label:'', w:2.4,d:2.4,h:4,color:'#2e7d3a'}},
 ];
 
@@ -743,12 +809,13 @@ function updatePartLabels(){
 function colorForType(t){
   return ({stage:'#e23b3b',ledTower:'#d61f26',delayTower:'#2fd3d3',fohTower:'#2fd3d3',
     tables:'#2fd3d3',greenRoom:'#9ecbff',entranceArch:'#ffffff',parking:'#f2b300',
-    tree:'#3fb950',marker:'#3fb950',barrier:'#f2b300'})[t]||'#2fd3d3';
+    tree:'#3fb950',marker:'#3fb950',barrier:'#f2b300',bleachers:'#c7ccd2',fence:'#c4cad1'})[t]||'#2fd3d3';
 }
 function labelHeight(it){
   return ({stage:(it.h||9.2)+2.5, ledTower:(it.h||9)+1, delayTower:10.5, fohTower:5,
     tables:(it.h||2.4)+1, greenRoom:(it.h||3.4)+1, entranceArch:(it.h||5)+1,
-    parking:1, tree:5, marker:3.6, barrier:1.4})[it.type]||3;
+    parking:1, tree:5, marker:3.6, barrier:1.4,
+    bleachers:(Math.max(3,Math.round((it.d||7)/1))*0.55)+1.5, fence:(it.h||2.1)+0.6})[it.type]||3;
 }
 
 function addItem(data, silent){
@@ -815,14 +882,14 @@ function renderInspector(){
       <div class="slider"><input type="range" id="f_rot" min="0" max="360" step="1" value="${it.rot||0}">
         <span class="val" id="v_rot">${Math.round(it.rot||0)}°</span></div></div>
     ${hasDims?`
-    <div class="field"><label>Width (m)</label>
-      <div class="slider"><input type="range" id="f_w" min="1" max="${it.type==='parking'?120:60}" step="0.5" value="${it.w}">
+    <div class="field"><label>${it.type==='bleachers'?'Length':it.type==='fence'?'Length':'Width'} (m)</label>
+      <div class="slider"><input type="range" id="f_w" min="1" max="${it.type==='parking'?120:it.type==='bleachers'?90:60}" step="0.5" value="${it.w}">
         <span class="val" id="v_w">${it.w} m</span></div></div>
-    ${['stage','tables','greenRoom','fohTower','parking'].includes(it.type)?`
-    <div class="field"><label>Depth (m)</label>
+    ${['stage','tables','greenRoom','fohTower','parking','bleachers'].includes(it.type)?`
+    <div class="field"><label>${it.type==='bleachers'?'Depth / rows':'Depth'} (m)</label>
       <div class="slider"><input type="range" id="f_d" min="1" max="${it.type==='parking'?120:40}" step="0.5" value="${it.d}">
         <span class="val" id="v_d">${it.d} m</span></div></div>`:''}
-    ${['stage','ledTower','delayTower','greenRoom','entranceArch'].includes(it.type)?`
+    ${['stage','ledTower','delayTower','greenRoom','entranceArch','fence'].includes(it.type)?`
     <div class="field"><label>Height (m)</label>
       <div class="slider"><input type="range" id="f_h" min="2" max="14" step="0.2" value="${it.h}">
         <span class="val" id="v_h">${it.h} m</span></div></div>`:''}`:''}
@@ -830,6 +897,10 @@ function renderInspector(){
     <div class="field"><label>Screen style</label>
       <select id="f_ledKind"><option value="red" ${it.ledKind!=='black'?'selected':''}>Red / gears</option>
       <option value="black" ${it.ledKind==='black'?'selected':''}>Black / gears</option></select></div>`:''}
+    ${it.type==='bleachers'?`
+    <div class="field"><label>Roof</label>
+      <select id="f_roof"><option value="no" ${!it.roof?'selected':''}>Open bleachers</option>
+      <option value="yes" ${it.roof?'selected':''}>Covered grandstand</option></select></div>`:''}
     <div class="ibtns">
       <button class="tbtn" id="b_dup">Duplicate</button>
       <button class="tbtn danger" id="b_del">Delete</button>
@@ -846,6 +917,7 @@ function renderInspector(){
   if($('f_d'))$('f_d').addEventListener('input',e=>{ it.d=+e.target.value; $('v_d').textContent=it.d+' m'; rebuildItem(it.id); });
   if($('f_h'))$('f_h').addEventListener('input',e=>{ it.h=+e.target.value; $('v_h').textContent=it.h+' m'; rebuildItem(it.id); });
   if($('f_ledKind'))$('f_ledKind').addEventListener('change',e=>{ it.ledKind=e.target.value; rebuildItem(it.id); });
+  if($('f_roof'))$('f_roof').addEventListener('change',e=>{ it.roof=(e.target.value==='yes'); rebuildItem(it.id); });
   $('b_del').addEventListener('click',()=>removeItem(it.id));
   $('b_dup').addEventListener('click',()=>{ const c=Object.assign({},it); delete c.id; c.x+=6; c.z+=6; addItem(c); });
   $('b_focus').addEventListener('click',()=>{ cam.target.set(it.x,labelHeight(it)*0.4,it.z); cam.dist=Math.max(40,it.w*3); updateCamera(); });
@@ -996,8 +1068,44 @@ function buildCrowd(){
   scene.add(crowd);
 }
 
+/* ---------------- Perimeter barbed-wire fence (follows the oval) ---------------- */
+let FENCE=null, fenceVisible=true;
+function buildPerimeterFence(){
+  if(FENCE){ scene.remove(FENCE); disposeGroup(FENCE); }
+  FENCE=new THREE.Group();
+  const fx=BX+TRACK+3.2, fz=AZ+TRACK+3.2, H=2.3;
+  // equal arc-length post spacing around the ellipse
+  const SAMP=1440, pts=[]; const cum=[0]; let len=0;
+  for(let i=0;i<=SAMP;i++){ const t=i/SAMP*Math.PI*2; pts.push([Math.cos(t)*fx, Math.sin(t)*fz]); }
+  for(let i=1;i<pts.length;i++){ len+=Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); cum.push(len); }
+  const total=len, nPosts=Math.max(16,Math.round(total/5)), step=total/nPosts, postPts=[];
+  let j=0;
+  for(let k=0;k<nPosts;k++){ const d=k*step; while(j<cum.length-1 && cum[j+1]<d) j++;
+    const f=(d-cum[j])/((cum[j+1]-cum[j])||1);
+    postPts.push([ pts[j][0]+(pts[j+1][0]-pts[j][0])*f, pts[j][1]+(pts[j+1][1]-pts[j][1])*f ]); }
+  const postM=new THREE.MeshStandardMaterial({color:0x3a4049, roughness:.6, metalness:.4});
+  const panelM=chainMat(2.5,1);
+  const postGeo=new THREE.CylinderGeometry(0.07,0.07,H,8);
+  for(let k=0;k<postPts.length;k++){
+    const [x,z]=postPts[k], [x2,z2]=postPts[(k+1)%postPts.length];
+    const post=new THREE.Mesh(postGeo,postM); post.position.set(x,H/2,z); post.castShadow=true; FENCE.add(post);
+    const segLen=Math.hypot(x2-x,z2-z), ang=Math.atan2(z2-z,x2-x);
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(segLen,H-0.3), panelM);
+    panel.position.set((x+x2)/2,(H-0.3)/2,(z+z2)/2); panel.rotation.y=-ang; FENCE.add(panel);
+  }
+  // 3 barbed-wire strands along the top
+  const sm=new THREE.LineBasicMaterial({color:0xd7dadf, transparent:true, opacity:.9});
+  for(let s=0;s<3;s++){ const y=H-0.12+s*0.12, lp=[];
+    for(let i=0;i<=240;i++){ const t=i/240*Math.PI*2; lp.push(new THREE.Vector3(Math.cos(t)*(fx+0.06),y,Math.sin(t)*(fz+0.06))); }
+    FENCE.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(lp), sm)); }
+  FENCE.visible=fenceVisible;
+  scene.add(FENCE);
+}
+const tFence=document.getElementById('tFence');
+tFence.addEventListener('click',()=>{ fenceVisible=!fenceVisible; tFence.classList.toggle('on',fenceVisible); if(FENCE)FENCE.visible=fenceVisible; });
+
 /* ---------------- Save / Load / Export ---------------- */
-const LS_KEY='opg_abuja_sitemap_v1';
+const LS_KEY='opg_abuja_sitemap_v2';
 function serialize(){ return JSON.stringify({v:1, venue:'Old Parade Ground, Abuja',
   coords:'9.04278N 7.48889E', items, cam, labelsVisible}, null, 2); }
 function save(){ try{ localStorage.setItem(LS_KEY, serialize()); toast('Saved to this browser'); }catch(err){ toast('Save failed (storage blocked)'); } }
@@ -1045,6 +1153,10 @@ function defaultLayout(){
   addItem({type:'barrier',    label:'',                  x:0,   z:-46, rot:0,   w:26, d:0.3,h:1}, true);
   addItem({type:'entranceArch',label:'ENTRANCE ARCH',    x:-22, z:60,  rot:12,  w:8,  d:1,  h:5}, true);
   addItem({type:'parking',    label:'VIP/TABLE PARKING', x:78,  z:6,   rot:8,   w:40, d:34, h:0}, true);
+  // bleachers / stands by the sides of the field (real ground has side seating)
+  addItem({type:'bleachers',  label:'BLEACHERS',         x:-33, z:-6,  rot:90,  w:42, d:8, roof:true}, true);   // west covered grandstand
+  addItem({type:'bleachers',  label:'BLEACHERS',         x:33,  z:-6,  rot:270, w:42, d:7, roof:false}, true);  // east open stand
+  addItem({type:'bleachers',  label:'BLEACHERS',         x:6,   z:66,  rot:180, w:26, d:6, roof:false}, true);  // south stand
   // some trees along the east (from satellite)
   [[62,-30],[66,-16],[70,0],[64,34],[58,52],[-60,40],[-64,10]].forEach(p=>addItem({type:'tree',label:'',x:p[0],z:p[1],w:2.6},true));
   refreshOutliner(); renderInspector();
@@ -1055,6 +1167,7 @@ function defaultLayout(){
 function boot(){
   mountPalette();
   buildCrowd();
+  buildPerimeterFence();
   // try restore
   let restored=false;
   try{ const raw=localStorage.getItem(LS_KEY); if(raw){ loadFromData(JSON.parse(raw)); restored=true; } }catch(err){}
