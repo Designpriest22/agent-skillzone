@@ -70,9 +70,15 @@ def kente(acc):
     for y in (0, H - P(14)): d.rectangle([0, y, W, y + P(14)], fill=GOLD)
     return texture(im, 9, 2)
 
-def ndebele(acc):
-    im = Image.new('RGB', (W, H), (246, 242, 232)); d = ImageDraw.Draw(im)
-    lw = P(9); tw = P(200); c2 = GOLD if acc != GOLD else (25, 105, 230); c3 = GREEN
+def ndebele(acc, mono=False):
+    if mono:  # whole tag toned in the category colour: tint field, deep/dark/bright motifs
+        bg = mix(acc, (255, 255, 255), 0.32) if sum(acc) < 500 else shade(acc, 0.78)
+        im = Image.new('RGB', (W, H), bg); d = ImageDraw.Draw(im)
+        lw = P(9); tw = P(200); c2 = shade(acc, 0.55); c3 = mix(acc, (255, 255, 255), 0.75)
+        if sum(acc) > 500: c2 = shade(acc, 0.5)
+    else:
+        im = Image.new('RGB', (W, H), (246, 242, 232)); d = ImageDraw.Draw(im)
+        lw = P(9); tw = P(200); c2 = GOLD if acc != GOLD else (25, 105, 230); c3 = GREEN
     for i, x in enumerate(range(0, W, tw)):
         t = i % 3
         if t == 0:   # stepped pyramids up/down
@@ -149,6 +155,7 @@ def adire(acc):
 STYLE = {  # pattern, panel fill, panel border, text colour, logo panel
     'K': (kente, BLACK, GOLD, None, BLACK),
     'N': (ndebele, (250, 248, 242), BLACK, BLACK, BLACK),
+    'NC': (lambda acc: ndebele(acc, True), None, BLACK, BLACK, BLACK),
     'M': (mudcloth, CREAM, BROWN, BROWN, BROWN),
     'A': (adire, None, None, (250, 250, 252), None),
 }
@@ -165,6 +172,7 @@ def tag(v, name, acc):
     cx = (lp[2] + W) // 2; tp = (cx - pw // 2, (H - ph) // 2, cx + pw // 2, (H + ph) // 2)
     if v == 'A':
         darker = shade(mix((22, 30, 80), acc, 0.55), 0.32); pfill = lfill = darker; pborder = mix(acc, (235, 240, 250), 0.6)
+    if v == 'NC': pfill = mix(acc, (255, 255, 255), 0.8) if sum(acc) < 500 else mix(acc, (255, 255, 255), 0.3)
     tc = tcol or (acc if sum(acc) < 600 else (230, 235, 242))
     if v == 'K': tc = mix(acc, (255, 255, 255), 0.25) if acc != GOLD else GOLD
     for box, fill in ((lp, lfill), (tp, pfill)):
@@ -174,8 +182,8 @@ def tag(v, name, acc):
         d.rectangle([box[0] + P(14), box[1] + P(14), box[2] - P(14), box[3] - P(14)], outline=pborder, width=P(2))
     lg = logo(P(120)); cv.alpha_composite(lg, ((lp[0] + lp[2] - lg.width) // 2, (H - lg.height) // 2))
     ty = (H - tm.height) // 2; tx = cx - tm.width // 2
-    if v == 'N':  # colour offset shadow (Ndebele colour block)
-        cv.alpha_composite(solid(tm, acc), (tx + P(7), ty + P(7)))
+    if v in ('N', 'NC'):  # colour offset shadow (Ndebele colour block)
+        cv.alpha_composite(solid(tm, acc if v == 'N' else shade(acc, 0.75)), (tx + P(7), ty + P(7)))
     cv.alpha_composite(solid(tm, tc), (tx, ty))
     return cv.convert('RGB').resize((OW, OH), Image.LANCZOS)
 
