@@ -89,8 +89,8 @@ function logoBox(x, y, w, h, tier){
   const r = 12;
   const cx = x + w/2;
   let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${INK}"/>`;
-  // thin tier keyline
-  s += `<rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="${r-3}" fill="none" stroke="${tier.color}" stroke-width="1.5" stroke-opacity="0.55"/>`;
+  // tier keyline
+  s += `<rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="${r-3}" fill="none" stroke="${tier.color}" stroke-width="2" stroke-opacity="0.9"/>`;
   s += `<text x="${cx}" y="${y+h*0.50}" text-anchor="middle" dominant-baseline="middle" `+
        `font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="60" `+
        `letter-spacing="1" fill="#FFFFFF">TCM</text>`;
@@ -106,9 +106,9 @@ function labelBox(cx, cy, text, color){
   const bh = 96;
   const x = cx - bw/2, y = cy - bh/2;
   let s = "";
-  s += `<rect x="${x+7}" y="${y+8}" width="${bw}" height="${bh}" rx="8" fill="rgba(0,0,0,0.30)"/>`;
-  s += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="8" fill="${INK}"/>`;
-  s += `<rect x="${x+4}" y="${y+4}" width="${bw-8}" height="${bh-8}" rx="6" fill="none" stroke="${color}" stroke-width="2.5" stroke-opacity="0.9"/>`;
+  s += `<rect x="${x+7}" y="${y+9}" width="${bw}" height="${bh}" rx="9" fill="rgba(0,0,0,0.45)"/>`;
+  s += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="9" fill="${INK}"/>`;
+  s += `<rect x="${x+4}" y="${y+4}" width="${bw-8}" height="${bh-8}" rx="7" fill="none" stroke="${color}" stroke-width="3" stroke-opacity="1"/>`;
   // brush underline accent
   s += ribbon(cx, y+bh-20, bw*0.62, 16, -1.2, color, 0.95, "dry3");
   s += `<text x="${cx}" y="${cy-6}" text-anchor="middle" dominant-baseline="middle" `+
@@ -120,9 +120,9 @@ function labelBox(cx, cy, text, color){
 // ---------- build one tag ----------
 function buildTag(tier, idx){
   const C = tier.color;
-  const dark = hexMix(C, BLACK, 0.40);
+  const dark = hexMix(C, BLACK, 0.22);                 // kept visible on dark bg
   const lite = hexMix(C, "#FFFFFF", 0.45);
-  const BG   = hexMix(CREAM, hexMix(C, BLACK, 0.06), 0.30);  // toned field (no white)
+  const BG   = hexMix("#0B0D11", C, 0.22);            // DARK toned field, tinted by tier
   const rng  = mulberry32(idx*131 + 17);
   const cy   = H/2;
   const fi   = () => 1 + Math.floor(rng()*6);   // random rough filter id
@@ -131,37 +131,37 @@ function buildTag(tier, idx){
 
   let svg = `<svg class="tag" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   svg += filterDefs();
-  // background + frame
-  svg += `<rect x="2" y="2" width="${W-4}" height="${H-4}" rx="6" fill="${BG}" stroke="${INK}" stroke-width="4"/>`;
+  // background + frame (tier-toned dark field, deep tier-color border)
+  svg += `<rect x="2" y="2" width="${W-4}" height="${H-4}" rx="6" fill="${BG}" stroke="${hexMix(C,BLACK,0.30)}" stroke-width="4"/>`;
 
   // ---- abstract brush layer ----
   const jit = (m)=> (rng()-0.5)*m;              // seeded jitter for per-tier variety
   // one smooth primary wash sweeping across the whole band
-  svg += ribbon(W*0.54+jit(60), cy+jit(10), W*1.04, 96, -5+jit(4), lite, 0.26, "rough"+fi());
+  svg += ribbon(W*0.54+jit(60), cy+jit(10), W*1.04, 96, -5+jit(4), lite, 0.20, "rough"+fi());
   // a softer secondary wash, opposite drift
-  svg += ribbon(W*0.5+jit(60), cy+14+jit(10), W*0.9, 60, 3+jit(4), C, 0.18, "rough"+fi());
+  svg += ribbon(W*0.5+jit(60), cy+14+jit(10), W*0.9, 60, 3+jit(4), C, 0.22, "rough"+fi());
 
   // energetic dry-brush cluster on the RIGHT
   svg += ribbon(1215+jit(40), cy-14+jit(12), 300, 52, -20+jit(10), dark, 0.9, "dry"+di());
   svg += ribbon(1258+jit(40), cy+20+jit(12), 240, 42, 13+jit(10), C,    0.95, "dry"+di());
-  svg += ribbon(1305+jit(30), cy-2+jit(10),  160, 28, -42+jit(12), "#FFFFFF", 0.8, "dry"+di());
-  svg += splatter(rng, 1350, cy, 140, 10, C, "spec"+si());
-  svg += splatter(rng, 1180, cy-8, 110, 7, dark, "spec"+si());
+  svg += ribbon(1305+jit(30), cy-2+jit(10),  160, 28, -42+jit(12), "#FFFFFF", 0.85, "dry"+di());
+  svg += splatter(rng, 1350, cy, 140, 10, lite, "spec"+si());
+  svg += splatter(rng, 1180, cy-8, 110, 7, C, "spec"+si());
 
   // dry-brush cluster between logo and label (LEFT-CENTER)
   svg += ribbon(405+jit(40), cy-10+jit(12), 250, 44, -16+jit(10), C,    0.9, "dry"+di());
   svg += ribbon(455+jit(40), cy+16+jit(12), 200, 34, 20+jit(10),  dark, 0.88, "dry"+di());
   svg += ribbon(360+jit(30), cy+4+jit(10),  140, 24, 42+jit(12),  lite, 0.9,  "dry"+di());
-  svg += splatter(rng, 520, cy, 130, 9, C, "spec"+si());
-  svg += splatter(rng, 330, cy+6, 80, 6, dark, "spec"+si());
+  svg += splatter(rng, 520, cy, 130, 9, lite, "spec"+si());
+  svg += splatter(rng, 330, cy+6, 80, 6, C, "spec"+si());
 
   // modern crisp detail: dotted hairlines + a few dots
   for(let k=0;k<2;k++){
     const yy = 30 + k*(H-60);
-    svg += `<line x1="${560}" y1="${yy}" x2="${1130}" y2="${yy+ (k?-8:8)}" stroke="${C}" stroke-width="2.2" stroke-opacity="0.16" stroke-dasharray="2 11"/>`;
+    svg += `<line x1="${560}" y1="${yy}" x2="${1130}" y2="${yy+ (k?-8:8)}" stroke="${lite}" stroke-width="2.2" stroke-opacity="0.30" stroke-dasharray="2 11"/>`;
   }
   for(let k=0;k<5;k++){
-    svg += `<circle cx="${1000+ k*9}" cy="${30+k*4.5}" r="3" fill="${dark}" fill-opacity="0.45"/>`;
+    svg += `<circle cx="${1000+ k*9}" cy="${30+k*4.5}" r="3" fill="${lite}" fill-opacity="0.55"/>`;
   }
 
   // ---- logo (left) ----
