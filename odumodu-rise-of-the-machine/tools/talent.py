@@ -434,7 +434,7 @@ def flyer(days):
 # ================================================================ TALENT FLYERS (4:5, 1080x1350)
 import pillow_heif; pillow_heif.register_heif_opener()
 TALENT_DIR = os.environ['TALENT_DIR']
-NAMES = {'HUNCHOBABZ': 'HUNCHOBABZ', 'SMILEY': 'SMILEY', 'SKINNY': 'SKINNY', 'DAVIDSON': 'DJ DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
+NAMES = {'HUNCHOBABZ': 'HUNCHOBABZ', 'SMILEY_SKINNY': 'SMILEY & SKINNY', 'DAVIDSON': 'DJ DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
          'Dr_kells': 'DR KELLS', 'EESKAY': 'EESKAY', 'Fatboy_E': 'FATBOY E', 'GOODY': 'GOODY', 'JESUS_BOYS': 'JESUS BOYS',
          'KINGEORGE': 'KING GEORGE', 'Kaartoon_k': 'KAARTOON.K', 'Lamba': 'LAMBA', 'MOB': 'MOB', 'Monstarrboi': 'MONSTARR BOI',
          'OBEY_THE_HYPEMAN': 'OBEY', 'OctobersRich': 'OCTOBERSRICH', 'PIIZII': 'PIIZII', 'Psycho_YP': 'PSYCHO YP',
