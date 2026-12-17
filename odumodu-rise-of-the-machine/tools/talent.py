@@ -434,7 +434,7 @@ def flyer(days):
 # ================================================================ TALENT FLYERS (4:5, 1080x1350)
 import pillow_heif; pillow_heif.register_heif_opener()
 TALENT_DIR = os.environ['TALENT_DIR']
-NAMES = {'HUNCHOBABZ': 'HUNCHOBABZ', 'SMILEYSKINNY': 'SMILEYSKINNY', 'DAVIDSON': 'DJ DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
+NAMES = {'HUNCHOBABZ': 'HUNCHOBABZ', 'SMILEY': 'SMILEY', 'SKINNY': 'SKINNY', 'DAVIDSON': 'DJ DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
          'Dr_kells': 'DR KELLS', 'EESKAY': 'EESKAY', 'Fatboy_E': 'FATBOY E', 'GOODY': 'GOODY', 'JESUS_BOYS': 'JESUS BOYS',
          'KINGEORGE': 'KING GEORGE', 'Kaartoon_k': 'KAARTOON.K', 'Lamba': 'LAMBA', 'MOB': 'MOB', 'Monstarrboi': 'MONSTARR BOI',
          'OBEY_THE_HYPEMAN': 'OBEY', 'OctobersRich': 'OCTOBERSRICH', 'PIIZII': 'PIIZII', 'Psycho_YP': 'PSYCHO YP',
@@ -1041,6 +1041,13 @@ def style_AI(key):   # poster stack with the AI cyborg portrait
     sc = min(W * 0.96 / p.width, (bottom - top) / p.height)
     p = p.resize((int(p.width * sc), int(p.height * sc)), Image.LANCZOS)
     pcy = bottom - p.height / 2
+    if os.environ.get('RIM'):   # real photo (no AI render): red machine rim light on the figure's edges
+        arr = np.array(p).astype(np.float32); al = arr[..., 3]
+        k = max(3, int(p.width * 0.012)) | 1
+        inner = cv2.GaussianBlur(np.clip(al - cv2.erode(al, np.ones((k, k), np.uint8)), 0, 255) / 255, (0, 0), k * 0.8)
+        arr[..., :3] = arr[..., :3] * (1 - 0.6 * inner[..., None]) + np.array([255, 35, 40], np.float32) * 0.6 * inner[..., None]
+        arr[..., :3] = arr[..., :3] * 0.92 + np.array([40, 0, 0], np.float32) * 0.08
+        p = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA')
     sh = np.array(p).astype(np.float32)[..., 3]
     shb = cv2.GaussianBlur(sh, (0, 0), W * 0.02)
     shadow = np.zeros(sh.shape + (4,), np.uint8); shadow[..., 3] = np.clip(shb * 0.7, 0, 255).astype(np.uint8)
