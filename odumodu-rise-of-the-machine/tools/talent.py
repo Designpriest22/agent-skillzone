@@ -612,6 +612,8 @@ def talent_poster(key):
 # ---------------------------------------------------------------- stacked styles (talent cut out, layered with the name)
 CUT_DIR = os.environ.get('CUT_DIR', '')
 
+PHOTO_KEYS = set(filter(None, os.environ.get('PHOTO_KEYS', '').split(',')))   # real photos mixed into an AI run
+
 def cutout(key):
     im = Image.open(f'{CUT_DIR}/{key}.png').convert('RGBA')
     al = np.array(im.getchannel('A')).astype(np.float32)
@@ -630,7 +632,7 @@ def cutout(key):
     rgb = rgb + (rgb * rgb * (3 - 2 * rgb) - rgb) * 0.35
     g = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
     mono = LUT_RED[np.clip(g * 255, 0, 255).astype(np.uint8)] / 255 if LUT_RED is not None else rgb
-    if os.environ.get('CUT_RAW'):
+    if os.environ.get('CUT_RAW') and key not in PHOTO_KEYS:
         rgb = x0 if False else a[..., :3] / 255           # AI art is already graded
     else:
         rgb = rgb * 0.72 + mono * 0.28
@@ -1041,7 +1043,7 @@ def style_AI(key):   # poster stack with the AI cyborg portrait
     sc = min(W * 0.96 / p.width, (bottom - top) / p.height)
     p = p.resize((int(p.width * sc), int(p.height * sc)), Image.LANCZOS)
     pcy = bottom - p.height / 2
-    if os.environ.get('RIM'):   # real photo (no AI render): red machine rim light on the figure's edges
+    if os.environ.get('RIM') or key in PHOTO_KEYS:   # real photo (no AI render): red machine rim light on the figure's edges
         arr = np.array(p).astype(np.float32); al = arr[..., 3]
         k = max(3, int(p.width * 0.012)) | 1
         inner = cv2.GaussianBlur(np.clip(al - cv2.erode(al, np.ones((k, k), np.uint8)), 0, 255) / 255, (0, 0), k * 0.8)
