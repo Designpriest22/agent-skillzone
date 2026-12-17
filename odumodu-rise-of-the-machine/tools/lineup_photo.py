@@ -34,7 +34,12 @@ PH = {
     'OBEY': ('OBEY THE HYPEMAN .jpg', .56, .37, .50), 'MOB': ('MOB .jpg', .35, .30, .40),
     'UNCLE WALES': ('UNCLE WALES.jpg', .55, .30, .40), 'SWAGGER P': ('SWAGGER P__sos.jpg', .50, .25, .40),
     'LAMBA': ('Lamba .heic', .49, .35, .35),
+    'HUNCHOBABZ': ('HUNCHOBABZ.jpg', .66, .31, .36), 'SMILEY & SKINNY': ('SmileySkinny_.jpg', .47, .40, .80),
+    'NAPOLEON TBFI': ('Napoleon_TBFI.jpg', .40, .31, .40), 'VICE VERSA': ('Vice_Versa_.jpg', .50, .33, .62),
+    'FLOWKEY': ('FLOWKEY.jpg', .55, .33, .50),
 }
+NEW_ARTISTS = ['HUNCHOBABZ', 'SMILEY & SKINNY', 'NAPOLEON TBFI', 'VICE VERSA', 'FLOWKEY']
+ARTISTS = ARTISTS + [n for n in NEW_ARTISTS if n not in ARTISTS]
 ASPECT = 0.8  # tile photo w/h
 
 def load_crop(name, w):
@@ -106,7 +111,7 @@ def photo_bill(px=200):
     blocks = []
     blocks.append(r_header('ARTISTS', TW, int(px * 0.62)))
     blocks.append(row(hl, (TW - 3 * gap) / 4 * 0.74, int(gap * 2.2), big=True))
-    for r in even_rows(rest, 2): blocks.append(row(r, (TW - (len(r) - 1) * gap) / len(r), gap))
+    for r in even_rows(rest, 3 if len(rest) > 14 else 2): blocks.append(row(r, (TW - (len(r) - 1) * gap) / len(r), gap))
     for label, names in (('DJS', DJS), ('HYPEMEN', HYPE)):
         blocks.append(Image.new('RGBA', (1, int(px * 0.2)), (0, 0, 0, 0)))
         blocks.append(r_header(label, TW, int(px * 0.62)))
