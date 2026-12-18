@@ -88,7 +88,7 @@ def T1(key, name, bgclip='E1_TRANSFORMATION_WALL'):
     slash = np.zeros((H, W, 4), np.float32); pts = np.array([[0, H * 0.70], [W * 0.62, H * 0.30], [W * 0.66, H * 0.42], [0, H * 0.86]], np.int32)
     cv2.fillPoly(slash, [pts], (1, 0.02, 0.03, 0.92))
     def fn(f):
-        img = loop_bg(fr, f, hold=min(len(fr) - 1, 50 + f // 3), dark=0.45)
+        img = loop_bg(fr, f, hold=min(34, 22 + f // 8), dark=0.45)
         sp = eout(cl(f / 10)); m = slash.copy(); m[..., 3] *= (xx < W * 0.7 * sp + 1)
         img = over(img, m)
         ps = 1.06 - 0.06 * eout(cl(f / 14)) + 0.0006 * f; px = W * 0.70 + (1 - eout(cl(f / 12))) * W * 0.25
