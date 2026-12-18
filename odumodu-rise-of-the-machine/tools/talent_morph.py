@@ -14,8 +14,8 @@ FPS = 30; NF = int(round(DUR * FPS))
 FW, FH = SW, SH
 ORDER = ['RUGER', '6UFF', 'EESKAY', 'OctobersRich', 'Psycho_YP', 'REEPLAY', 'Suono_Sai', 'Straffitti', 'Fatboy_E', 'SMADA', 'Star_lhinz',
          'Dr_kells', 'JESUS_BOYS', 'TOBII_WTW', 'RHIA_BELLO', 'Monstarrboi', 'Qiqii', 'Kaartoon_k', 'JUNO', 'XL', 'FAZI', 'CHIPIOTHESPIRIT',
-         'HUNCHOBABZ', 'SMILEY_SKINNY', 'NAPOLEON_TBFI', 'VICE_VERSA', 'FLOWKEY',
-         'DJ_MONO_P', 'Richmond_DJ', 'DJ_ROOMIE', 'PIIZII', 'DAVIDSON', 'KINGEORGE', 'DJ_MARSHALL_TPE', 'ZINO', 'DJ_MACQUEEN',
+         'HUNCHOBABZ', 'SMILEY_SKINNY', 'NAPOLEON_TBFI', 'VICE_VERSA',
+         'DJ_MONO_P', 'Richmond_DJ', 'DJ_ROOMIE', 'PIIZII', 'DAVIDSON', 'KINGEORGE', 'DJ_MARSHALL_TPE', 'ZINO', 'DJ_MACQUEEN', 'FLOWKEY',
          'SOUND', 'GOODY', 'OBEY_THE_HYPEMAN', 'MOB', 'UNCLE_WALES', 'SWAGGER_P', 'Lamba']
 ORDER = os.environ.get('ORDER', ','.join(ORDER)).split(',')
 
