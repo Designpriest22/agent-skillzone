@@ -27,7 +27,7 @@ PH = {
     'RHIA B': ('RHIA BELLO.jpg', .57, .42, .45), 'MONSTARR BOI': ('Monstarrboi .jpg', .49, .40, .50),
     'QIIQII': ('Qiqii.jpg', .57, .33, .45), 'KAARTOON.K': ('Kaartoon.k.png', .62, .50, .38),
     'DJ MONO P': ('DJ MONO P.jxl', .52, .40, .75), 'RICHMOND DJ': ('Richmond DJ', .48, .35, .55),
-    'DJ ROOMIE': ('DJ ROOMIE.jpg', .52, .38, .55), 'PIIZII': ('PIIZII.JPG.jpg', .50, .42, .55),
+    'DJ ROMIE': ('DJ ROOMIE.jpg', .52, .38, .55), 'PIIZII': ('PIIZII.JPG.jpg', .50, .42, .55),
     'DJ DAVIDSON': ('DAVIDSON.heic', .50, .35, .50), 'KING GEORGE': ('KINGEORGE .jpg', .40, .32, .50),
     'DJ MARSHALL TPE': ('DJ MARSHALL TPE.png', .50, .38, .50), 'ZINO': ('ZINO.jpg', .50, .30, .50),
     'SOUND': ('SOUND.jpg', .47, .32, .50), 'GOODY': ('GOODY.jpg', .42, .30, .35),

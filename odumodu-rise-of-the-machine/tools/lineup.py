@@ -9,7 +9,7 @@ os.environ.setdefault('TALENT_DIR', '/nonexistent'); os.environ.setdefault('CUT_
 src = open(D + '/talent.py').read().split("if __name__ == '__main__':")[0]
 exec(compile(src, D + '/talent.py', 'exec'))
 
-LINEUP = ['DAVIDSON', 'DJ MARSHALL TPE', 'DJ MONO P', 'DJ ROOMIE', 'DR KELLS', 'GOODY', 'JESUS BOYS', 'KINGEORGE',
+LINEUP = ['DAVIDSON', 'DJ MARSHALL TPE', 'DJ MONO P', 'DJ ROMIE', 'DR KELLS', 'GOODY', 'JESUS BOYS', 'KINGEORGE',
           'LAMBA', 'MOB', 'MONSTARRBOI', 'OBEY THE HYPEMAN', 'OCTOBERSRICH', 'PIIZII', 'PSYCHO YP', 'QIQII',
           'RHIA BELLO', 'SOUND', 'STRAFFITTI', 'SUONO SAI', 'SWAGGER P', 'TOBII WTW', 'UNCLE WALES', 'ZINO']
 GREY = (232, 228, 226)
@@ -152,7 +152,7 @@ def lineup_C():
 # billing order exactly as supplied by the promoter
 ARTISTS = ['EESKAY', 'OCTOBERSRICH', 'PSYCHO YP', 'REEPLAY', 'SUONO SAI', 'STRAFFITI', 'FATBOY E', 'SMADA', 'STAR LHINZ',
            'DR KELLS', 'JESUS BOYS', 'TOBII WTW', 'RHIA B', 'MONSTARR BOI', 'QIIQII', 'KAARTOON.K']
-DJS = ['DJ MONO P', 'RICHMOND DJ', 'DJ ROOMIE', 'PIIZII', 'DJ DAVIDSON', 'KING GEORGE', 'DJ MARSHALL TPE', 'ZINO']
+DJS = ['DJ MONO P', 'RICHMOND DJ', 'DJ ROMIE', 'PIIZII', 'DJ DAVIDSON', 'KING GEORGE', 'DJ MARSHALL TPE', 'ZINO']
 HYPE = ['SOUND', 'GOODY', 'OBEY', 'MOB', 'UNCLE WALES', 'SWAGGER P', 'LAMBA']
 GLOW = (255, 30, 30)
 
