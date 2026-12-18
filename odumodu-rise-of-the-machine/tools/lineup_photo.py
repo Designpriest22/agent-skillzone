@@ -37,9 +37,15 @@ PH = {
     'HUNCHOBABZ': ('HUNCHOBABZ.jpg', .66, .31, .36), 'SMILEY & SKINNY': ('SmileySkinny_.jpg', .47, .40, .80),
     'NAPOLEON TBFI': ('Napoleon_TBFI.jpg', .40, .31, .40), 'VICE VERSA': ('Vice_Versa_.jpg', .50, .33, .62),
     'FLOWKEY': ('FLOWKEY.jpg', .55, .33, .50),
+    'RUGER': ('RUGER.jpg', .50, .30, .50), '6UFF': ('6UFF.jpg', .50, .30, .50), 'JUNO': ('JUNO.jpg', .50, .30, .50),
+    'XL': ('XL.jpg', .51, .60, .40), 'FAZI': ('FAZI.jpg', .46, .54, .40), 'CHIPIOTHESPIRIT': ('CHIPIOTHESPIRIT.jpg', .47, .44, .48),
+    'DJ MACQUEEN': ('DJ_MACQUEEN.jpg', .50, .30, .50),
 }
-NEW_ARTISTS = ['HUNCHOBABZ', 'SMILEY & SKINNY', 'NAPOLEON TBFI', 'VICE VERSA', 'FLOWKEY']
-ARTISTS = ARTISTS + [n for n in NEW_ARTISTS if n not in ARTISTS]
+NEW_ARTISTS = ['JUNO', 'XL', 'FAZI', 'CHIPIOTHESPIRIT', 'HUNCHOBABZ', 'SMILEY & SKINNY', 'NAPOLEON TBFI', 'VICE VERSA', 'FLOWKEY']
+ARTISTS = ['RUGER', '6UFF'] + ARTISTS + [n for n in NEW_ARTISTS if n not in ARTISTS]
+HEADLINE = [['RUGER', '6UFF', 'EESKAY'], ['OCTOBERSRICH', 'PSYCHO YP', 'REEPLAY']]
+NEW_DJS = ['DJ MACQUEEN']
+DJS = DJS + [n for n in NEW_DJS if n not in DJS]
 ASPECT = 0.8  # tile photo w/h
 
 def load_crop(name, w):
@@ -110,12 +116,12 @@ def photo_bill(px=200):
     rest = [n for n in ARTISTS if n not in hl]
     blocks = []
     blocks.append(r_header('ARTISTS', TW, int(px * 0.62)))
-    blocks.append(row(hl, (TW - 3 * gap) / 4 * 0.74, int(gap * 2.2), big=True))
+    nh = len(hl); blocks.append(row(hl, (TW - (nh - 1) * gap * 1.6) / nh * 0.98, int(gap * 1.6), big=True))
     for r in even_rows(rest, 3 if len(rest) > 14 else 2): blocks.append(row(r, (TW - (len(r) - 1) * gap) / len(r), gap))
     for label, names in (('DJS', DJS), ('HYPEMEN', HYPE)):
         blocks.append(Image.new('RGBA', (1, int(px * 0.2)), (0, 0, 0, 0)))
         blocks.append(r_header(label, TW, int(px * 0.62)))
-        n = 8; blocks.append(row(names, (TW - (n - 1) * gap) / n, gap))
+        n = max(8, len(names)); blocks.append(row(names, (TW - (n - 1) * gap) / n, gap))
     return vcat(blocks, int(px * 0.16))
 
 def lineup_photo():

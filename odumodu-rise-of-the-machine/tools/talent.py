@@ -434,7 +434,7 @@ def flyer(days):
 # ================================================================ TALENT FLYERS (4:5, 1080x1350)
 import pillow_heif; pillow_heif.register_heif_opener()
 TALENT_DIR = os.environ['TALENT_DIR']
-NAMES = {'FLOWKEY': 'FLOWKEY', 'NAPOLEON_TBFI': 'NAPOLEON TBFI', 'VICE_VERSA': 'VICE VERSA', 'HUNCHOBABZ': 'HUNCHOBABZ', 'SMILEY_SKINNY': 'SMILEY & SKINNY', 'DAVIDSON': 'DJ DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
+NAMES = {'RUGER': 'RUGER', '6UFF': '6UFF', 'JUNO': 'JUNO', 'XL': 'XL', 'FAZI': 'FAZI', 'CHIPIOTHESPIRIT': 'CHIPIOTHESPIRIT', 'DJ_MACQUEEN': 'DJ MACQUEEN', 'FLOWKEY': 'FLOWKEY', 'NAPOLEON_TBFI': 'NAPOLEON TBFI', 'VICE_VERSA': 'VICE VERSA', 'HUNCHOBABZ': 'HUNCHOBABZ', 'SMILEY_SKINNY': 'SMILEY & SKINNY', 'DAVIDSON': 'DJ DAVIDSON', 'DJ_MARSHALL_TPE': 'DJ MARSHALL TPE', 'DJ_MONO_P': 'DJ MONO P', 'DJ_ROOMIE': 'DJ ROOMIE',
          'Dr_kells': 'DR KELLS', 'EESKAY': 'EESKAY', 'Fatboy_E': 'FATBOY E', 'GOODY': 'GOODY', 'JESUS_BOYS': 'JESUS BOYS',
          'KINGEORGE': 'KING GEORGE', 'Kaartoon_k': 'KAARTOON.K', 'Lamba': 'LAMBA', 'MOB': 'MOB', 'Monstarrboi': 'MONSTARR BOI',
          'OBEY_THE_HYPEMAN': 'OBEY', 'OctobersRich': 'OCTOBERSRICH', 'PIIZII': 'PIIZII', 'Psycho_YP': 'PSYCHO YP',
@@ -1017,7 +1017,7 @@ def machine_bg(seed=91):
     img *= (0.9 + 0.2 * n)[..., None]
     return to_canvas(np.clip(img, 0, 255).astype(np.uint8))
 
-TOPADJ = {'OBEY_THE_HYPEMAN': 0.055, 'SMILEY_SKINNY': 0.06, 'VICE_VERSA': 0.05, 'Qiqii': 0.045, 'Fatboy_E': 0.06, 'Straffitti': 0.06, 'Kaartoon_k': 0.05, 'SMADA': 0.05,
+TOPADJ = {'DJ_MACQUEEN': 0.05, 'RUGER': 0.06, '6UFF': 0.06, 'JUNO': 0.06, 'XL': 0.09, 'FAZI': 0.06, 'OBEY_THE_HYPEMAN': 0.055, 'SMILEY_SKINNY': 0.06, 'VICE_VERSA': 0.05, 'Qiqii': 0.045, 'Fatboy_E': 0.06, 'Straffitti': 0.06, 'Kaartoon_k': 0.05, 'SMADA': 0.05,
           'Star_lhinz': 0.06, 'REEPLAY': 0.035, 'EESKAY': 0.03, 'Richmond_DJ': 0.05, 'SWAGGER_P': 0.03}   # push tall/wide heads down so the name stays legible
 
 def style_AI(key):   # poster stack with the AI cyborg portrait
