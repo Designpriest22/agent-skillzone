@@ -5,6 +5,13 @@ import sys, glob, subprocess, numpy as np, cv2
 src, out = sys.argv[1], sys.argv[2]; fps = int(sys.argv[3]) if len(sys.argv) > 3 else 24
 OW, OH = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 5 else (1920, 1080)
 fs = sorted(glob.glob(src + '/f*.png'))
+import os
+LOOP = int(os.environ.get('LOOP', '0')); XF = int(os.environ.get('XF', '12'))   # seamless loop: LOOP output frames, tail crossfaded into head
+def load(i):
+    if LOOP and i < XF and LOOP + i < len(fs):
+        t = (i + 1) / (XF + 1); return cv2.addWeighted(cv2.imread(fs[LOOP + i]), 1 - t, cv2.imread(fs[i]), t, 0)
+    return cv2.imread(fs[i])
+N = LOOP or len(fs)
 def grade(img, i):
     a = img.astype(np.float32) / 255
     a = cv2.resize(a, (OW, OH), interpolation=cv2.INTER_CUBIC)
@@ -22,7 +29,7 @@ def grade(img, i):
     return (np.clip(a, 0, 1) * 255).astype(np.uint8)
 p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{OW}x{OH}', '-r', str(fps), '-i', '-',
                       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
-for i, f in enumerate(fs):
-    g = grade(cv2.imread(f), i); p.stdin.write(g.tobytes())
-    if i == len(fs) // 2: cv2.imwrite(out.replace('.mp4', '_still.png'), g)
-p.stdin.close(); p.wait(); print('saved', out, len(fs))
+for i in range(N):
+    g = grade(load(i), i); p.stdin.write(g.tobytes())
+    if i == N // 2: cv2.imwrite(out.replace('.mp4', '_still.png'), g)
+p.stdin.close(); p.wait(); print('saved', out, N)

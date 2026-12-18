@@ -299,6 +299,9 @@ def motion_blur(on=True, shutter=0.5):
 
 def render_frames(outdir, f0, f1, step=1):
     sc = bpy.context.scene; os.makedirs(outdir, exist_ok=True)
+    tm = os.environ.get('TMAP')   # e.g. '96:240' stretches the 96-frame choreography over 240 frames (10 s loop)
+    if tm:
+        a, b = map(int, tm.split(':')); sc.render.frame_map_old, sc.render.frame_map_new = a, b
     for f in range(f0, f1 + 1, step):
         if os.path.exists(f'{outdir}/f{f:04d}.png'): continue   # resume-safe
         sc.frame_set(f); sc.render.filepath = f'{outdir}/f{f:04d}.png'
