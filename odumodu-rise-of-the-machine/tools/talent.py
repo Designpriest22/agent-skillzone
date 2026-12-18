@@ -1017,7 +1017,7 @@ def machine_bg(seed=91):
     img *= (0.9 + 0.2 * n)[..., None]
     return to_canvas(np.clip(img, 0, 255).astype(np.uint8))
 
-TOPADJ = {'OBEY_THE_HYPEMAN': 0.055, 'VICE_VERSA': 0.05, 'Qiqii': 0.045, 'Fatboy_E': 0.06, 'Straffitti': 0.06, 'Kaartoon_k': 0.05, 'SMADA': 0.05,
+TOPADJ = {'OBEY_THE_HYPEMAN': 0.055, 'SMILEY_SKINNY': 0.06, 'VICE_VERSA': 0.05, 'Qiqii': 0.045, 'Fatboy_E': 0.06, 'Straffitti': 0.06, 'Kaartoon_k': 0.05, 'SMADA': 0.05,
           'Star_lhinz': 0.06, 'REEPLAY': 0.035, 'EESKAY': 0.03, 'Richmond_DJ': 0.05, 'SWAGGER_P': 0.03}   # push tall/wide heads down so the name stays legible
 
 def style_AI(key):   # poster stack with the AI cyborg portrait
