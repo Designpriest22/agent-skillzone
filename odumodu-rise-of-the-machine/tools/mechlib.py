@@ -300,6 +300,7 @@ def motion_blur(on=True, shutter=0.5):
 def render_frames(outdir, f0, f1, step=1):
     sc = bpy.context.scene; os.makedirs(outdir, exist_ok=True)
     for f in range(f0, f1 + 1, step):
+        if os.path.exists(f'{outdir}/f{f:04d}.png'): continue   # resume-safe
         sc.frame_set(f); sc.render.filepath = f'{outdir}/f{f:04d}.png'
         bpy.ops.render.render(write_still=True); print('frame', f, flush=True)
 
