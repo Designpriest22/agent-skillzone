@@ -102,17 +102,19 @@ def T1(key, name, bgclip='E1_TRANSFORMATION_WALL'):
     return n, fn
 
 def T2(key, name, bgclip='E2_THE_EYE'):
-    """FULL BLEED: talent scaled across the whole screen (head and shoulders fill the frame), name across the bottom."""
+    """FULL BLEED: the talent fills the screen top to bottom over a giant blurred red echo of themselves, name across the bottom."""
     fr = clip(bgclip); n = 96
-    src = cut(key); s = W * 1.02 / src.width; big = src.resize((int(src.width * s), int(src.height * s)), Image.LANCZOS)
-    p = rgba_f(big); nm = rgba_f(bold_name(name, W * 0.86, H * 0.3))
+    src = cut(key); bb = src.getbbox(); src = src.crop(bb)
+    big = scaled(src, h=int(H * 1.16)); p = rgba_f(big)
+    echo = rgba_f(cover(src.convert('RGBA'), W, H, 0.5, 0.3))
+    echo[..., :3] = cv2.GaussianBlur(echo[..., :3], (0, 0), 18) * np.array([1.0, 0.25, 0.22]); echo[..., 3] = cv2.GaussianBlur(echo[..., 3], (0, 0), 18) * 0.75
+    nm = rgba_f(bold_name(name, W * 0.86, H * 0.3))
     ol = rgba_f(outline_text(fit(name, 'anton', int(W * 0.86), int(H * 0.3), 0.02), WHT, 4))
     def fn(f):
-        img = loop_bg(fr, f, dark=0.5)
-        z = 1.12 - 0.08 * eout(cl(f / 30)) + 0.0008 * f
-        cy = H * 0.5 + p.shape[0] * z * 0.5 - H * 0.62
-        img = over(img, place(p, W / 2, cy, z))
-        # bottom gradient so the name reads
+        img = loop_bg(fr, f, dark=0.45)
+        img = over(img, place(echo, W / 2, H / 2, 1.08 + 0.001 * f), cl(f / 8))
+        z = 1.06 - 0.06 * eout(cl(f / 24)) + 0.0006 * f
+        img = over(img, place(p, W / 2, H * 0.02 + p.shape[0] * z / 2 + (1 - eout(cl(f / 12))) * H * 0.3, z))
         g = np.clip((yy - H * 0.55) / (H * 0.45), 0, 1)[..., None] ** 1.4; img = img * (1 - 0.85 * g) + g * 0.85 * np.array([0.08, 0, 0])
         k = eout(cl((f - 10) / 8)); y = H * 0.82 + (1 - k) * H * 0.3
         img = over(img, place(nm, W / 2, y, 1.0), cl((f - 10) / 3)); img = over(img, place(ol, W / 2, y - 6, 1.02), cl((f - 12) / 3) * 0.6)
@@ -154,7 +156,7 @@ def T4(key, name, bgclip='E6_BLAST_DOORS'):
     """SPLIT: talent huge on the left half under a red diagonal, the name stacked big on the right."""
     fr = clip(bgclip); n = 96
     words = name.split(); maxh = H * (0.62 / max(1, len(words)))
-    ms = [rgba_f(bold_name(w_, W * 0.42, maxh)) for w_ in words]
+    hh = min(maxh, min(fit(w_, 'anton', int(W * 0.42), int(maxh), 0.02).height for w_ in words)); ms = [rgba_f(bold_name(w_, W * 0.42, hh)) for w_ in words]
     p = rgba_f(talent_layer(key, H * 1.2)); hl = rgba_f(halo(talent_layer(key, H * 1.2), op=0.5))
     panel = np.zeros((H, W, 4), np.float32); cv2.fillPoly(panel, [np.array([[W * 0.5, 0], [W, 0], [W, H], [W * 0.38, H]], np.int32)], (0.06, 0.0, 0.01, 0.82))
     edge = np.zeros((H, W, 4), np.float32); cv2.line(edge, (int(W * 0.5), 0), (int(W * 0.38), H), (1, 0.05, 0.04, 1), 10, cv2.LINE_AA)
@@ -166,11 +168,11 @@ def T4(key, name, bgclip='E6_BLAST_DOORS'):
         ps = 1.04 - 0.04 * eout(cl(f / 14)); px = W * 0.27 - (1 - eout(cl(f / 12))) * W * 0.2
         img = over(img, place(hl, px, H - p.shape[0] * ps / 2 + H * 0.1, ps), 0.8)
         img = over(img, place(p, px, H - p.shape[0] * ps / 2 + H * 0.1, ps))
-        tot = sum(m.shape[0] for m in ms) * 0.92; y = H / 2 - tot / 2
+        tot = sum(m.shape[0] for m in ms) * 0.8; y = H / 2 - tot / 2
         for i, m in enumerate(ms):
             kk = eout(cl((f - 10 - i * 4) / 7))
             img = over(img, place(m, W * 0.73 + (1 - kk) * W * 0.3, y + m.shape[0] * 0.46, 1.0), cl((f - 10 - i * 4) / 3))
-            y += m.shape[0] * 0.92
+            y += m.shape[0] * 0.8
         hit = math.exp(-((f - 17) / 1.6) ** 2); img = shake(img + hit * 0.3, 12 * hit, f)
         return img
     return n, fn
