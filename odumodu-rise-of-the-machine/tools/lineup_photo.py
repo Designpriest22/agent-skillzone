@@ -37,7 +37,7 @@ PH = {
     'HUNCHOBABZ': ('HUNCHOBABZ.jpg', .66, .31, .36), 'SMILEY & SKINNY': ('SmileySkinny_.jpg', .47, .40, .80),
     'NAPOLEON TBFI': ('Napoleon_TBFI.jpg', .40, .31, .40), 'VICE VERSA': ('Vice_Versa_.jpg', .50, .33, .62),
     'FLOWKEY': ('FLOWKEY.jpg', .55, .33, .50),
-    'RUGER': ('RUGER.jpg', .50, .30, .50), '6UFF': ('6UFF.jpg', .50, .30, .50), 'JUNO': ('JUNO.jpg', .50, .30, .50),
+    'RUGER': ('RUGER.jpg', .45, .30, .56), '6UFF': ('6UFF.jpg', .50, .30, .50), 'JUNO': ('JUNO.jpg', .50, .30, .50),
     'XL': ('XL.jpg', .51, .60, .40), 'FAZI': ('FAZI.jpg', .46, .54, .40), 'CHIPIOTHESPIRIT': ('CHIPIOTHESPIRIT.jpg', .47, .44, .48),
     'DJ MACQUEEN': ('DJ_MACQUEEN.jpg', .50, .30, .50),
 }
