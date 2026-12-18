@@ -24,33 +24,32 @@ def empty(name, loc=(0, 0, 0), rot=(0, 0, 0), parent=None):
 
 root = empty('root', rot=up)
 # lens (behind the iris)
-lens = cyl('lens', R * 0.95, 0.2, (0, 0, -0.6), mat=emit('lens', (1, 0.03, 0.02), 6), n=96); lens.parent = root
-core = cyl('lcore', R * 0.22, 0.25, (0, 0, -0.45), mat=emit('lcore', (1, 0.35, 0.2), 40), n=64); core.parent = root
-for i, rr in enumerate([0.32, 0.5, 0.68, 0.84]):
-    rg = ring(f'lring{i}', R * rr + 0.04, R * rr, 0.08, (0, 0, -0.38), mat=darksteel(), n=96); rg.parent = root
+lens = cyl('lens', R * 0.98, 0.2, (0, 0, -0.9), mat=emit('lens', (1, 0.02, 0.015), 2.5), n=96); lens.parent = root
+head, hem = img_plane('odu_head', ASSETS + 'head.png', 2 * R * 0.97, (0, 0.55, -0.15))
+fade_strength(hem, [(1, 0.15), (16, 0.15), (26, 1.05), (60, 1.05), (64, 0.7), (70, 1.05), (88, 1.05), (93, 0.15), (97, 0.15)])
 foc = empty('focus', parent=root)
-for k in range(6):                    # focus-ring segments and reticle spokes (dark against the glow)
+for k in range(0):                    # focus-ring segments and reticle spokes (dark against the glow)
     a0 = k * math.pi / 3 + 0.12
     s = ring(f'fseg{k}', R * 0.62, R * 0.55, 0.1, (0, 0, -0.3), mat=gunmetal(), a0=a0, a1=a0 + math.pi / 3 - 0.24, n=24); s.parent = foc
     sp = box(f'spoke{k}', 0.05, R * 0.45, 0.06, (math.cos(a0) * R * 0.75, math.sin(a0) * R * 0.75, -0.3), (0, 0, a0 - math.pi / 2), mat=darksteel(), bevel=0)
     sp.parent = foc
 spin(foc, -0.6)
-# iris blades on pivots around the aperture
-NB = 14; PIV = []
+# iris: wedge shutters that meet in the centre and retract outward into the housing
+NB = 12; PIV = []
 for k in range(NB):
-    a = 2 * math.pi * k / NB
-    pv = empty(f'piv{k}', (math.cos(a) * R, math.sin(a) * R, -0.05 + k * 0.004), (0, 0, 0), root)
-    bl = box(f'blade{k}', R * 1.25, R * 0.62, 0.035, mat=chrome() if k % 2 else gunmetal(), bevel=0.02)
-    # blade lies tangent, reaching across the centre when closed
-    bl.parent = pv; bl.location = (-math.sin(a) * R * 0.55 - math.cos(a) * R * 0.35, math.cos(a) * R * 0.55 - math.sin(a) * R * 0.35, 0)
-    bl.rotation_euler = (0, 0, a + math.pi / 2 + 0.35)
-    PIV.append(pv)
-for pv in PIV:
-    for f, ang in ((1, 0), (16, 0), (24, 1.05), (27, 0.98), (60, 0.98), (64, 0.55), (70, 0.95), (84, 0.95), (92, 0), (97, 0)):
-        key(pv, 'rotation_euler', f, (0, 0, ang))
+    a0 = 2 * math.pi * k / NB; a1 = a0 + 2 * math.pi / NB; mid_a = (a0 + a1) / 2
+    pv = empty(f'piv{k}', (0, 0, -0.08 - (k % 2) * 0.05), (0, 0, 0), root)
+    wd = ring(f'wedge_i{k}', R + 0.6, 0.002, 0.06, mat=chrome() if k % 2 else gunmetal(), a0=a0 - 0.02, a1=a1 + 0.02, n=12, bevel=0.012)
+    wd.parent = pv
+    seam = box(f'iseam{k}', R * 0.9, 0.03, 0.08, (math.cos(a0) * R * 0.5, math.sin(a0) * R * 0.5, 0.02), (0, 0, a0), mat=emit(), bevel=0); seam.parent = pv
+    PIV.append((pv, mid_a))
+for pv, ma in PIV:
+    d = Vector((math.cos(ma), math.sin(ma), 0))
+    for f, e, rz in ((1, 0, 0), (16, 0, 0), (21, 0.25, 0.05), (26, 1.02, 0.18), (60, 1.02, 0.18), (64, 0.55, 0.1), (70, 1.02, 0.18), (86, 1.02, 0.18), (93, 0, 0), (97, 0, 0)):
+        key(pv, 'location', f, Vector((d.x * R * e, d.y * R * e, pv.location.z))); key(pv, 'rotation_euler', f, (0, 0, rz))
 # housing: stacked rings, bolts, armour wedges, radial pistons
-for i, (ro, ri, dz, m) in enumerate([(R + 0.5, R - 0.02, 0.1, chrome()), (R + 1.4, R + 0.45, 0.25, gunmetal()), (R + 2.2, R + 1.35, 0.15, darksteel()),
-                                     (R + 3.4, R + 2.15, 0.4, mat_paint('armour', (0.05, 0.05, 0.055), 0.35))]):
+for i, (ro, ri, dz, m) in enumerate([(R + 0.5, R - 0.02, 0.1, chrome()), (R + 1.4, R + 0.45, 0.25, darksteel()), (R + 2.2, R + 1.35, 0.15, darksteel()),
+                                     (R + 3.4, R + 2.15, 0.4, mat_paint('armour', (0.03, 0.03, 0.035), 0.3))]):
     rg = ring(f'h{i}', ro, ri, 0.35 + i * 0.1, (0, 0, dz), mat=m, n=128); rg.parent = root
 for k in range(48):
     a = 2 * math.pi * k / 48
@@ -84,11 +83,14 @@ for i in range(14):
     cable(f'cab{i}', [(math.cos(a) * r0, 0.6, math.sin(a) * r0), (math.cos(a) * (r0 + 3), 1.2, math.sin(a) * (r0 + 3) + rnd.uniform(-2, 2)),
                        (math.cos(a) * (r0 + 9), 1.4, math.sin(a) * (r0 + 9))], rnd.uniform(0.08, 0.16))
 # light: lens intensity follows the iris
-lp = point('lensL', (0, -1.5, 0), 0, radius=1.5)
+lp = point('lensL', (0, -1.5, 0), 0, radius=1.5); lp.visible_camera = False; lp.visible_glossy = False
 for f, e in ((1, 50), (16, 50), (24, 2500), (30, 1500), (60, 1500), (64, 700), (70, 1600), (84, 1600), (92, 50), (97, 50)):
     lp.data.energy = e; lp.data.keyframe_insert('energy', frame=f)
-studio(key=900, rim=2400, fill=20, scale=1.3); reflectors(1.2, 3.0)
-cam = camera((0, -17.5, 0), (0, 0, 0), lens=35, dof=17.0, fstop=8)
-key(cam, 'location', 1, Vector((0.4, -18.5, 0.3))); key(cam, 'location', 97, Vector((0, -15.5, 0)))
+studio(key=650, rim=2400, fill=15, scale=1.3); reflectors(1.2, 2.6)
+ti, _ = img_plane('title', ASSETS + 'title-chrome.png', 0.85, (0, -6.0, -6.0), strength=1.15)
+for f, z in ((1, -6.0), (28, -6.0), (36, -2.2), (86, -2.2), (94, -6.0), (97, -6.0)):
+    key(ti, 'location', f, Vector((0, -6.0, z)))
+cam = camera((0, -21, 0), (0, 0, 0), lens=35, dof=21.0, fstop=8)
+key(cam, 'location', 1, Vector((0.25, -16.5, 0.15))); key(cam, 'location', 97, Vector((0, -14.8, 0)))
 linear_all(); motion_blur(True, 0.5)
 render_frames(OUT, F0, F1, STEP)

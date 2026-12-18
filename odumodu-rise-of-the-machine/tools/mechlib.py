@@ -302,3 +302,29 @@ def render_frames(outdir, f0, f1, step=1):
     for f in range(f0, f1 + 1, step):
         sc.frame_set(f); sc.render.filepath = f'{outdir}/f{f:04d}.png'
         bpy.ops.render.render(write_still=True); print('frame', f, flush=True)
+
+def img_plane(name, path, height, loc, rot=(math.pi / 2, 0, 0), strength=1.0, mat_name=None):
+    """Artwork card (PNG with alpha) placed in the scene: unlit so the art keeps its colours; machinery can occlude it."""
+    img = bpy.data.images.load(path); w, h = img.size; wd = height * w / h
+    o = box(name, wd, height, 0.0001, loc, rot, bevel=0)
+    m = bpy.data.materials.new(mat_name or name + '_m'); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; tx.extension = 'CLIP'
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / wd, 1 / height, 1); mp.inputs['Location'].default_value = (0.5, 0.5, 0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], tx.inputs['Vector'])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = strength
+    nt.links.new(tx.outputs['Color'], em.inputs['Color'])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(tx.outputs['Alpha'], mx.inputs['Fac']); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(mx.outputs[0], out.inputs[0])
+    o.data.materials.clear(); o.data.materials.append(m)
+    o.visible_shadow = False
+    return o, em
+
+ART = os.environ.get('ART', '')          # banner work dir: cut_char.png, cut_title_red5.png, cut_odu_cream.png
+ASSETS = os.environ.get('ASSETS', os.path.dirname(os.path.abspath(__file__)) + '/../assets/')
+
+def fade_strength(em, keys):
+    """keys: [(frame, strength)] on an emission node (reveal / flicker the artwork)."""
+    for f, s in keys:
+        em.inputs['Strength'].default_value = s; em.inputs['Strength'].keyframe_insert('default_value', frame=f)

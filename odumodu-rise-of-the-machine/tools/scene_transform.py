@@ -57,6 +57,11 @@ for i in range(10):
 for i in range(-11, 12, 4):
     box(f'ls{i}', 0.08, 0.1, 14, (i + 1, 3.45, 0), mat=emit(), bevel=0)
 point('coreL', (0, 1.0, 0.2), 900, radius=0.8)
+# Odumodu key art inside the core + the title under him (revealed when the wall opens)
+ch, _ = img_plane('odu_char', ART + '/cut_char.png', 8.6, (0, 1.15, -0.9))
+ti, _ = img_plane('title', ASSETS + 'title-chrome.png', 1.15, (0, -3.0, -7.5), strength=1.15)
+for f, z in ((1, -7.5), (36, -7.5), (44, -2.75), (68, -2.75), (76, -7.5), (97, -7.5)):
+    key(ti, 'location', f, Vector((0, -3.0, z)))
 
 # ---------------------------------------------------------------- armour wall (irregular layered plates)
 rects = []
